@@ -366,6 +366,13 @@
       showInfo(); draw(); return; }
     if(e.target.closest('.tcamp')&&!e.target.closest('.trv')){ var pk=S.pick!=null&&M(S.pick); if(pk&&pk.slot!=null) S.pick=null; S.spot=null; if(S.placing!=null) stopPlacing(); draw(); } }
   pane.addEventListener('click',onClick); colv.addEventListener('click',onClick);
+  /* a click anywhere outside the Pets tab (and its crate) lets go of the picked pet, and its note or crate goes with it */
+  function letGo(){ if(S.pick==null&&S.spot==null&&S.placing==null) return; if(box&&box.busy) return; if(S.placing!=null) stopPlacing(); S.pick=null; S.spot=null; draw(); }
+  document.addEventListener('click',function(e){ if(justDragged) return; var t=e.target;
+    if(!t||!t.closest||!document.contains(t)||pane.contains(t)||(colv&&colv.contains(t))||t.closest('.tbox,.ttoast,.tghost,.tflyer')) return;
+    letGo(); });
+  /* (a click on the stream or the Twitch chat lands in their frame and never reaches the page: the page only sees itself lose focus) */
+  window.addEventListener('blur',function(){ setTimeout(function(){ var f=document.activeElement; if(f&&f.tagName==='IFRAME') letGo(); },0); });
   pane.addEventListener('keydown',function(e){ var p=e.target.closest&&e.target.closest('.tspot'); if(p&&e.target===p&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); p.click(); } });
   pane.addEventListener('submit',function(e){ e.preventDefault(); if(e.target.closest('#tgv')) giftSend(); });
   pane.addEventListener('input',function(e){ if(e.target.id==='tgword'){ var er=$('tgerr'); if(er) er.textContent=''; } });

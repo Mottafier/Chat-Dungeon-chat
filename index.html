@@ -270,11 +270,12 @@ main>section{position:relative;z-index:1}
 @media (max-width:1100px){ .tb nav a .long{display:none} .tb nav a .short{display:inline} .pill.deck .lbl,.pill.acct .lbl{display:none} }
 @media (max-width:480px){ #ppill{display:none!important} .tb .logo{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i,.F .feed .fh i{animation:none} .F .card{transition:none} }
+.tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
 </style>
 </head>
 <body>
 <header class="tb">
-  <a class="logo" href="/" aria-label="Chat Dungeon home"><span data-px="logo:24"></span><span class="nm">Chat Dungeon</span></a>
+  <a class="logo" href="/" aria-label="Chat Dungeon home"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="nm">Chat Dungeon</span></a>
   <nav aria-label="The two sides of the dungeon">
     <a href="#enter" id="tabEnter" class="on"><span class="long">Enter the Dungeon</span><span class="short">Enter</span></a>
     <a href="#fill" id="tabFill"><span class="long">Fill the Dungeon</span><span class="short">Fill</span><span class="navbadge" id="livebadge" hidden></span></a>
