@@ -1401,7 +1401,6 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
                 </div>
                 <div class="dpspill" aria-hidden="true"><span class="sp-lip"></span><i class="sp-b b1"></i><i class="sp-b b2"></i><i class="sp-b b3"></i><i class="sp-d d1"></i><i class="sp-d d2"></i><i class="sp-d d3"></i><i class="sp-d d4"></i><span class="sp-pud"><b id="dpover">+0</b></span></div>
               </div>
-              <button class="tbb dpget" id="pbuy" type="button">Get Power</button>
             </div>
             <div class="pstore" id="pstore">
               <div class="ptabs" id="ptabs" role="tablist" aria-label="Store">
@@ -2650,7 +2649,6 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       [].forEach.call(document.querySelectorAll('.act [data-price]'),function(i){ var p=+i.textContent; if(p>0&&p<capOf()&&!seen2[p]){ seen2[p]=1; var n=document.createElement('i'); n.style.left=(p/capOf()*100)+'%'; tk.appendChild(n); } }); }
     [].forEach.call(document.querySelectorAll('.act[data-act]'),function(b){ b.classList.toggle('poor',pts.account&&pts.n<price(b.getAttribute('data-act'))); });
     pIdle='';
-    $('pbuy').textContent=pts.account||!pts.known?'Get Power':'Make account';
     var g=$('geniebtn'), busyGenie=pts.genie&&!pts.genieMine;
     g.classList.toggle('busy',!!busyGenie);
     var gd=busyGenie?pts.genie+' is the genie right now':pts.genieMine?'You\'re the genie!':'Spawn into the game as a genie and grant 3 wishes instantly';
@@ -2785,7 +2783,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     }); });
   $('pcancel').addEventListener('click',closeAsk);
   $('pask').addEventListener('submit',function(e){ e.preventDefault(); var t=$('ptext').value.trim(); if(!t){ $('ptext').focus(); return; } spend(asking,t); });
-  $('pbuy').addEventListener('click',function(){ if(pts.known&&!pts.account) needAccount(); sideTab('shop',true); });
+  /* (no Get Power button, Mott 2026-11-28: running out is what takes you to the shop) */
+  function outOfPower(){ pmsg('You\'re out of Power. Get more in the shop, or keep watching.','bad'); if(pts.account&&!document.documentElement.classList.contains('lk-shop')) sideTab('shop',true); }
   var SPEND_ERR={'not enough points':'Not enough Power for that.','overflowing':'You\'re overflowing! Spend Power here until you\'re back to the cap, then you can buy more.','no stream':'Power belongs to a stream: open one to buy it.','room closed':'The streamer\'s game isn\'t running right now. Try again when it\'s live.',
     'slow down':'One at a time: wait a few seconds.','too busy':'Lots of people are using the buttons. Try again in a moment.','too long':'Keep it under 100 characters.','daily limit':'That\'s your makes for today. Come back tomorrow.',
     'empty':'Type something first.','no account':'Power needs an account. Make one first.','name taken':'This name is locked. Log in with its password.',
@@ -2892,10 +2891,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     .catch(function(err){ var e=String(err&&err.message||'');
       if(e==='slow down'){ again(meters.old?850:200); return; }
       if(!meters.old&&/q_n|schema cache|Could not find/i.test(e)){ meters.old=true; again(0); return; }   /* (the database from before this change: one click a call) */
-      meters.out=null; meters.q={}; if(b) once(b,'no',450); pmsg(e==='not enough points'?'You\'re out of Power. More comes every minute you watch.':SPEND_ERR[e]||srvErr(err),'bad');
+      meters.out=null; meters.q={}; if(b) once(b,'no',450); if(e==='not enough points') outOfPower(); else pmsg(SPEND_ERR[e]||srvErr(err),'bad');
       if(e==='no account') openAccount(); meterPoll(); myPoints(); }); }
   function meterChip(a,b){ var m=meters.m[a], now=Date.now(); if(!m) return;
-    if(pts.n<meters.chip){ once(b,'no',450); once($('dpmeter'),'shake',450); pmsg('You\'re out of Power. More comes every minute you watch.','bad'); return; }
+    if(pts.n<meters.chip){ once(b,'no',450); once($('dpmeter'),'shake',450); outOfPower(); return; }
     meters.q[a]=(meters.q[a]||0)+1; meters.stamp++;
     pts.n-=meters.chip; m.pool+=meters.chip; m.you+=meters.chip; drawPoints(); meterDraw(); if(now>meters.credit) pmsg('');
     var j=jarDom(b); once(b,'slosh',750); once(j.c,'tick',400);
