@@ -280,7 +280,7 @@ function umbrella(G,t,F){var tr=F===TREAT,cx=20,cy=tr?28:27,fr=Math.floor(t*10);
   function errText(e){ var m=String(e&&e.message||''); return ERR[m]||(!m||e instanceof TypeError?'Couldn’t reach the server. Try again.':'Server said: '+m.slice(0,100)); }
   function bagItem(id){ for(var i=0;i<S.items.length;i++) if(S.items[i].id===id) return S.items[i]; return null; }
   function team(){ var T=window.CDTEAM&&window.CDTEAM.S; return T&&T.members?T.members.filter(function(m){ return m.slot!=null; }).sort(function(a,b){ return a.slot-b.slot; }):[]; }
-  function spr(m){ return typeof m.sprite==='string'&&/^[A-Za-z0-9+\/]+=*$/.test(m.sprite)&&m.sprite.length<60000?'<img class="bag-spr" alt="" width="48" height="48" src="data:image/png;base64,'+m.sprite+'">':'<span class="bag-spr">'+X.pix(m.egg?'cards':'enemy',40)+'</span>'; }
+  function spr(m){ return typeof m.sprite==='string'&&/^[A-Za-z0-9+\/]+=*$/.test(m.sprite)&&m.sprite.length<60000?'<img class="bag-spr" alt="" width="64" height="64" src="data:image/png;base64,'+m.sprite+'">':'<span class="bag-spr">'+X.pix(m.egg?'cards':'enemy',40)+'</span>'; }
   function why(m){ return m.egg?'Not hatched yet':m.final?'Final form: won’t change again':m.fed?'Already ate a bean':''; }
 
   function stateIn(d){ if(Array.isArray(d)) d=d[0]; if(d&&d.bag_state&&typeof d.bag_state==='object') d=d.bag_state;   /* the database may hand the answer back as a row */

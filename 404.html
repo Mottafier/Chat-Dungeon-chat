@@ -926,7 +926,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .act.mk .ap{cursor:pointer;border:0;border-radius:0;font-family:var(--display);color:#ff9db4}
 .act.mk.poor .ap{color:#e58f7b}
 .act.mk .ap{color:#ff9db4}
-/* ---- a card (layout B, Mott 2026-11-23): tier-colour name bar on top, the 48px sprite at exactly 2x, the cost chip
+/* ---- a card (layout B, Mott 2026-11-23): tier-colour name bar on top, the 32px sprite at exactly 3x, the cost chip
    over its bottom right corner. --s is the sprite's size on screen. ---- */
 .mw{display:flex;flex-direction:column;align-items:center;flex:0 0 auto;min-width:0;position:relative}
 .mc{--tc:#c9962e;--tg:#5a4320;--s:96px;position:relative;display:block;flex:0 0 auto;box-sizing:border-box;width:calc(var(--s) + 8px);height:calc(var(--s) + 26px);padding:0;margin:0;border:0;border-radius:6px;font:inherit;color:var(--parch);
@@ -1033,7 +1033,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .rv .rays{position:absolute;left:calc(50% - 138px);top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;background:repeating-conic-gradient(rgba(255,214,120,.22) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);animation:rayspin 14s linear infinite}
 @keyframes rayspin{to{transform:rotate(360deg)}}
 .rv .glow{position:absolute;left:calc(50% - 138px);top:50%;width:260px;height:260px;margin:-130px 0 0 -130px;background:radial-gradient(circle,rgba(255,235,170,.75),rgba(255,180,60,.25) 45%,transparent 68%)}
-.mc.big{--s:144px;width:156px;height:183px;border-radius:9px;box-shadow:inset 0 0 0 3px var(--tc),inset 0 0 0 6px #0b0706,0 4px 0 #000,0 0 26px rgba(255,220,140,.8);animation:rvcard .7s cubic-bezier(.3,1.5,.5,1)}
+.mc.big{--s:128px;width:140px;height:167px;border-radius:9px;box-shadow:inset 0 0 0 3px var(--tc),inset 0 0 0 6px #0b0706,0 4px 0 #000,0 0 26px rgba(255,220,140,.8);animation:rvcard .7s cubic-bezier(.3,1.5,.5,1)}
 @keyframes rvcard{0%{transform:scale(.3) rotate(-8deg);filter:brightness(4)}55%{transform:scale(1.08) rotate(2deg);filter:brightness(1.6)}100%{transform:none;filter:none}}
 .mc.big .cspr,.mc.big>.cart{left:6px;top:33px}
 .mc.big .nin{left:6px;right:6px;top:6px;height:27px;line-height:26px;padding:0 4px;font-size:19px}
@@ -1081,7 +1081,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .sview.rewv .rv .rays,.sview.rewv .rv .glow{left:50%;top:26%}
 .sview.rewv .rv .rq{flex:0 0 auto;width:250px;max-width:calc(100% - 24px);align-items:center;text-align:center}
 .sview.rewv .rv .rq .row{width:100%}
-@media (max-width:359px){ .deck .mc,.dz .mc{--s:72px} .deck .mc .dg{width:12px;height:12px;padding:0;font-size:0;background:var(--dc);box-shadow:0 0 0 2px #130d07} .deck .mc .nin,.dz .mc .nin{font-size:10px} .deck .mc .cd{font-size:24px} .dz .mc .q{font-size:42px} }
+@media (max-width:359px){ .deck .mc,.dz .mc{--s:64px} .deck .mc .dg{width:12px;height:12px;padding:0;font-size:0;background:var(--dc);box-shadow:0 0 0 2px #130d07} .deck .mc .nin,.dz .mc .nin{font-size:10px} .deck .mc .cd{font-size:24px} .dz .mc .q{font-size:42px} }
 @media (min-width:1000px){
   .app.inroom .room.online.cardsok{--store:282px}
   .crow{display:flex;justify-content:center;align-items:flex-start;gap:8px;flex:0 0 auto;padding-bottom:3px}
@@ -1091,7 +1091,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
   .allc{flex:0 0 92px;width:92px;height:122px;flex-direction:column;gap:4px;margin-left:6px}
   @container store (max-width:800px){
     .deck{gap:5px}
-    .deck .mc,.dz .mc{--s:72px} .deck .mc .dg{width:12px;height:12px;padding:0;font-size:0;background:var(--dc);box-shadow:0 0 0 2px #130d07}
+    .deck .mc,.dz .mc{--s:64px} .deck .mc .dg{width:12px;height:12px;padding:0;font-size:0;background:var(--dc);box-shadow:0 0 0 2px #130d07}
     .deck .mc .nin,.dz .mc .nin{font-size:10px}
     .deck .mc .cd{font-size:24px}
     .dz .mc .q{font-size:42px}
@@ -2854,7 +2854,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
   var cards={ok:false,tried:false,acct:null,price:30,max:6,recharge:100,titleMax:20,making:null,list:[],t:0,from:'chat'}, ptNow='spawn', cardNew=0;
   function hue(t){ var h=0; t=String(t||''); for(var i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%360; return h; }
-  /* a card's picture: the 48x48 pixel sprite the database drew for it (my_cards' sprite, a base64 PNG), else a tinted face */
+  /* a card's picture: the 32x32 pixel sprite the database drew for it (my_cards' sprite, a base64 PNG), else a tinted face */
   function cardArt(c,n){ var sp=c&&typeof c.sprite==='string'&&c.sprite.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(c.sprite)?c.sprite:'';
     return sp?'<img class="cspr" alt="" width="'+n+'" height="'+n+'" src="data:image/png;base64,'+sp+'">':'<span class="cart" style="filter:hue-rotate('+hue(c.name)+'deg)">'+pix('custom',n)+'</span>'; }
   /* a card's name has to fit its name bar with no "...": 91px of the card-name font at 15px (the big card's bar is the
@@ -2922,7 +2922,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function allOpen(){ if(sideNow!=='cards') cards.from=sideNow; sideTab('cards',true); }
   function drawAll(){ var box=$('cvlist'), n=deckList().length, html='';
     $('cvnote').textContent=cards.list.length?'Your Deck holds '+cards.max+'. '+n+' in it now.':'Nothing here yet. Make something and it becomes a card.';
-    cards.list.forEach(function(c){ html+='<div class="cvrow t-'+esc(c.danger||'normal')+(c.deck?' in':'')+'"><span class="ci">'+cardArt(c,36)+'</span><span class="cvn"><b>'+esc(c.name)+'</b><small>'+esc(c.text)+'</small></span>'
+    cards.list.forEach(function(c){ html+='<div class="cvrow t-'+esc(c.danger||'normal')+(c.deck?' in':'')+'"><span class="ci">'+cardArt(c,32)+'</span><span class="cvn"><b>'+esc(c.name)+'</b><small>'+esc(c.text)+'</small></span>'
       +'<span class="cvc">'+SUN_SVG+c.cost+'</span><button type="button" class="plaque'+(c.deck?'':' go')+'" data-card="'+c.id+'" data-in="'+(c.deck?0:1)+'"'+(!c.deck&&n>=cards.max?' disabled title="Your Deck is full"':'')+'>'+(c.deck?'Take out':'Add')+'</button></div>'; });
     if(box._h!==html){ box._h=html; box.innerHTML=html; } }
   $('cvlist').addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('button[data-card]'); if(!b||b.disabled) return; b.disabled=true;
@@ -3052,7 +3052,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=10"></script>
-<script defer src="/bag.js?v=7"></script>
+<script defer src="/team.js?v=11"></script>
+<script defer src="/bag.js?v=8"></script>
 </body>
 </html>
