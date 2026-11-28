@@ -1301,6 +1301,11 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
 .pcspill .sp-d::after{content:"";position:absolute;left:0;top:100%;width:4px;height:4px;border-radius:50%;background:#ffd24a;box-shadow:0 0 0 1px #3a2206;animation:spdrop 2.2s cubic-bezier(.55,0,.8,.4) infinite;animation-delay:inherit}
 .pcspill .d1{left:14%;animation-delay:.3s}.pcspill .d2{left:52%;animation-delay:1.2s}.pcspill .d3{left:84%;animation-delay:.7s}
 @media (prefers-reduced-motion:reduce){ .dpspill *,.dpspill *::after,.pcspill *,.pcspill *::after,.ppass.over{animation:none!important} }
+/* Watch Ad: coming soon (2026-11-28) */
+#rubypacks .item.rp.best{grid-column:1 / -1}   /* (three packs and the ad on two rows: the best value takes a whole row) */
+.item.rp.ad.soon{filter:saturate(.45) brightness(.8);cursor:default}
+.item.rp.ad.soon .il{font-size:16px}
+.item.rp.ad.soon .tag{font-size:14px}
 </style>
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226"
@@ -1457,8 +1462,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             <div class="plank" aria-hidden="true"></div>
             <h3><span data-px="ruby:24"></span>Rubies</h3>
             <div class="shelf rb" id="rubypacks">
-              <button type="button" class="item rp ad" id="shopad"><span class="ii" data-px="tv:60"></span><span class="il">+<b id="adamt">20</b><span data-px="ruby:24"></span></span><span class="tag">Watch Ad</span></button>
-              <button type="button" class="item rp" data-usd="1.99" data-n="200"><span class="ii" data-px="ruby:60"></span><span class="il">+200<span data-px="ruby:24"></span></span><span class="tag">$1.99</span></button>
+              <button type="button" class="item rp ad soon" id="shopad"><span class="ii" data-px="tv:60"></span><span class="il">Watch Ad</span><span class="tag">Coming soon</span><b id="adamt" hidden>20</b></button>
               <button type="button" class="item rp" data-usd="4.99" data-n="550"><span class="ii" data-px="ruby2:60"></span><span class="il">+550<span data-px="ruby:24"></span></span><span class="tag">$4.99</span></button>
               <button type="button" class="item rp" data-usd="9.99" data-n="1,200"><span class="ii" data-px="ruby3:60"></span><span class="il">+1,200<span data-px="ruby:24"></span></span><span class="tag">$9.99</span></button>
               <button type="button" class="item rp best" data-usd="19.99" data-n="2,600"><span class="rib">Best value</span><span class="ii" data-px="ruby4:72"></span><span class="il">+2,600<span data-px="ruby:24"></span></span><span class="tag">$19.99</span></button>
@@ -3066,11 +3070,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       $('admsg').textContent=m==='ad limit'?'That\'s all the ads for today. More tomorrow.':m==='no account'?'Make an account first.':'Couldn\'t reach the server. Try again in a moment.';
       if(m!=='ad limit'&&m!=='no account') g.disabled=false; else g.hidden=true; }); });
   document.querySelector('#recharge a.plaque').addEventListener('click',function(e){ if(adUp){ e.preventDefault(); adClose(); } });
-  $('shopad').addEventListener('click',function(e){
-    if(!(pts.account||locked)){ needAccount(function(){ $('shopad').click(); }); return; }
-    if(pts.known&&pts.ads<=0){ once(this,'no',450); smsg('That\'s all the ads for today. More tomorrow.','bad'); return; }
-    adOpen(); });
-  $('shopad').addEventListener('mouseenter',function(){ smsg('Watch a short ad for '+pts.adAmt+' rubies.'+(pts.account&&pts.known?' '+pts.ads+' left today.':'')); });
+  /* Watch Ad: coming soon (Mott 2026-11-28: no rubies from the placeholder; the database pays nothing for it either) */
+  $('shopad').addEventListener('click',function(){ once(this,'no',450); smsg('Ads for rubies are coming soon.'); });
+  $('shopad').addEventListener('mouseenter',function(){ smsg('Ads for rubies are coming soon.'); });
   [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(b,i){
     for(var q=0;q<=i+1;q++){ var sp=document.createElement('i'); sp.className='sp'; sp.style.left=(18+((q*37+i*23)%60))+'%'; sp.style.top=(10+((q*29+i*17)%40))+'px'; sp.style.animationDelay=(q*.7+i*.4)+'s'; b.querySelector('.ii').appendChild(sp); }
     b.addEventListener('mouseenter',function(){ smsg(b.getAttribute('data-n')+' rubies for $'+b.getAttribute('data-usd')+'.'); });
