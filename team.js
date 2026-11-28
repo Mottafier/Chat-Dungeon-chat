@@ -182,7 +182,7 @@
     S.landed=id; setTimeout(function(){ S.landed=null; },2500); draw(); };
 
   /* ---------------------------------------------------------------- the team strip: five plain columns, one fun colour per creature
-     (a creature's 48px sprite is always shown at exactly 2x, so every pixel on it is the same size). */
+     (a creature's 32px sprite is always shown at a whole multiple, so every pixel on it is the same size). */
 
   /* ---------------------------------------------------------------- drawing the Team tab */
   var TIER={harmless:1,weak:1,normal:1,tough:1,deadly:1,god:1};
@@ -247,7 +247,7 @@
        On a phone (and anything narrow) it's two rows, three on a ridge and two in front. */
     var pw=pane.clientWidth||600, fixed=!phone()&&window.matchMedia('(min-width:1000px)').matches&&!!pane.closest('.points'), h, two=false, cs, lh;
     pane.classList.toggle('fixed',fixed);
-    if(fixed){ h=Math.max(118,Math.min(320,availH()-2)); cs=h>=150?96:72; lh=cs<80?30:34; }
+    if(fixed){ h=Math.max(118,Math.min(320,availH()-2)); cs=h>=150?96:64; lh=cs<80?30:34; }
     else { two=pw<560; cs=96; lh=38; h=two?356:232; }
     if(camp.h!==h||camp.two!==two||camp.cs!==cs){ camp.h=h; camp.two=two; camp.cs=cs; camp.lh=lh; lastCamp='';
       campEl.style.height=h+'px'; campEl.style.setProperty('--cs',cs+'px'); campEl.style.setProperty('--lh',lh+'px');
@@ -290,8 +290,8 @@
     return '<button type="button" class="'+cls+'" data-id="'+m.id+'" aria-label="'+esc(m.egg?'Egg':m.name)+'">'+inner+chip+(S.pick===m.id?HAND+'<span class="thint">drag me</span>':'')+'</button>'; }
   function forms(m){ var f=(m.forms_seen||[]).filter(function(x){ return x&&spriteOk(x.sprite); }), h='';
     if(m.egg||(!f.length&&!m.xp_next)) return '';
-    f.forEach(function(x){ h+='<span class="tf" title="'+esc(x.name||'')+'"><img alt="" width="48" height="48" src="data:image/png;base64,'+x.sprite+'"></span><i>›</i>'; });
-    h+='<span class="tf now">'+img(m,48)+'</span>'; if(m.xp_next) h+='<i>›</i><span class="tf q">?</span>';
+    f.forEach(function(x){ h+='<span class="tf" title="'+esc(x.name||'')+'"><img alt="" width="32" height="32" src="data:image/png;base64,'+x.sprite+'"></span><i>›</i>'; });
+    h+='<span class="tf now">'+img(m,32)+'</span>'; if(m.xp_next) h+='<i>›</i><span class="tf q">?</span>';
     return '<div class="tforms" aria-label="Its forms so far"><em>Forms</em>'+h+'</div>'; }
   function pinHtml(m){ var on=m.slot!=null, lock=lockOf(m), where=chan();
     var art='<div class="tart'+(m.status==='resting'?' dozing':'')+(m.changing?' changing':'')+'">'+bean(m,true)+'<span class="tglow"></span>'+(m.egg?egg(m.hue,2,'wob',2):m.status==='resting'?dozy(m,96,'','alive'):img(m,96,'alive'))+'</div>';
@@ -754,7 +754,7 @@
   /* (a creature's name comes from the designer and changes when it evolves: players don't name or rename it) */
   var rvT=0;
   function hatchShow(m){ S.revealing=m.id; if(G.open) giftClose(); var o=$('trv'); if(!o) { drawTeam(); o=$('trv'); } if(!o) return;
-    o.innerHTML='<div class="trvbox trvnew" data-act="keep" role="button" tabindex="0"><span class="rays" aria-hidden="true"></span><div class="mc tbig k-enemy t-'+esc(m.danger||'normal')+'"><span class="nin">'+esc(X.fitName(m.name))+'</span>'+img(m,112,'cspr')+'</div>'
+    o.innerHTML='<div class="trvbox trvnew" data-act="keep" role="button" tabindex="0"><span class="rays" aria-hidden="true"></span><div class="mc tbig k-enemy t-'+esc(m.danger||'normal')+'"><span class="nin">'+esc(X.fitName(m.name))+'</span>'+img(m,96,'cspr')+'</div>'
       +'<div class="trvt"><p class="trvh">Your egg hatched!</p><p class="trvn">'+esc(m.name)+'</p></div></div>';
     o.hidden=false; pane.classList.add('rvon'); clearTimeout(rvT); rvT=setTimeout(function(){ if(S.revealing===m.id) nameDone(); },6000);
     if(ptNow()!=='team'||!pane.offsetParent){ tabDot(true); toast('Your egg hatched! Open '+PETS+' to meet it.'); } }

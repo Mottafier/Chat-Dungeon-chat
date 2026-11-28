@@ -58,6 +58,8 @@ a{color:inherit}
 button{font:inherit}
 [hidden]{display:none!important}
 .px{image-rendering:pixelated;display:block;flex:0 0 auto}
+/* creature sprites are 32px (chunky style, 2026-11-28): always shown at a whole multiple (32, 64, 96, 128) so every
+   pixel on them is the same size */
 .sprite{image-rendering:pixelated;display:block}
 :focus-visible{outline:2px solid var(--flame);outline-offset:2px}
 
@@ -138,7 +140,7 @@ a.pill:hover{border-color:var(--flame);color:var(--sign)}
 .strip .mini{width:144px;flex:0 0 auto;display:flex;flex-direction:column;gap:5px}
 .strip .mini .pic{width:100%;aspect-ratio:16/9;background:#14100c center/cover no-repeat;border:2px solid #000;border-radius:2px;box-shadow:0 0 0 2px var(--mortar);display:flex;align-items:center;justify-content:center}
 .strip:hover .mini .pic{box-shadow:0 0 0 2px var(--edge)}
-.strip .mini .sprite{width:56px;height:56px}
+.strip .mini .sprite{width:64px;height:64px}
 .strip .mini .nm{font-size:12px;line-height:1.3;color:var(--parch);text-shadow:0 1px 0 #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .strip .down{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--display);font-size:13px;color:var(--flame);text-decoration:none}
 .strip .down i{font-style:normal;font-size:20px;line-height:1;animation:bob 1.2s ease-in-out infinite}
@@ -198,7 +200,7 @@ main>section{position:relative;z-index:1}
 .F .ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:11px;align-items:center;padding:0 16px}
 .F .ev.new{background:linear-gradient(90deg,rgba(214,139,255,.16),transparent);padding-block:5px}
 .F .ev .ic{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:#0c0907;border:2px solid;border-radius:3px;overflow:hidden}
-.F .ev .ic .sprite{width:36px;height:36px}
+.F .ev .ic .sprite{width:32px;height:32px}
 .F .ev .t{min-width:0;display:flex;flex-direction:column;gap:2px}
 .F .ev .t b{font-size:14px;font-weight:600;color:var(--parch);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .F .ev .t span{font-size:12px;color:var(--parch-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -265,7 +267,7 @@ main>section{position:relative;z-index:1}
   .F .grid{grid-template-columns:1fr;gap:12px}
   .F .card .hv{display:none}
   .F .best{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .F .bc .ic{width:80px;height:80px}.F .bc .ic .sprite{width:72px;height:72px}
+  .F .bc .ic{width:80px;height:80px}.F .bc .ic .sprite{width:64px;height:64px}
 }
 @media (max-width:1100px){ .tb nav a .long{display:none} .tb nav a .short{display:inline} .pill.deck .lbl,.pill.acct .lbl{display:none} }
 @media (max-width:480px){ #ppill{display:none!important} .tb .logo{display:none} .tb{padding:0 10px} }
@@ -833,10 +835,10 @@ main>section{position:relative;z-index:1}
     $('stripTitle').innerHTML=(n?'<span class="livedot">LIVE</span>':'')+'Fill the Dungeon';
     $('stripSub').textContent=n?(n===1?'1 dungeon open right now':n+' dungeons open right now'):'Best spawns this week';
     if(n) h=rooms.slice(0,8).map(function(r){ return '<span class="mini" title="'+esc(r.twitch)+'"><span class="pic" style="background-image:url('+preview(r.twitch,320,180)+')"></span><span class="nm">'+esc(r.twitch)+'</span></span>'; }).join('');
-    else h=best.slice(0,8).map(function(b){ return '<span class="mini" title="'+esc(b.name)+'"><span class="pic">'+sprite(b.sprite,56,b.name)+'</span><span class="nm">'+esc(b.name)+'</span></span>'; }).join('');
+    else h=best.slice(0,8).map(function(b){ return '<span class="mini" title="'+esc(b.name)+'"><span class="pic">'+sprite(b.sprite,64,b.name)+'</span><span class="nm">'+esc(b.name)+'</span></span>'; }).join('');
     $('minis').innerHTML=h;
   }
-  function evRow(e,i){ return '<div class="ev'+(i===0&&(e.ago|0)<60?' new':'')+'"><div class="ic" style="border-color:'+tcol(e.danger)+'">'+sprite(e.sprite,36,'')+'</div>'+
+  function evRow(e,i){ return '<div class="ev'+(i===0&&(e.ago|0)<60?' new':'')+'"><div class="ic" style="border-color:'+tcol(e.danger)+'">'+sprite(e.sprite,32,'')+'</div>'+
     '<div class="t"><b>'+esc(e.name)+'</b><span>'+(tierOf(e.danger)?'<u style="color:'+tcol(e.danger)+'">'+tierName(tierOf(e.danger)).toUpperCase()+'</u> · ':'')+(e.creator?'by '+esc(e.creator):'')+(e.twitch&&rooms.length>1?' · in '+esc(e.twitch):'')+'</span></div><span class="ago">'+ago(e.ago)+'</span></div>'; }
   function lastLine(r){ return r.last_name?'<div class="big">'+tier(r.last_danger)+'<span class="tx">'+esc(r.last_name)+(r.last_by?' <i>by '+esc(r.last_by)+'</i>':'')+'</span></div>':'<div class="big"><span class="tx"><i>Waiting for chat\'s first monster</i></span></div>'; }
   function drawSpot(){

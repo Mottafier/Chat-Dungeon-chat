@@ -195,8 +195,8 @@
 .trverr{margin:0;min-height:1em;color:var(--bad,#f2a08c);font-size:13px}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-.mc.tbig{--s:112px;width:120px;height:138px;flex:none;animation:tpop .28s cubic-bezier(.2,1.4,.4,1)}
-.mc.tbig .tspr{position:absolute;left:4px;top:22px;width:112px;height:112px}
+.mc.tbig{--s:96px;width:120px;height:138px;flex:none;animation:tpop .28s cubic-bezier(.2,1.4,.4,1)}
+.mc.tbig .tspr{position:absolute;left:12px;top:30px;width:96px;height:96px}
 
 /* ---------- cards: the page's card look (.mc), no Power price on team cards ---------- */
 .mc.t-egg{--tc:#ffb23a;--tg:#5a3a10}
@@ -323,8 +323,8 @@
 .pteam.fixed .trvbox{flex-direction:row;width:100%;height:100%;gap:16px;padding:6px 16px;justify-content:center;text-align:left}
 .pteam.fixed .trvt{display:flex;flex-direction:column;gap:6px;align-items:flex-start;justify-content:center}
 .pteam.fixed .trvf{justify-content:flex-start}
-.pteam.fixed .trvbox .mc.tbig{--s:84px;width:92px;height:110px;align-self:center}
-.pteam.fixed .trvbox .mc.tbig .tspr{width:84px;height:84px}
+.pteam.fixed .trvbox .mc.tbig{--s:64px;width:92px;height:110px;align-self:center}
+.pteam.fixed .trvbox .mc.tbig .tspr{left:14px;top:32px;width:64px;height:64px}
 .pteam.fixed .trvh{font-size:22px}
 
 @media (min-width:1000px){ .ttoast{bottom:auto;top:58px;transform:translate(-50%,-20px)} .ttoast.on{transform:translate(-50%,0)} }
