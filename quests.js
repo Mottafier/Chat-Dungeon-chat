@@ -93,9 +93,12 @@
       rewardHtml(q.reward,c)+end+'</div>';
   }
   function clock(){ var s=Math.max(0,Math.round((S.until-Date.now())/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?h+'h '+m+'m':m+'m'; }
-  function dailyHtml(){ return S.data.daily.map(function(q,i){ return rowHtml(q,DAY[i%DAY.length]); }).join(''); }
+  /* challenges need Twitch (Mott 2026-12-01): a guest sees them, with a Sign in with Twitch button on top, and can't claim */
+  function guest(){ return !DEMO&&typeof X.twitchNeeded==='function'&&X.twitchNeeded(); }
+  function twHtml(){ return guest()?'<button type="button" class="twbtn qz-tw">'+(X.twg||'')+'<span>Sign in with Twitch to do challenges</span></button>':''; }
+  function dailyHtml(){ return twHtml()+S.data.daily.map(function(q,i){ return rowHtml(q,DAY[i%DAY.length]); }).join(''); }
   /* quests keep the list's own order: a finished one stays where it was */
-  function questsHtml(){ return S.data.quests.map(function(q){ return rowHtml(q,GROUP[q.group]||'#3db8ff'); }).join(''); }
+  function questsHtml(){ return twHtml()+S.data.quests.map(function(q){ return rowHtml(q,GROUP[q.group]||'#3db8ff'); }).join(''); }
   function can(list){ return list.some(function(q){ return q.state==='done'; }); }
 
   /* a chatbox reward is drawn by the Customize tab's own engine, so it looks exactly like the thing you get */
@@ -134,9 +137,11 @@
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.veil.classList.add('in'); }); }); }
   function close(){ if(!S.open) return; S.open=false; el.veil.classList.remove('in'); el.btn.setAttribute('aria-expanded','false'); setTimeout(function(){ if(!S.open) el.veil.hidden=true; },260); }
 
-  function click(e){ var c=e.target.closest('[data-claim]'); if(c) claim(c.getAttribute('data-claim'),c); }
+  function click(e){ if(e.target.closest('.qz-tw')){ if(X.twConnect) X.twConnect(); return; } var c=e.target.closest('[data-claim]'); if(c) claim(c.getAttribute('data-claim'),c); }
   function find(id){ var d=S.data, hit=null; d.daily.concat(d.quests).forEach(function(q){ if(q.id===id) hit=q; }); return hit; }
-  function claim(id,btn){ var q=find(id); if(!q||btn.disabled) return; var rw=q.reward; btn.disabled=true;
+  function claim(id,btn){ var q=find(id); if(!q||btn.disabled) return; var rw=q.reward;
+    if(guest()){ if(X.once) X.once(btn,'no',450); if(X.twNudge) X.twNudge(); return; }
+    btn.disabled=true;
     if(DEMO){ q.state='got'; q.n=q.of; claimed(btn,rw); draw(); return; }
     X.rpc('quest_claim',X.withTok({q_name:X.me||'',q_id:id})).then(function(j){ claimed(btn,rw); stateIn(j); }).catch(function(){ btn.disabled=false; }); }
   /* the claim itself: the button bursts into sparks of the box's colour and a checkmark stamps down where it was,

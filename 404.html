@@ -873,7 +873,14 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .twbtn:active{background:#5c16c5;transform:none}
 .twbtn:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #9146ff}
 .authtw{min-height:46px;width:100%;font-size:16px}
-.authtw[hidden],.author[hidden]{display:none}
+.authtw[hidden],.author[hidden],.tbtw[hidden],.shoptw[hidden]{display:none}
+.tbtw{height:34px;padding:0 12px;font-size:14px;gap:8px}
+.shoptw{display:flex;width:calc(100% - 24px);margin:4px 12px 10px;min-height:42px}
+.app.leaving{opacity:.55;pointer-events:none;transition:opacity .25s}
+.twbtn.nudge{animation:twnudge .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes twnudge{0%{transform:scale(1)}30%{transform:scale(1.07)}60%{transform:scale(.97)}100%{transform:scale(1)}}
+@media (max-width:640px){ .tbtw{height:30px;padding:0 8px} .tbtw span{display:none} }
+@media (prefers-reduced-motion:reduce){ .twbtn.nudge{animation:none} }
 .author{margin:2px 0;text-align:center;font-size:13px;color:var(--parch-dim)}
 /* the Chat tab joins the chat under it (Twitch's dark chat color) */
 .stabs button[data-side=chat][aria-selected="true"]{background:#18181b;border-bottom-color:#18181b}
@@ -1355,8 +1362,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <span class="tb-room"><b id="tbroom"></b><i id="tblive">LIVE</i></span>
         <div class="rfind" id="rfind" hidden role="status"><b id="rfindt"></b><small id="rfinds"></small></div>
         <span class="tb-sp"></span>
-        <button type="button" class="tbb" id="tblogin" hidden>Log in</button>
-        <button type="button" class="tbb go" id="tbmake" hidden>Make account</button>
+        <button type="button" class="twbtn tbtw" id="tbtw" hidden title="Sign in with Twitch"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in</span></button>
         <button type="button" class="tbb rubyc" id="rbtn" hidden title="Your rubies"><span data-px="ruby:24"></span><b id="rnum">0</b></button>
         <button type="button" class="pbonus tb" id="pbonus2" hidden title="Bonus Power for watching">+<b>5</b><span data-px="suns:24"></span></button>
         <button type="button" class="tbb powc" id="pchip" hidden title="Your Power"><span data-px="suns:24"></span><b id="pnum2">0</b><span class="pcspill" aria-hidden="true"><i class="sp-d d1"></i><i class="sp-d d2"></i><i class="sp-d d3"></i></span></button>
@@ -1459,6 +1465,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
           <div class="sview shopv" data-view="shop" hidden>
             <div class="awning" aria-hidden="true"></div>
             <div class="keeper"><span class="kp" id="keeper" data-px="keeper:72"></span><div class="bubble" id="shopmsg" role="status" aria-live="polite"></div></div>
+            <button type="button" class="twbtn shoptw" id="shoptw" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch to buy</span></button>
             <h3><span data-px="suns:24"></span>Power<small class="pwhere" id="pwhere" hidden></small></h3>
             <div class="shelf" id="dppacks"></div>
             <div class="plank" aria-hidden="true"></div>
@@ -1499,19 +1506,18 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
           </div>
           <div class="sview acv" data-view="account" hidden>
             <div class="lockwrap" id="lockwrap" hidden>
-              <form class="card lockcard" id="lockform" novalidate aria-label="Account">
-                <div class="authtabs"><button type="button" id="authmake" aria-pressed="true">Make account</button><button type="button" id="authlog" aria-pressed="false">Log in</button></div>
+              <form class="card lockcard" id="lockform" novalidate aria-label="Sign in">
                 <p class="lockinfo" id="lockinfo"></p>
-                <button type="button" class="twbtn authtw" id="authtw" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch</span></button>
-                <p class="author" id="author" hidden>or</p>
+                <button type="button" class="twbtn authtw" id="authtw"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch</span></button>
+                <div id="pwlogin" hidden>
+                <p class="author">or</p>
                 <label for="authname">Name</label>
-                <input id="authname" name="username" type="text" maxlength="25" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Letters, numbers and _">
+                <input id="authname" name="username" type="text" maxlength="25" autocomplete="username" autocapitalize="off" spellcheck="false">
                 <label for="newpass">Password</label>
-                <input id="newpass" name="password" type="password" maxlength="72" autocomplete="new-password">
-                <div id="pass2row"><label for="newpass2">Password again</label>
-                <input id="newpass2" type="password" maxlength="72" autocomplete="new-password"></div>
+                <input id="newpass" name="password" type="password" maxlength="72" autocomplete="current-password">
                 <p class="err" id="lockerr" role="alert"></p>
-                <div class="lockbtns"><button class="plaque" type="button" id="lockcancel">Cancel</button><button class="plaque go" type="submit" id="locksubmit">Make account</button></div>
+                <div class="lockbtns"><button class="plaque go" type="submit" id="locksubmit">Log in</button></div>
+                </div>
               </form>
             </div>
             <h3><span data-px="gear:24"></span>Settings</h3>
@@ -1519,8 +1525,6 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
               <p class="setrow" style="margin:0"><span>Name</span><span id="setacct"></span></p>
               <label class="setrow" for="setstream"><span>Show the stream</span><input type="checkbox" id="setstream"></label>
             </div>
-            <button type="button" class="plaque go" id="setmake" hidden>Make account</button>
-            <button type="button" class="plaque" id="setlogin" hidden>Log in</button>
             <button type="button" class="plaque" id="setleave" hidden>Log out</button>
             <button type="button" class="plaque" id="settw" hidden>Disconnect Twitch</button>
             <nav class="foot" aria-label="About this site"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
@@ -2095,36 +2099,31 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   }
   $('joinform').addEventListener('submit',function(e){ e.preventDefault(); tryJoin(false); });
   $('name').addEventListener('input',function(){ if(!$('passrow').hidden){ $('passrow').hidden=true; $('pass').value=''; $('err').textContent=''; } });
-  /* ---- the account form in the side panel: make an account (name + password) or log in. Guests only meet it when they
-     press a Power button, claim rubies, or choose to. ---- */
-  var authMode='make';
-  function drawAuth(){ var lg=authMode==='login'; $('authmake').setAttribute('aria-pressed',lg?'false':'true'); $('authlog').setAttribute('aria-pressed',lg?'true':'false');
-    $('pass2row').hidden=lg; $('newpass').autocomplete=lg?'current-password':'new-password'; $('newpass').placeholder=lg?'':'At least 6 characters';
-    $('locksubmit').textContent=lg?'Log in':'Make account'; $('lockerr').textContent='';
-    $('lockinfo').innerHTML=lg?'Welcome back.':'Earn <b>Power</b> by watching, and <b>rubies</b> to spend in the shop.'; }
-  function openAccount(mode){ if(locked&&!isGuest()) return; authMode=mode==='login'?'login':'make'; drawAuth(); $('newpass').value=''; $('newpass2').value='';
-    if(!$('authname').value&&!isGuest()) $('authname').value=load('cdName');
-    $('lockwrap').hidden=false; sideTab('account',true); ($('authname').value?$('newpass'):$('authname')).focus(); }
-  $('authmake').addEventListener('click',function(){ authMode='make'; drawAuth(); }); $('authlog').addEventListener('click',function(){ authMode='login'; drawAuth(); });
+  /* ---- signing in (Mott 2026-12-01): Twitch only. Every visitor already has a guest account (see guestMake), which can
+     earn and spend Power and send drops; daily challenges and buying in the Shop need Twitch (the database refuses
+     them for guests too: 'twitch needed'). The card in the Settings tab is a Sign in with Twitch button. Accounts made
+     with a password before keep working: ?login on the address shows their name + password form (Mott's tester). ---- */
+  var PW_LOGIN=false; try{ PW_LOGIN=new URLSearchParams(location.search).has('login'); }catch(e){}
+  if(PW_LOGIN) $('pwlogin').hidden=false;
+  /* a guest, or nobody yet: what needs Twitch says so instead */
+  function twitchNeeded(){ return !(locked&&!isGuest()); }
+  var LOCK_INFO='Sign in to chat, do challenges and buy from the Shop.';
+  function openAccount(why){ if(!twitchNeeded()) return; $('lockinfo').textContent=typeof why==='string'&&why?why:LOCK_INFO; $('lockerr').textContent='';
+    $('lockwrap').hidden=false; sideTab('account',true); twNudge(); }
+  /* points at the nearest Sign in with Twitch button on show with a little bounce */
+  function twNudge(){ [$('shoptw'),$('authtw'),$('tbtw')].concat([].slice.call(document.querySelectorAll('.twbtn.qz-tw'))).forEach(function(b){ if(b&&!b.hidden&&b.offsetParent) once(b,'nudge',520); }); }
   $('lockbtn').addEventListener('click',openAccount);
-  $('lockcancel').addEventListener('click',function(){ $('lockwrap').hidden=true; drawTop(); });
   /* while Twitch is connected you ARE your Twitch account: signing in to another account by password disconnects Twitch,
      so the page never shows one account while your chat goes out as another */
-  function signedIn(name,tok,isNew){ if(tw.tok&&String(name).toLowerCase()!==String(tw.login||'').toLowerCase()) twOut(); store('cdGuest',null); store('cdTok',tok); store('cdTokName',name); store('cdName',name); me=name; locked=true; $('lockwrap').hidden=true; $('newpass').value=''; $('newpass2').value='';
-    drawLock(); sideTab('chat'); pmsg(isNew?'Account made! You earn Power every minute you watch.':'Welcome back, '+name+'.','ok'); myPoints(); }
-  $('lockform').addEventListener('submit',function(e){ e.preventDefault(); var n=$('authname').value.trim().replace(/[^A-Za-z0-9_]/g,'').slice(0,25), a=$('newpass').value, b=$('newpass2').value, er=$('lockerr'), sb=$('locksubmit');
-    if(!n){ er.textContent='Pick a name (letters, numbers and _).'; $('authname').focus(); return; }
-    if(sb.disabled) return;
-    if(authMode==='login'){ if(!a){ er.textContent='Type your password.'; return; } sb.disabled=true;
-      rpc('login_name',{q_name:n,q_password:a}).then(function(rows){ sb.disabled=false; var r=rows&&rows[0];
-        if(!r||!r.token){ er.textContent='Wrong name or password.'; $('newpass').select(); return; } signedIn(r.name||n,r.token,false);
-      }).catch(function(e2){ sb.disabled=false; er.textContent=String(e2&&e2.message)==='slow down'?'Too many tries. Wait a few minutes and try again.':srvErr(e2); });
-      return; }
-    if(a.length<6){ er.textContent='Use at least 6 characters.'; return; } if(a!==b){ er.textContent='The two passwords don\'t match.'; return; }
-    sb.disabled=true;
-    rpc('register_name',{q_name:n,q_password:a}).then(function(tok){ sb.disabled=false; signedIn(n,tok,true); })
-    .catch(function(e2){ sb.disabled=false; var m=String(e2&&e2.message||'');
-      er.textContent={'taken':'That name is taken. If it\'s yours, log in.','reserved':'That name belongs to a streamer.','slow down':'You can make one account a day. Try again tomorrow.','short password':'Use 6 to 72 characters.','bad name':'That name can\'t be used. Try another.'}[m]||srvErr(e2); });
+  function signedIn(name,tok){ if(tw.tok&&String(name).toLowerCase()!==String(tw.login||'').toLowerCase()) twOut(); store('cdGuest',null); store('cdTok',tok); store('cdTokName',name); store('cdName',name); me=name; locked=true; $('newpass').value='';
+    drawLock(); sideTab('chat'); pmsg('Welcome back, '+name+'.','ok'); myPoints(); }
+  $('lockform').addEventListener('submit',function(e){ e.preventDefault(); if(!PW_LOGIN) return; var n=$('authname').value.trim().replace(/[^A-Za-z0-9_]/g,'').slice(0,25), a=$('newpass').value, er=$('lockerr'), sb=$('locksubmit');
+    if(!n){ er.textContent='Type your name.'; $('authname').focus(); return; }
+    if(!a){ er.textContent='Type your password.'; return; }
+    if(sb.disabled) return; sb.disabled=true;
+    rpc('login_name',{q_name:n,q_password:a}).then(function(rows){ sb.disabled=false; var r=rows&&rows[0];
+      if(!r||!r.token){ er.textContent='Wrong name or password.'; $('newpass').select(); return; } signedIn(r.name||n,r.token);
+    }).catch(function(e2){ sb.disabled=false; er.textContent=String(e2&&e2.message)==='slow down'?'Too many tries. Wait a few minutes and try again.':srvErr(e2); });
   });
   $('leave').addEventListener('click',function(){ stop(); app.classList.remove('inroom'); $('lockwrap').hidden=true; showStream(false,true); $('room').hidden=true; $('join').hidden=false; $('feed').textContent=''; pill.hidden=true; layout(); });
 
@@ -2543,7 +2542,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(twTries<4){ twTries++; setTimeout(twLink,[1500,4000,9000,20000][twTries-1]); }
       else pmsg('Twitch sign-in didn\'t finish ('+String(e&&e.message||'no answer')+'). Reload the page to try again.','err'); });
   }
-  if(TWITCH_CLIENT){ $('authtw').hidden=false; $('author').hidden=false; $('authtw').addEventListener('click',twConnect); }
+  $('authtw').addEventListener('click',twConnect); $('tbtw').addEventListener('click',twConnect); $('shoptw').addEventListener('click',twConnect);
 
   /* phones: when the keyboard opens, iPhone Safari keeps the page its full height, covers the bottom of it, and (only if
      the box you tapped would end up under the keyboard) slides what you see up to it, taking the stream off the top.
@@ -2698,10 +2697,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function drawTop(){
     var acc=pts.account||locked;
     $('tbroom').textContent=channel||code; $('acctname').textContent=shownName(); $('avname').textContent=shownName()||'Guest'; $('acctbtn').hidden=!acc;
-    $('rbtn').hidden=!acc; $('tbmake').hidden=acc||!pts.known; $('tblogin').hidden=acc||!pts.known;
+    $('rbtn').hidden=!acc; var twn=twitchNeeded()&&(acc||pts.known); $('tbtw').hidden=!twn; $('shoptw').hidden=!twn; $('lockwrap').hidden=!twn; if(twn&&!$('lockinfo').textContent) $('lockinfo').textContent=LOCK_INFO;
     $('adamt').textContent=pts.adAmt;
     rubyCheck(); if(gain.held>0){ var rn=$('rnum'); cancelAnimationFrame(rn._raf); rn._first=1; rn._v=Math.max(0,pts.rubies-gain.held); rn.textContent=rn._v; } else tween($('rnum'),pts.rubies);
-    $('setacct').textContent=acc?shownName():'Guest'; $('setmake').hidden=$('setlogin').hidden=(acc&&!isGuest())||!pts.known||!$('lockwrap').hidden; $('setleave').hidden=!acc;
+    $('setacct').textContent=acc?shownName():'Guest'; $('setleave').hidden=!acc||isGuest();
     var dp=$('dppacks'); if(!dp.firstChild||dp.getAttribute('data-k')!==JSON.stringify(pts.packs)){ dp.setAttribute('data-k',JSON.stringify(pts.packs)); dp.textContent='';
       Object.keys(pts.packs).sort(function(a,b){ return a-b; }).forEach(function(k,i){ var b=document.createElement('button'); b.type='button'; b.className='item'; b.setAttribute('data-pack',k);
         b.innerHTML='<span class="ii">'+pix(PACK_ART[Math.min(i,2)],60)+'</span><span class="il">+'+esc(k)+SUN_SVG+'</span><span class="tag">'+RUBY_SVG+esc(pts.packs[k])+'</span>';
@@ -2769,7 +2768,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function plus(n){ if(!n) return; var b=$('rbtn'), e=document.createElement('span'); e.className='plus'; e.textContent='+'+n; b.appendChild(e); once(b,'bump',450); setTimeout(function(){ e.remove(); },1700); }
   function showFind(n){ var f=$('rfind'); if(!n) return;
     $('rfindt').innerHTML='Everyone in chat gains +'+n+' '+RUBY_SVG+'!';
-    $('rfinds').textContent=pts.account||locked?'Added to your rubies':'Make an account to collect them';
+    $('rfinds').textContent=pts.account||locked?'Added to your rubies':'Sign in to collect them';
     f.hidden=true; void f.offsetWidth; f.hidden=false; clearTimeout(showFind.t); showFind.t=setTimeout(function(){ f.hidden=true; },6200);
  }
   /* every minute the page says it's watching this room: that's who gets the rubies the streamer finds (watching itself pays nothing) */
@@ -2800,7 +2799,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function outOfPower(){ pmsg('You\'re out of Power. Get more in the shop, or keep watching.','bad'); if(pts.account&&!document.documentElement.classList.contains('lk-shop')) sideTab('shop',true); }
   var SPEND_ERR={'not enough points':'Not enough Power for that.','overflowing':'You\'re overflowing! Spend Power here until you\'re back to the cap, then you can buy more.','no stream':'Power belongs to a stream: open one to buy it.','room closed':'The streamer\'s game isn\'t running right now. Try again when it\'s live.',
     'slow down':'One at a time: wait a few seconds.','too busy':'Lots of people are using the buttons. Try again in a moment.','too long':'Keep it under 100 characters.','daily limit':'That\'s your makes for today. Come back tomorrow.',
-    'empty':'Type something first.','no account':'Power needs an account. Make one first.','name taken':'This name is locked. Log in with its password.',
+    'empty':'Type something first.','no account':'Power needs an account. Sign in with Twitch.','twitch needed':'Sign in with Twitch for that.','name taken':'This name is locked. Log in with its password.',
     'bad name':'Your name needs letters or numbers. Pick another.','genie busy':'Someone else is the genie right now. Try again soon.',
     'making':'Add your last one to the Deck first.','have it':'You already have that card.','recharging':'That card is still recharging.','no card':'That card isn\'t in your Deck.','deck full':'Your Deck is full. Take a card out first.','not ready':'It isn\'t ready yet.',
     'not the genie':'You\'re not the genie any more.','no wishes left':'That was your last wish!','not enough rubies':'Not enough rubies for that.'};
@@ -2929,7 +2928,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the bridge for team.js (the egg/team screens, another file): the page's own helpers, nothing more. onTab(t) is
      called after every store tab change, onSide(t) after every side tab change, if team.js sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
-    needAccount:needAccount,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },phone:function(){ return phoneMq.matches; },
+    needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },phone:function(){ return phoneMq.matches; },
     get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,teamOn:null,eggReady:null,
     /* for drops.js (the Drops tab's own jars) */
@@ -3063,7 +3062,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('rbtn').addEventListener('click',function(){ sideTab('shop',true); });
   $('pchip').addEventListener('click',function(){ sideTab(phoneMq.matches?'rewards':'shop',true); });
   function buyPack(k,b){
-    if(!(pts.account||locked)){ needAccount(function(){ buyPack(k,b); }); return; }
+    if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy.','bad'); twNudge(); return; }
     if(powerOver()){ once(b,'no',450); once($('dpwrap'),'slosh',600); smsg(OVER_MSG,'bad'); return; }
     var cost=pts.packs[k]|0; if(pts.rubies<cost){ once(b,'no',450); smsg('You need '+(cost-pts.rubies)+' more rubies.','bad'); return; }
     if(b.classList.contains('wait')) return; b.classList.add('wait');
@@ -3079,12 +3078,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
   $('msettings').addEventListener('click',function(){ closeMenu(); sideTab('account',true); });
   $('setstream').addEventListener('change',function(){ showStream(this.checked); layout(); });
-  function logOut(){ closeMenu(); twOut(); bonus.ready=false; bonus.guestAt=0; bonusDraw(); var t=tokenFor(me); if(t) rpc('logout_name',{q_token:t}).catch(function(){}); store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null);
-    locked=false; me=''; pts.account=false; pts.rubies=0; pts.n=0; pts.genieMine=false; spends=[]; cardsIn({cards:[],making:null},true); pTab('spawn'); closeAsk(); drawPoints(); myPoints(); sideTab('chat'); pmsg('Logged out.'); }
+  /* signing out starts the page over (Mott 2026-12-01: "ive never seen a site that doesnt have a refresh on signout"):
+     the database forgets the token first (at most 2.5 s), then the page reloads as a new visitor */
+  var leaving=false;
+  function logOut(){ if(leaving) return; leaving=true; closeMenu(); $('app').classList.add('leaving'); twOut(); var t=tokenFor(me);
+    store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null); store('cdTwTok',null); store('cdTwLogin',null);
+    var go=function(){ location.reload(); }; if(!t){ go(); return; }
+    Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); }
   $('mleave').addEventListener('click',logOut); $('setleave').addEventListener('click',logOut);
-  $('setmake').addEventListener('click',openAccount);
-  $('tbmake').addEventListener('click',openAccount);
-  $('tblogin').addEventListener('click',function(){ openAccount('login'); }); $('setlogin').addEventListener('click',function(){ openAccount('login'); });
   /* ---- ruby packs: Watch Ad first, then the packs for money (no payments yet: the buttons say so) ---- */
   /* Watch Ad plays on this same page (a rewarded ad wants the whole screen), never in a new tab: a phone unloads the
      stream page while you're away and all of it has to load again. And never over the stream: while the ad is up the
@@ -3160,7 +3161,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=15"></script>
+<script defer src="/team.js?v=16"></script>
 <script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=11"></script>
 <script defer src="/quests.js?v=4"></script>
