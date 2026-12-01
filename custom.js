@@ -259,7 +259,10 @@
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
     minis.forEach(function(m){ var B=m.back, x, y, k;
       if(moving||m.dirty){ B.clear();
-        if(m.g==='frame') paint(B,m.G,{frame:m.id,bg:'plain'},T);
+        if(m.g==='frame'){ var F=FRAMES[m.id], dim=tones(mix(T.c,[38,33,28],.82)), L, c;      /* the frame itself in full colour, on a dim ghost of a box (no glow in your colour behind it) */
+          paint(B,m.G,{frame:'plain',bg:'plain'},dim);
+          for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,T); if(c) B.put(x,y,c); } }
+          if(F.deco) F.deco(B,m.G,T); }
         else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k?mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
         else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(T.c,[38,33,28],.82)));
         m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
