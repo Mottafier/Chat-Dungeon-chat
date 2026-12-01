@@ -170,7 +170,7 @@
   /* "Default" is the game's own chat card, the one every chatter has until they pick something: not a pixel box at all,
      so it lives here and not in the ENGINE. On it nothing else shows (no colour, background or effect): picking any of
      those moves you to Bold, and picking Default clears them. */
-  var CLASSIC={card:[10,5,5],rim:[153,10,10],glow:[255,31,20],name:'#ff8a7a'};
+  var CLASSIC={card:[33,15,64],rim:[191,140,255],glow:[191,140,255],name:'#d9b8ff'};
   var TFRAMES={'default':{name:'Default',free:true}}; Object.keys(FRAMES).forEach(function(k){ TFRAMES[k]=FRAMES[k]; });
   var GROUPS=[['frame','Frame',TFRAMES],['bg','Background',BGS],['effect','Effect',FX]];
   var S={on:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
@@ -275,7 +275,7 @@
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
     minis.forEach(function(m){ var B=m.back, x, y, k;
       if(moving||m.dirty){ B.clear();
-        if(m.id==='default'&&m.g==='frame'){ var g=m.G;      /* the old card: near black, a dark red rim, round corners */
+        if(m.id==='default'&&m.g==='frame'){ var g=m.G;      /* the old card: deep purple with a soft lilac glow, round corners */
           for(y=g.y-1;y<=g.y+g.h;y++) for(x=g.x-1;x<=g.x+g.w;x++){ var ex=(x===g.x-1||x===g.x+g.w), ey=(y===g.y-1||y===g.y+g.h); if(ex&&ey) continue;
             B.put(x,y,(ex||ey||((x===g.x||x===g.x+g.w-1)&&(y===g.y||y===g.y+g.h-1)))?CLASSIC.rim:CLASSIC.card); } }
         else if(m.g==='frame'){ var F=FRAMES[m.id], dim=tones(mix(TT.c,[38,33,28],.82)), L, c;      /* the frame itself in full colour, on a dim ghost of a box (no glow in your colour behind it) */

@@ -12,8 +12,8 @@
 .cz-box canvas{position:absolute;left:-16px;top:-16px;image-rendering:pixelated;pointer-events:none}
 .cz-back{transition:filter .25s,opacity .25s}
 .cz-fx{transition:opacity .25s}
-/* Default: the game's own chat card (near black, dark red rim, red glow), not a pixel box */
-.cz-box::before{content:"";position:absolute;inset:0;border-radius:9px;background:rgba(10,5,5,.95);box-shadow:0 0 0 3px #990a0a,0 0 0 6px rgba(255,31,20,.6);opacity:0;transition:opacity .25s}
+/* Default: the game's own chat card (deep purple, lilac glow: the game's ChatTheme.Default), not a pixel box */
+.cz-box::before{content:"";position:absolute;inset:0;border-radius:9px;background:rgba(33,15,64,.95);box-shadow:0 0 0 6px rgba(191,140,255,.6);opacity:0;transition:opacity .25s}
 .cz-box.cz-classic::before{opacity:1}
 .cz-box.cz-classic canvas{opacity:0}
 .cz-txt{position:relative;overflow-wrap:anywhere;text-shadow:0 1px 0 rgba(0,0,0,.8)}
