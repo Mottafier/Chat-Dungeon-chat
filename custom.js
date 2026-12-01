@@ -192,7 +192,7 @@
   function build(){ if(S.built) return; S.built=true;
     var h='<div class="cz-stage"><canvas class="cz-wall" aria-hidden="true"></canvas>'+
       '<button type="button" class="cz-box" aria-label="Your chatbox"><canvas class="cz-back" aria-hidden="true"></canvas><span class="cz-txt"><b></b><span></span></span><canvas class="cz-fx" aria-hidden="true"></canvas></button>'+
-      '<span class="cz-lock" hidden>'+X.pix('lock',24)+'Locked</span></div>';
+      '<span class="cz-lock" hidden>'+X.pix('lock',24)+'Locked</span><span class="cz-lock cz-err" role="status" hidden>Not saved</span></div>';
     h+='<h3>Color</h3><div class="cz-sw" role="radiogroup" aria-label="Color">';
     BASICS.forEach(function(c){ h+='<button type="button" role="radio" class="cz-c" data-c="'+c+'" style="--c:'+c+'" aria-label="'+c+'"></button>'; });
     h+='</div>';
@@ -200,7 +200,7 @@
       Object.keys(g[2]).forEach(function(id){ h+='<button type="button" class="cz-t" data-id="'+id+'"><canvas aria-hidden="true"></canvas><span class="cz-n">'+X.esc(g[2][id].name)+'</span><span class="cz-k">'+X.pix('lock',24)+'</span></button>'; });
       h+='</div>'; });
     view.innerHTML=h;
-    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); el.lock=view.querySelector('.cz-lock');
+    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); el.lock=view.querySelector('.cz-lock:not(.cz-err)'); el.err=view.querySelector('.cz-err');
     sample.back=new Layer(view.querySelector('.cz-back')); sample.fx=new Layer(view.querySelector('.cz-fx'));
     wall.cv=view.querySelector('.cz-wall'); wall.ctx=wall.cv.getContext('2d');
     /* the tiles are drawn three times life size, and each kind shows only what it changes: a frame on a stub of a box,
@@ -225,7 +225,11 @@
   function pop(){ sample.dirty=true; if(!still) X.once(el.box,'cz-pop',320); }
   var saveT=0;
   function save(){ clearTimeout(saveT); saveT=setTimeout(function(){ if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
-    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(function(){}); saveT=0; },500); }
+    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(unsaved); saveT=0; },500); }
+  /* a save the database refused must never look saved: say so on the sample, then show what is really stored */
+  var errT=0;
+  function unsaved(){ if(!S.built) return; el.err.hidden=false; clearTimeout(errT); errT=setTimeout(function(){ el.err.hidden=true; },3500);
+    api.state().then(function(r){ if(!saveT) stateIn(r,false); }).catch(function(){}); }
 
   function marks(){ var L=look(), tried=false;
     [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',b.getAttribute('data-c')===S.color?'true':'false'); });
