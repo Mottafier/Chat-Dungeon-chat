@@ -2,6 +2,9 @@
    Every challenge is a chatbox, the same kind of box a viewer's line rides on in the dungeon, in its own colour (--c).
    The stone is drawn once by quests.js as a coarse pixel texture and handed over as --qz-stone. */
 .qz-btn .px{display:block}
+/* the button is a chip of the same wall the popup is made of */
+.tbb.daily.qz-btn{background:#1c1e25 var(--qz-stone) 0 0/128px 128px;image-rendering:pixelated;box-shadow:inset 0 0 0 2px #4a4e5c,inset 0 -5px 0 rgba(0,0,0,.35)}
+.tbb.daily.qz-btn:hover,.tbb.daily.qz-btn[aria-expanded=true]{box-shadow:inset 0 0 0 2px #c9cdd8,inset 0 -5px 0 rgba(0,0,0,.35)}
 .qz-btn.ready .px{animation:hop 1.4s steps(4) infinite}
 
 .qz-veil{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(4,4,8,.72);opacity:0;transition:opacity .22s ease}
