@@ -145,13 +145,14 @@
     if(DEMO){ q.state='got'; q.n=q.of; claimed(btn,rw); draw(); return; }
     X.rpc('quest_claim',X.withTok({q_name:X.me||'',q_id:id})).then(function(j){ claimed(btn,rw); stateIn(j); }).catch(function(){ btn.disabled=false; }); }
   /* the claim itself: the button bursts into sparks of the box's colour and a checkmark stamps down where it was,
-     the reward leaves (rubies fly to your count), and the box settles into its finished look in place. The lists
+     the reward leaves (rubies get the big ruby popup), and the box settles into its finished look in place. The lists
      are only redrawn once that has played (S.hold). */
   function claimed(btn,rw){ var row=btn.closest('.qz-row'), end=btn.parentNode, r=btn.getBoundingClientRect(); if(!row) return;
     S.hold=Date.now()+1150;
     row.classList.add('just'); end.innerHTML=X.pix('tick',22,'tick');
     sparks(r,getComputedStyle(row).getPropertyValue('--c').trim()||'#fff');
-    if(rw&&rw.kind==='rubies') fly(r,rw.n|0);
+    /* rubies: the page's own big ruby popup, at once (it lands them on the count itself) */
+    if(rw&&rw.kind==='rubies'&&typeof X.gainRubies==='function') X.gainRubies(rw.n|0,'Challenge complete!');
     setTimeout(function(){ row.classList.remove('done'); row.classList.add('got'); },420); }
   function sparks(from,c){ if(root.matchMedia&&root.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     var cx=from.left+from.width/2, cy=from.top+from.height/2, n=14, i;
@@ -160,13 +161,6 @@
       document.body.appendChild(f);
       requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d*.8+10)+'px) scale(.3)'; f.style.opacity='0'; }); });
       setTimeout(function(){ f.remove(); },700); })(i); }
-  /* rubies leave the Claim button and land on your count */
-  function fly(from,n){ var to=$('rbtn'); if(!to||to.hidden) return; var tr=to.getBoundingClientRect(), k=Math.min(6,Math.max(3,Math.round(n/5))), i;
-    for(i=0;i<k;i++) (function(i){ var f=document.createElement('span'); f.className='qz-fly'; f.innerHTML=X.pix('ruby',24);
-      f.style.left=(from.left+from.width/2-12)+'px'; f.style.top=(from.top+from.height/2-12)+'px'; document.body.appendChild(f);
-      setTimeout(function(){ f.style.transform='translate('+(tr.left+12-from.left-from.width/2+12)+'px,'+(tr.top+tr.height/2-from.top-from.height/2)+'px) scale(.8)'; f.style.opacity='.9'; },30+i*70);
-      setTimeout(function(){ f.remove(); if(i===k-1&&DEMO){ var b=$('rnum'); if(b){ b.textContent=(parseInt(b.textContent.replace(/\D/g,''),10)||0)+n; if(X.once) X.once(to,'pop',600); } } },780+i*70); })(i); }
-
   /* ---------- the database's answer ---------- */
   function stateIn(j){ j=j&&j.length?j[0]:j; S.on=!!(j&&j.on); document.documentElement.classList.toggle('qz-on',S.on);
     if(!S.on){ el.btn.hidden=true; if(tab) tab.hidden=true; if(X.sideNow==='quests') X.sideTab('chat'); return; }
