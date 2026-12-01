@@ -92,3 +92,6 @@
   .qz-row{gap:9px;padding-right:9px}
 }
 @media (prefers-reduced-motion:reduce){ .qz-btn .px,.qz-claim,.qz-row.just,.qz-row.new,.qz-row.just .qz-rw{animation:none!important} .qz-slab,.qz-veil{transition:none} }
+
+/* a guest: Sign in with Twitch above the challenges */
+.qz-tw{display:flex;width:100%;min-height:42px;margin:0;box-sizing:border-box}

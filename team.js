@@ -910,7 +910,11 @@
     $('tsegp').textContent=eggPrice(); $('tsegbuy').querySelector('b').textContent=eggPrice(); $('tsegw').maxLength=WORD_MAX;
     $('tsegg').classList.toggle('poor',(X.pts&&X.pts.rubies|0)<eggPrice()); }
   function say(t,cls){ if(typeof X.smsg==='function') X.smsg(t,cls); }
+  /* buying needs Twitch (a guest can look): the keeper says so and the Sign in with Twitch button bounces */
+  function twitchFirst(b){ if(DEMO||typeof X.twitchNeeded!=='function'||!X.twitchNeeded()) return false;
+    if(b) X.once(b,'no',450); say('Sign in with Twitch to buy.','bad'); if(X.twNudge) X.twNudge(); return true; }
   function eggTap(){ var b=$('tsegg'); if(E.busy) return;
+    if(twitchFirst(b)) return;
     if(!DEMO&&!account()){ X.needAccount(eggTap); return; }
     var have=X.pts?X.pts.rubies|0:0, cost=eggPrice();
     if(!DEMO&&have<cost){ X.once(b,'no',450); say('You need '+(cost-have)+' more rubies.','bad'); return; }
@@ -921,6 +925,7 @@
   function eggBuy(){ var inp=$('tsegw'), bb=$('tsegbuy'), er=$('tsegerr'); if(!inp||E.busy) return;
     var t=inp.value.replace(/\s+/g,' ').trim().slice(0,WORD_MAX);
     if(!t){ shake(inp.parentNode); inp.focus(); return; }
+    if(twitchFirst($('tsegg'))) return;
     if(!DEMO&&!account()){ X.needAccount(eggBuy); return; }
     E.busy=true; bb.disabled=true; inp.readOnly=true; er.textContent='';
     var had={}; S.members.forEach(function(m){ had[m.id]=1; });
