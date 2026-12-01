@@ -854,6 +854,8 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .ol.me .om{font-style:italic}
 .ol.at{background:rgba(255,178,58,.14);box-shadow:inset 3px 0 0 var(--flame)}
 .ol.sys{color:#adadb8;font-size:13px}
+.olog.ofade{animation:ofade .3s ease-out}
+@keyframes ofade{from{opacity:0}}
 .ol a{color:var(--flame)}
 .ol .oe{height:24px;width:auto;vertical-align:middle;margin:-4px 1px -2px;image-rendering:auto}
 .ol .ob{font-style:normal;font-family:var(--display);font-size:11px;letter-spacing:.04em;line-height:1;padding:1px 4px 2px;margin-right:4px;border-radius:2px;vertical-align:1px;color:#1a1205;background:var(--flame);text-transform:uppercase}
@@ -2468,7 +2470,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Everything is read straight from Twitch (the chat socket, and Twitch's API with the viewer's own sign-in for the
      badge and cheermote pictures); nothing here asks our database. Twitch's rule: no Twitch content kept past 24 hours,
      so the badge/cheermote lists we keep in this browser expire after 24 h (oc24). */
-  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false;
+  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
   var ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}, ocUsers=[], ocReply=null, ocSent=[];
   var OCPAL=['#FF6B6B','#6FA8FF','#3DDC84','#E0A050','#FF9E6B','#9ACD32','#FF7F50','#5FD0D0','#F0C040','#FF8AC4','#B58CFF','#4FE0A0'];
   function ocColor(c,login){ if(!/^#[0-9a-fA-F]{6}$/.test(c||'')){ var h=0; for(var i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; c=OCPAL[h%OCPAL.length]; }
@@ -2557,7 +2559,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       h+=ocText(ch.slice(at,sp.s).join(''),o.bits)+'<img class="oe'+(g?' ogi':'')+'" alt="'+esc(nm)+'" title="'+esc(nm)+'" src="'+u+(g?'3.0':'1.0')+'"'+(g?'':' srcset="'+u+'2.0 2x"')+' loading="lazy">'; at=sp.e+1; });
     return h+ocText(ch.slice(at).join(''),o.bits); }
 
-  function ocAdd(d){ var L=ocLog; if(!L) return; var stick=L.scrollHeight-L.scrollTop-L.clientHeight<48; L.appendChild(d);
+  function ocAdd(d){ var L=ocLog; if(!L) return; if(ocHold){ ocHold.push(d); return; } var stick=L.scrollHeight-L.scrollTop-L.clientHeight<48; L.appendChild(d);
     while(L.children.length>200) L.removeChild(L.firstChild);
     if(stick){ L.scrollTop=L.scrollHeight; } else { var nb=$('onew'); if(nb) nb.hidden=false; } }
   function ocSys(t,html){ var d=document.createElement('div'); d.className='ol sys'; if(html) d.innerHTML=t; else d.textContent=t; ocAdd(d); }
@@ -2604,7 +2606,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(l.charAt(0)===':'){ i=l.indexOf(' '); m.pre=l.slice(1,i); l=l.slice(i+1); }
     i=l.indexOf(' :'); if(i>=0){ trail=l.slice(i+2); l=l.slice(0,i); } else if(l.charAt(0)===':'){ trail=l.slice(1); l=''; }
     var p=l.split(' ').filter(Boolean); m.cmd=p.shift()||''; m.args=p; if(trail!==null) m.args.push(trail); return m; }
-  function ocLine(l,s){ var m=ircParse(l), c=m.cmd, t=m.tags, a=m.args, L=ocLog; if(!L) return;
+  function ocLine(l,s,old){ var m=ircParse(l), c=m.cmd, t=m.tags, a=m.args, L=ocLog; if(!L) return;
+    if(old&&c!=='PRIVMSG'&&c!=='USERNOTICE') return;
     if(c==='PING'){ s.send('PONG :'+(a[0]||'tmi.twitch.tv')); return; }
     if(c==='RECONNECT'){ try{ s.close(); }catch(e){} return; }
     if(c==='ROOMSTATE'){ ocTry=0; if(ocStuck){ ocStuck=false; ocSys('Chat is back.'); } if(s.authed&&!tw.ok){ tw.ok=true; drawSend(); }
@@ -2615,8 +2618,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       /* Twitch answers each line we send with a USERSTATE carrying its id: our own line can then be replied to and deleted like anyone's */
       if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(!mine.querySelector('.orp')) mine.insertAdjacentHTML('beforeend','<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'); } }
       return; }
-    if(c==='PRIVMSG'){ ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
-    if(c==='USERNOTICE'){ ocNotice(t,a[1]||''); return; }
+    if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old) ocKeep(l); ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
+    if(c==='USERNOTICE'){ if(!old) ocKeep(l); ocNotice(t,a[1]||''); return; }
+    if(c==='CLEARCHAT'||c==='CLEARMSG') ocForget(c==='CLEARMSG'?function(x){ return t['target-msg-id']&&ircParse(x).tags.id===t['target-msg-id']; }
+      :a[1]?function(x){ return ircParse(x).pre.split('!')[0].toLowerCase()===a[1].toLowerCase(); }:function(){ return true; });
     if(c==='CLEARCHAT'){ if(a[1]){ var u=a[1].toLowerCase(); [].forEach.call(L.querySelectorAll('.ol[data-u]'),function(d){ if(d.getAttribute('data-u')===u) ocDel(d); }); } else { L.textContent=''; ocSys('Chat was cleared by a moderator.'); } return; }
     if(c==='CLEARMSG'){ var id=t['target-msg-id']; if(id) [].forEach.call(L.querySelectorAll('.ol[data-id]'),function(d){ if(d.getAttribute('data-id')===id) ocDel(d); }); return; }
     if(c==='NOTICE'){ var tx=a[a.length-1]||'';
@@ -2635,7 +2640,34 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   }
   function ocRetry(gen){ ocTry++; if(ocTry===3&&!ocStuck){ ocStuck=true; ocSys('Chat can\'t connect right now. Still trying. <a href="'+esc($('poplink').href)+'" target="_blank" rel="noopener">Open Twitch chat</a>',true); }
     clearTimeout(ocT); ocT=setTimeout(function(){ if(gen===ocGen) ocConnect(); },Math.min(30000,700*Math.pow(2,ocTry))); }
-  function ocStop(){ ocGen++; clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } ocLog=null; tw.ok=false; ocReply=null; ocSent=[]; ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}; }
+  /* chat history: joining or refreshing shows the last messages, like Twitch does. They come from recent-messages.robotty.de
+     (free, open, the same history Chatterino uses), and this device also keeps the last lines it saw (12 h), for when that's down. */
+  var OCKEEP=60;
+  function ocHistory(){ var hg=++ocHistGen, ch=channel.toLowerCase(), done=false, ctl=null, to;
+    ocHold=[]; ocCacheCh=ch; ocCache=[]; var cut=Date.now()-12*3600000;
+    try{ ocCache=(JSON.parse(load('cdOcH:'+ch)||'[]')||[]).filter(function(x){ var m=/tmi-sent-ts=(\d+)/.exec(x); return typeof x==='string'&&(!m||+m[1]>cut); }); }catch(e){ ocCache=[]; }
+    function finish(lines){ if(done||hg!==ocHistGen||!ocLog) return; done=true; clearTimeout(to);
+      lines=lines.filter(function(x){ return typeof x==='string'&&/ (PRIVMSG|USERNOTICE) #/.test(x); });
+      if(lines.length){ ocCache=lines.slice(-OCKEEP); ocSave(); } else lines=ocCache.slice();
+      var held=ocHold, seen=ocHadId={}; ocHold=null;
+      lines.forEach(function(x){ try{ ocLine(x,null,true); }catch(e){} });
+      [].forEach.call(ocLog.children,function(d){ var id=d.getAttribute('data-id'); if(id) seen[id]=1; });
+      ocSys('Welcome to '+channel+'\'s chat.');
+      held.forEach(function(d){ var id=d.getAttribute('data-id'); if(!id||!seen[id]) ocAdd(d); });
+      ocLog.scrollTop=ocLog.scrollHeight;
+      if(lines.length){ var L=ocLog; L.classList.add('ofade'); L.addEventListener('animationend',function(){ L.classList.remove('ofade'); },{once:true}); } }
+    to=setTimeout(function(){ if(ctl) ctl.abort(); finish([]); },3000);
+    try{ ctl=new AbortController(); }catch(e){}
+    try{ fetch('https://recent-messages.robotty.de/api/v2/recent-messages/'+encodeURIComponent(ch)+'?limit='+OCKEEP+'&hide_moderation_messages=true&hide_moderated_messages=true',ctl?{signal:ctl.signal}:{})
+      .then(function(r){ return r.ok?r.json():null; }).then(function(j){ finish(j&&Array.isArray(j.messages)?j.messages:[]); }).catch(function(){ finish([]); }); }catch(e){ finish([]); }
+  }
+  function ocKeep(l){ if(!ocCacheCh) return; ocCache.push(l); if(ocCache.length>OCKEEP) ocCache.splice(0,ocCache.length-OCKEEP);
+    if(!ocCacheT) ocCacheT=setTimeout(ocSave,2000); }
+  function ocForget(f){ var n=ocCache.length; ocCache=ocCache.filter(function(x){ return !f(x); }); if(ocCache.length!==n) ocSave(); }
+  function ocSave(){ clearTimeout(ocCacheT); ocCacheT=0; if(ocCacheCh) store('cdOcH:'+ocCacheCh,JSON.stringify(ocCache)); }
+  window.addEventListener('pagehide',function(){ if(ocCacheT) ocSave(); });
+  function ocTagV(v){ return String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\:').replace(/ /g,'\\s').replace(/[\r\n]/g,''); }
+  function ocStop(){ if(ocCacheT) ocSave(); ocHistGen++; ocHold=null; ocGen++; clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } ocLog=null; tw.ok=false; ocReply=null; ocSent=[]; ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}; }
   /* the chat modes Twitch reports (slow, followers-only, subs-only, emote-only), shown in the box like Twitch does */
   function ocModes(){ var inp=$('otext'), m=[]; if(ocRoom.slow) m.push('Slow mode '+ocRoom.slow+'s'); if(ocRoom.foll>=0) m.push('Followers-only'); if(ocRoom.subs) m.push('Subscribers-only'); if(ocRoom.emote) m.push('Emote-only');
     var b=$('omodes'); if(b){ b.textContent=m.join(' · '); b.hidden=!m.length; } if(inp) inp.placeholder=ocReply?'Send a reply':'Send a message'; }
@@ -2689,8 +2721,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(rp){ if(t.toLowerCase().indexOf('@'+rp.login+' ')!==0) t='@'+rp.login+' '+t;
         tags['reply-parent-msg-id']=rp.id; tags['reply-parent-user-login']=rp.login; tags['reply-parent-display-name']=rp.name; tags['reply-parent-msg-body']=rp.text; }
       ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null;
-      ocSent.push(ocMsg(tags,tw.login,t,true)); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); ocLog.scrollTop=ocLog.scrollHeight; }
-    drawSend(); ocSys('Welcome to '+channel+'\'s chat.');
+      ocSent.push(ocMsg(tags,tw.login,t,true)); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); if(!ocHold) ocLog.scrollTop=ocLog.scrollHeight;
+      ocKeep('@'+Object.keys(tags).map(function(k){ return k+'='+ocTagV(tags[k]); }).join(';')+';tmi-sent-ts='+Date.now()+' :'+tw.login+'!'+tw.login+'@'+tw.login+'.tmi.twitch.tv PRIVMSG #'+channel.toLowerCase()+' :'+t); }
+    drawSend(); ocHistory();
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
   function drawSend(){ var f=$('osend'), sb=$('settw'); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
