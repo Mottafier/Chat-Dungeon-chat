@@ -411,6 +411,10 @@ label{font-size:13px;color:var(--parch-dim)}
 .tbb .caret{width:9px;height:9px}
 .tbb.acct{padding-left:6px}
 .tbb.gear{padding:0 5px}
+.tbb.acct{gap:3px}
+.tbb.acct .nm{font-family:var(--display);font-size:17px;font-weight:500;letter-spacing:.05em;line-height:1;padding-bottom:1px;margin-right:3px}
+@media (min-width:641px){ .room.online .topbar .tb-room{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:left .22s cubic-bezier(.2,.8,.3,1),opacity .2s;pointer-events:none}
+  .room.online .topbar .tb-room.away{opacity:0} }
 .tbb.gear .px{transition:transform .35s cubic-bezier(.3,1.4,.6,1)}
 .tbb.gear:hover .px{transform:rotate(45deg)}
 .tbb.gear[aria-pressed="true"]{color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame),inset 0 -5px 0 rgba(0,0,0,.3)}
@@ -1819,14 +1823,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       '.....gg'],
     user:[12,
       '','',
+      '.....aa',
+      '....aaaA',
+      '....aaaA',
+      '....aaAA',
+      '.....AA',
       '....aaaa',
-      '...aaaaaa',
       '...aaaaaA',
-      '...aaaaAA',
-      '....aAAA',
-      '..aaaaaaaa',
-      '.aaaaaaaaaA',
-      '.aaaaaaaAAA'],
+      '...aaaAAA'],
     logo:[12,
       '',
       '.xxxxxxxxxx',
@@ -3040,6 +3044,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(scroll&&window.innerWidth<1000) $('side').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
   }
   [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ sideTab(b.getAttribute('data-side')); }); });
+  /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
+  function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
+    var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
+      lo=document.querySelector('.tb-logo').getBoundingClientRect().right-b.left+14+half, hi=document.querySelector('.tb-sp').getBoundingClientRect().right-b.left-14-half, x=r.left+r.width/2-b.left;
+    tr.classList.toggle('away',lo>hi||!$('rfind').hidden); tr.style.left=Math.round(Math.max(lo,Math.min(hi,x)))+'px'; }
+  window.addEventListener('resize',placeRoom); if(window.ResizeObserver){ var rzo=new ResizeObserver(placeRoom); rzo.observe($('topbar')); rzo.observe($('stream')); rzo.observe($('side')); }
+  new MutationObserver(placeRoom).observe($('rfind'),{attributes:true,attributeFilter:['hidden']}); new MutationObserver(placeRoom).observe($('tbroom'),{childList:true,characterData:true,subtree:true});
+  setTimeout(placeRoom,0); setTimeout(placeRoom,800);
   /* ---- the top bar: rubies, the account menu ---- */
   function closeMenu(){ $('acctmenu').hidden=true; $('acctbtn').setAttribute('aria-expanded','false'); }
   $('acctbtn').addEventListener('click',function(e){ e.stopPropagation();
@@ -3149,6 +3161,6 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 </script>
 <script defer src="/team.js?v=12"></script>
 <script defer src="/bag.js?v=8"></script>
-<script defer src="/custom.js?v=3"></script>
+<script defer src="/custom.js?v=4"></script>
 </body>
 </html>
