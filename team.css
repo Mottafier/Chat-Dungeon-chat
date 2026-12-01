@@ -544,3 +544,24 @@
 .tretpop.lv{font-size:26px;letter-spacing:.04em;color:#ffe48a;text-shadow:0 3px 0 #000,3px 0 0 #000,-3px 0 0 #000,0 -3px 0 #000,2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000,0 0 16px rgba(255,200,70,.9)}
 .tlvflash{position:absolute;inset:0;z-index:5;background:#fff;pointer-events:none}
 @media (prefers-reduced-motion:reduce){ .tbox.ret.ready .tbcrate,.tbox.ret.ready .tbopen{animation:none} .tspot .txp b{transition:none} }
+
+/* ---- the first egg, bought in the Shop (2026-12-01): its own shelf at the very top of the Shop, the same yellow ruby
+   price as every other buy button; tapping it opens "What should it hatch into?" under it ---- */
+.tshopegg{flex:0 0 auto;display:flex;flex-direction:column}
+.tshopegg h3 .tegg{display:flex}
+.tshopegg h3 .tegg svg{width:18px;height:22px;display:block}
+.tsegg{background:linear-gradient(#7a4d10,#3a2206);box-shadow:inset 0 0 0 2px #c48a2a,0 3px 0 var(--line)}
+.tsegg .ii{min-height:72px;background:radial-gradient(circle at 50% 62%,rgba(255,232,170,.35),transparent 62%)}
+button.tsegg:hover,button.tsegg:focus-visible,.tsegg.on{background:linear-gradient(#9a6416,#4a2c08);box-shadow:inset 0 0 0 2px #ffe08a,0 5px 0 var(--line),0 0 12px rgba(255,201,58,.4)}
+.tsegg .tag{color:#1a1205;background:#ffc93a;border-top:2px solid #000;box-shadow:inset 0 -3px 0 #f08a12}
+.tsegg:hover .tag{background:#ffe08a}
+.tsegg.poor .tag{color:#9c1c2e}
+.tsegg .tag b{font-weight:inherit}
+.tsegf{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tsegf label{font:400 18px/1.1 var(--display);color:var(--parch);text-shadow:0 2px 0 #000;text-align:center}
+.tsegbuy{flex:none;display:flex;align-items:center;gap:3px;height:40px;padding:0 10px;font:400 18px var(--display);color:#1a1205;background:#ffc93a;border:3px solid #000;box-shadow:inset 0 -3px 0 #f08a12;cursor:pointer}
+.tsegbuy b{font-weight:inherit}
+.tsegbuy:hover{background:#ffe08a}
+.tsegbuy:active{transform:translateY(2px)}
+.tsegbuy:disabled{cursor:wait;filter:saturate(.6) brightness(.85)}
+.tsegf .trverr{text-align:center}

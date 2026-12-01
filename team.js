@@ -3,7 +3,7 @@
    Loaded by the streamer page (404.html), which hands over its helpers as window.CDX. Nothing shows until the
    database says team mode is on (team_state.on), or the page is opened with ?team=demo (pretend data, no calls).
    Database: team_state, team_set, team_send, team_name, claim_card (clears an egg's make), live_dungeons,
-   free_egg_claim, unlock_seen. */
+   free_egg_claim (switched off in the database since 2026-12-01), unlock_seen, shop_egg_buy (the first egg, bought in the Shop). */
 (function(){
   'use strict';
   var SRC=document.currentScript&&document.currentScript.src||'/team.js';
@@ -103,12 +103,15 @@
     grow:function(id){ return X.rpc('test_grow',X.withTok({q_name:me(),q_card:id})); },
     /* the free egg (one per account), a tab seen by time */
     claim:function(t){ return X.rpc('free_egg_claim',X.withTok({q_name:me(),q_text:t})); },
-    seen:function(k){ return X.rpc('unlock_seen',X.withTok({q_name:me(),q_what:k})); }
+    seen:function(k){ return X.rpc('unlock_seen',X.withTok({q_name:me(),q_what:k})); },
+    /* the first egg, bought in the Shop */
+    buyEgg:function(t){ return X.rpc('shop_egg_buy',X.withTok({q_name:me(),q_text:t})); }
   };
   var ERR={'busy':'It can’t move while it’s fighting or resting.','bad slot':'That spot doesn’t exist.','no card':'That creature isn’t yours.',
     'room closed':'The stream is offline, so nothing can go in right now.','out':'It’s already in the fight.','resting':'It’s still resting.',
     'not on team':'Put it on your team first, then send it.','too busy':'The stream is very busy. Try again in a moment.','slow down':'Slow down a little, then try again.','team off':'Teams aren’t switched on yet.','not ready':'That egg is still being made.','no account':'Make an account first.','not hatched':'It hasn’t hatched yet.','bad name':'That name isn’t allowed. Try another.','no side':'Sending in as a friend isn’t switched on yet.','too many helpers':'There are enough friends in there right now. Try again soon.',
-    'not allowed':'Those words aren’t allowed. Try something else.','claimed':'You already opened your free egg.','too many':'Too many free eggs went out on your network today. Try again tomorrow.'};
+    'not allowed':'Those words aren’t allowed. Try something else.','claimed':'You already opened your free egg.','too many':'Too many free eggs went out on your network today. Try again tomorrow.',
+    'have one':'You already have an egg.','not enough rubies':'Not enough rubies for that.'};
   function errText(e){ var m=String(e&&e.message||''); return ERR[m]||(!m||e instanceof TypeError?'Couldn’t reach the server. Try again.':'Server said: '+m.slice(0,100)); }
 
   function stateIn(j){ if(!j||typeof j!=='object'||!j.members) return false; var now=Date.now(), was=S.on;
@@ -121,7 +124,7 @@
       if(!m.egg&&S.seenEgg[m.id]&&!m.fresh) events.push(['hatched',m]);
       if(!m.egg) S.seenForm[m.id]=m.form|0; S.seenEgg[m.id]=m.egg;
       retNote(m); by[m.id]=m; return m; });
-    S.byId=by; giftMember(); S.making=j.making||null; if(j.title_max) S.titleMax=j.title_max|0; S.free=j.free_egg||null;
+    S.byId=by; giftMember(); S.making=j.making||null; if(j.title_max) S.titleMax=j.title_max|0; S.free=j.free_egg||null; S.shopEgg=j.shop_egg||null;
     if(S.pick!=null&&!by[S.pick]) S.pick=null;
     retTidy(by);
     if(S.on!==was) modeChanged();
@@ -129,7 +132,7 @@
     draw(); events.forEach(function(e){ if(e[0]==='evolve') evolved(e[1],e[2]); });
     var fresh=S.members.filter(function(m){ return m.fresh&&!m.egg&&!S.shownNew[m.id]; })[0];
     if(fresh&&S.revealing!==fresh.id){ S.shownNew[fresh.id]=1; hatchShow(fresh); }
-    giftSync();
+    giftSync(); eggShopSync();
     return true; }
 
   /* an egg whose first form is still being designed is listed under `making`, not with the members: it stands on its
@@ -881,6 +884,65 @@
     }).catch(function(e){ G.busy=false; b.disabled=false; inp.readOnly=false; pane.classList.remove('tgbusy'); var m=String(e&&e.message||'');
       er.textContent=errText(e); shake(inp.parentNode); if(m==='claimed'){ soon(200); } else if(m==='no account'){ X.needAccount(giftSend); } else inp.focus(); }); }
   function once2(el,cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); },700); }
+
+  /* ---------------------------------------------------------------- the first egg is bought in the Shop (Mott 2026-12-01)
+     There's no free egg any more. Until an account has had an egg, its Shop has an egg at the very top for 50 rubies
+     (team_state's shop_egg {show, price}); nothing points at it: players find it themselves. Tapping it asks "What should
+     it hatch into?" (20 letters) right under it, in the Shop; buying it takes the rubies, the egg flies to the Pets tab
+     and stands on the first free spot, and the egg's shelf folds away for good. A database without shop_egg shows nothing. */
+  var E={el:null,open:false,busy:false};
+  function eggPrice(){ return S.shopEgg&&(S.shopEgg.price|0)||50; }
+  function eggShows(){ return !!(S.on&&S.shopEgg&&S.shopEgg.show); }
+  function eggShopSync(){ var shop=document.querySelector('.sview.shopv'); if(!shop) return;
+    if(!eggShows()){ if(E.el&&!E.busy){ E.el.remove(); E.el=null; E.open=false; } return; }
+    if(!E.el){ var h3=shop.querySelector('h3'); E.el=document.createElement('div'); E.el.className='tshopegg';
+      E.el.innerHTML='<h3><span class="tegg">'+egg(38,1)+'</span>Egg</h3>'
+        +'<div class="shelf"><span></span><button type="button" class="item tsegg" id="tsegg"><span class="ii">'+egg(38,3,'wob')+'</span><span class="tag">'+X.pix('ruby',24)+'<b id="tsegp"></b></span></button><span></span></div>'
+        +'<form class="tsegf" id="tsegf" autocomplete="off" hidden><label for="tsegw">What should it hatch into?</label>'
+        +'<div class="tgrow"><input id="tsegw" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit" class="tsegbuy" id="tsegbuy">'+X.pix('ruby',24)+'<b></b></button></div>'
+        +'<p class="trverr" id="tsegerr" role="status"></p></form>'
+        +'<div class="plank" aria-hidden="true"></div>';
+      shop.insertBefore(E.el,h3||null);
+      var b=$('tsegg');
+      b.addEventListener('click',eggTap);
+      b.addEventListener('mouseenter',function(){ if(!E.open) say('An egg! What it hatches into is up to you.'); });
+      $('tsegf').addEventListener('submit',function(e){ e.preventDefault(); eggBuy(); }); }
+    $('tsegp').textContent=eggPrice(); $('tsegbuy').querySelector('b').textContent=eggPrice(); $('tsegw').maxLength=WORD_MAX;
+    $('tsegg').classList.toggle('poor',(X.pts&&X.pts.rubies|0)<eggPrice()); }
+  function say(t,cls){ if(typeof X.smsg==='function') X.smsg(t,cls); }
+  function eggTap(){ var b=$('tsegg'); if(E.busy) return;
+    if(!DEMO&&!account()){ X.needAccount(eggTap); return; }
+    var have=X.pts?X.pts.rubies|0:0, cost=eggPrice();
+    if(!DEMO&&have<cost){ X.once(b,'no',450); say('You need '+(cost-have)+' more rubies.','bad'); return; }
+    if(E.open){ var i0=$('tsegw'); if(i0) i0.focus(); return; }
+    var f=$('tsegf'); E.open=true; f.hidden=false; b.classList.add('on'); say('What should it hatch into? Anything you like.');
+    if(!still&&f.animate){ var hh=f.offsetHeight; f.style.overflow='hidden'; var a=f.animate([{height:'0px',opacity:0},{height:hh+'px',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1)'}); a.onfinish=a.oncancel=function(){ f.style.overflow=''; }; }
+    setTimeout(function(){ var i=$('tsegw'); if(i&&E.open) try{ i.focus({preventScroll:true}); }catch(e){} },still?0:300); }
+  function eggBuy(){ var inp=$('tsegw'), bb=$('tsegbuy'), er=$('tsegerr'); if(!inp||E.busy) return;
+    var t=inp.value.replace(/\s+/g,' ').trim().slice(0,WORD_MAX);
+    if(!t){ shake(inp.parentNode); inp.focus(); return; }
+    if(!DEMO&&!account()){ X.needAccount(eggBuy); return; }
+    E.busy=true; bb.disabled=true; inp.readOnly=true; er.textContent='';
+    var had={}; S.members.forEach(function(m){ had[m.id]=1; });
+    (api?api.buyEgg(t):demo.buyEgg(t)).then(function(j){ var st=j&&j.members?j:null, id=j&&j.card!=null?+j.card:null;
+      if(!st) throw new Error('');
+      if(j.rubies!=null&&typeof X.setRubies==='function') X.setRubies(j.rubies|0);
+      var from=$('tsegg'), petTab=phone()?(document.querySelector('.stabs [data-side="pets"]')||tabRew):document.querySelector('#ptabs [data-pt="team"]');
+      uWant('pets'); stateIn(st); eggFold(); E.busy=false;
+      if(id!=null&&M(id)){ S.pick=M(id).slot!=null?id:null; S.spot=null; S.landed=id; setTimeout(function(){ if(S.landed===id) S.landed=null; },1200); }
+      redraw(); soon(1500);
+      say('Your egg is in your '+PETS+' tab. Send it into a stream to hatch it!','ok');
+      var to=petTab&&petTab.offsetParent?petTab:(document.querySelector('#ptabs [data-pt="team"]')||tabRew), landed=function(){ if(ptNow()!=='team') tabDot(true); if(phone()&&sideNow()!=='rewards') addDot(to,true); };
+      if(X.fly&&from) X.fly(egg(38,1),from.querySelector('.ii')||from,to,1,landed); else landed();
+    }).catch(function(e){ E.busy=false; bb.disabled=false; inp.readOnly=false; var m=String(e&&e.message||'');
+      er.textContent=errText(e); shake(inp.parentNode);
+      if(m==='have one'){ soon(200); } else if(m==='no account'){ X.needAccount(eggBuy); } else if(m==='not enough rubies'){ if(X.myPoints) X.myPoints(); } else inp.focus(); }); }
+  /* the egg's shelf folds away once it's bought (smoothly: nothing below it jumps) */
+  function eggFold(){ var el=E.el; if(!el) return; E.el=null; E.open=false;
+    if(still||!el.animate||!el.offsetParent){ el.remove(); return; }
+    var h=el.offsetHeight; el.style.overflow='hidden';
+    var a=el.animate([{height:h+'px',opacity:1},{height:h+'px',opacity:0,offset:.35},{height:'0px',opacity:0}],{duration:700,delay:450,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    a.onfinish=a.oncancel=function(){ el.remove(); }; }
 
   /* ---------------------------------------------------------------- what a creature can do (shown on its Collection page; it changes by itself when the creature evolves) */
   function movesBlock(m){ if(m.egg) return ''; var mv=m.moves||[], ab=m.abilities||[], sg=m.signature; if(!mv.length&&!ab.length&&!sg) return '';
