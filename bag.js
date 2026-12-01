@@ -260,6 +260,7 @@ function umbrella(G,t,F){var tr=F===TREAT,cx=20,cy=tr?28:27,fr=Math.floor(t*10);
     for(var i=0,j=0;i<W*H;i++,j+=4){ var c=G.p[i]; if(c){ var v=rgb(c); d[j]=v[0]; d[j+1]=v[1]; d[j+2]=v[2]; d[j+3]=255; } else d[j+3]=0; }
     ctx.putImageData(img,0,0); }
 
+  var HIDE_BEAN_BAG=true;   /* the old Bag tab (beans) is hidden for everyone: the Collection tab is the one called Bag now. Set this to false to bring the bean bag back. */
   var X=window.CDX, URLDEMO=/[?&]bag=demo\b/.test(location.search), TESTERS={};   /* no pretend names any more: the test account's beans are real ones from the database, so feeding is saved and steers its next change */
   /* pretend beans: with ?bag=demo, or when signed in as a test name. Nothing is saved and nothing calls the database. */
   function demoOn(){ return URLDEMO||TESTERS[String(X.me||'').toLowerCase()]===1; }
@@ -284,7 +285,7 @@ function umbrella(G,t,F){var tr=F===TREAT,cx=20,cy=tr?28:27,fr=Math.floor(t*10);
   function why(m){ return m.egg?'Not hatched yet':m.final?'Final form: won’t change again':m.fed?'Already ate a bean':''; }
 
   function stateIn(d){ if(Array.isArray(d)) d=d[0]; if(d&&d.bag_state&&typeof d.bag_state==='object') d=d.bag_state;   /* the database may hand the answer back as a row */
-    var was=S.on; S.on=!!(d&&d.on); S.items=(d&&d.items||[]).filter(function(x){ return x&&LOOKS[x.look]; });
+    var was=S.on; S.on=!HIDE_BEAN_BAG&&!!(d&&d.on); S.items=(d&&d.items||[]).filter(function(x){ return x&&LOOKS[x.look]; });
     /* the database numbers its beans, the page reads ids back from the buttons as text: keep them as text here, and the real one for sending */
     S.items.forEach(function(x){ if(x.rid===undefined) x.rid=x.id; x.id=String(x.id); });
     if(S.sel&&!bagItem(S.sel)){ S.sel=null; if(S.step!=='done') S.step=null; }
@@ -293,7 +294,7 @@ function umbrella(G,t,F){var tr=F===TREAT,cx=20,cy=tr?28:27,fr=Math.floor(t*10);
   function dot(){ var n=S.items.filter(function(x){ return !S.seen[x.id]; }).length, el=tab.querySelector('.dot'); if(n&&!open()){ if(!el){ el=document.createElement('i'); el.className='dot'; tab.appendChild(el); } } else if(el) el.remove(); }
   function open(){ return !view.hidden; }
   function seeAll(){ var ch=false; S.items.forEach(function(x){ if(!S.seen[x.id]){ S.seen[x.id]=1; ch=true; } }); if(ch){ try{ localStorage.setItem('cdBagSeen',JSON.stringify(S.seen)); }catch(e){} } dot(); }
-  function poll(){ if(S.busy) return; var p; try{ p=api.state(); }catch(e){ return; } if(!p||!p.then) return; p.then(stateIn,function(){ /* no bag in the database yet: the tab stays hidden */ }); }
+  function poll(){ if(HIDE_BEAN_BAG||S.busy) return; var p; try{ p=api.state(); }catch(e){ return; } if(!p||!p.then) return; p.then(stateIn,function(){ /* no bag in the database yet: the tab stays hidden */ }); }
 
   function draw(){ if(!S.on){ view.innerHTML=''; return; }
     var it=S.sel&&bagItem(S.sel), h='';
