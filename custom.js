@@ -153,6 +153,7 @@
   var BASICS=['#e8324a','#ff7a1a','#ffb23a','#ffe14d','#9be22a','#2fbf4f','#19c7b0','#3db8ff','#4f74ff','#9a4dff','#ff5fc4','#f0ead8'];
   var ENGINE={M:M,Buf:Buf,paint:paint,FRAMES:FRAMES,BGS:BGS,FX:FX,BASICS:BASICS,tones:tones,rgb:rgb,hex:hex,mix:mix,hash:hash};
   if(typeof module!=='undefined'&&module.exports){ module.exports=ENGINE; }
+  root.CDBOX=ENGINE;                         /* the challenges popup draws its chatbox rewards with the same engine */
   if(typeof document==='undefined') return;
 
   /* ================================================================ THE TAB */

@@ -1,0 +1,93 @@
+/* Chat Dungeon: the Challenges popup (quests.js). Uses the streamer page's own colours and fonts. */
+.qz-btn .px{display:block}
+.qz-btn.ready .px{animation:hop 1.4s steps(4) infinite}
+.qz-btn b{font-family:var(--display);font-weight:400;font-size:19px;line-height:1;color:#ffe7b5;font-variant-numeric:tabular-nums}
+
+.qz-veil{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(5,3,2,.72);opacity:0;transition:opacity .22s ease}
+.qz-veil.in{opacity:1}
+.qz-pop{position:relative;width:560px;max-width:100%;max-height:min(680px,100%);display:flex;flex-direction:column;box-sizing:border-box;background:#15100b;border:3px solid #000;
+  box-shadow:inset 0 0 0 2px #8a5a2b,inset 0 0 0 4px #000,0 0 0 2px #000,0 14px 0 rgba(0,0,0,.45),0 0 70px rgba(255,150,40,.22);
+  transform:translateY(18px) scale(.94);opacity:0;transition:transform .32s cubic-bezier(.3,1.5,.5,1),opacity .2s ease}
+.qz-veil.in .qz-pop{transform:none;opacity:1}
+.qz-tabs{position:relative;flex:0 0 auto;display:flex;gap:6px;padding:14px 30px 0;background:#0b0806;border-bottom:3px solid #000}
+.qz-tabs button{position:relative;flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin-bottom:-3px;padding:0 8px;cursor:pointer;
+  font-family:var(--display);font-weight:500;font-size:21px;letter-spacing:.03em;color:var(--parch-dim);background:#1b140d;border:3px solid #000;border-radius:0;box-shadow:inset 0 2px 0 rgba(255,255,255,.05);transition:color .18s,background .18s}
+.qz-tabs button:hover{color:var(--parch)}
+.qz-tabs button[aria-selected=true]{color:var(--flame);background:#15100b;border-bottom-color:#15100b;box-shadow:inset 0 3px 0 var(--flame)}
+.qz-tabs small{font-family:var(--display);font-size:15px;color:var(--parch-dim);font-variant-numeric:tabular-nums}
+.qz-tabs .dot{position:absolute;top:5px;right:5px;width:8px;height:8px;background:#e8324a;box-shadow:0 0 0 2px #000;animation:liveblink 1.2s steps(2) infinite}
+
+.qz-win{position:relative;flex:0 1 auto;min-height:0;overflow:hidden;transition:height .38s cubic-bezier(.4,1.1,.4,1)}
+.qz-rail{display:flex;align-items:flex-start;width:200%;height:100%;transition:transform .38s cubic-bezier(.4,1.1,.4,1)}
+.qz-rail.p1{transform:translateX(-50%)}
+.qz-page{flex:0 0 50%;min-width:0;box-sizing:border-box;padding:14px 16px 16px;display:flex;flex-direction:column;gap:9px;max-height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3a22 transparent}
+
+.qz-h{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-family:var(--display);font-weight:500;font-size:17px;color:var(--flame)}
+.qz-h::before,.qz-h::after{content:"";flex:1 1 auto;height:3px;background:repeating-linear-gradient(90deg,#3a2d1a 0 6px,transparent 6px 9px)}
+.qz-h:first-child{margin-top:0}
+
+/* one challenge */
+.qz-row{position:relative;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 10px;box-sizing:border-box;background:#1d1610;border:2px solid #000;box-shadow:inset 0 0 0 2px #3d2e18;transition:background .25s,box-shadow .25s,opacity .3s}
+.qz-row.done{background:#2a1c08;box-shadow:inset 0 0 0 2px #ffc93a,0 0 14px rgba(255,201,58,.28)}
+.qz-row.got{background:#15100b;box-shadow:inset 0 0 0 2px #2a2016}
+.qz-row.got .qz-ic,.qz-row.got .qz-mid,.qz-row.got .qz-rw{opacity:.42}
+.qz-row.shut .qz-ic,.qz-row.shut .qz-mid{opacity:.5}
+.qz-ic{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+.qz-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.qz-t{font-family:var(--display);font-weight:500;font-size:20px;line-height:1;color:#ffe7b5;overflow-wrap:anywhere}
+.qz-bar{position:relative;height:14px;background:#0b0806;border:2px solid #000;box-shadow:0 0 0 1px #3d2e18}
+.qz-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffc93a,#f08a12);box-shadow:inset 0 2px 0 rgba(255,255,255,.35);transition:width .6s cubic-bezier(.3,1.2,.5,1)}
+.qz-bar b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:400;font-size:14px;line-height:1;color:#fff;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+/* the reward */
+.qz-rw{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:62px;transition:opacity .3s}
+.qz-rw b{font-family:var(--display);font-weight:400;font-size:21px;line-height:1;color:#ffd6dc}
+.qz-rw .n{display:flex;align-items:center;gap:3px}
+.qz-rw small{font-family:var(--display);font-size:14px;line-height:1;color:var(--parch-dim);white-space:nowrap}
+.qz-rw canvas{display:block;image-rendering:pixelated}
+.qz-rw.cos small{color:#ffe7b5}
+.qz-act{flex:0 0 78px;display:flex;align-items:center;justify-content:center}
+.qz-act .plaque{width:100%;min-height:38px;padding:0 4px;font-size:18px;box-sizing:border-box}
+.qz-act .plaque.go{animation:qz-beat 1.3s ease-in-out infinite}
+.qz-act .tick{animation:qz-stamp .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes qz-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes qz-stamp{from{transform:scale(2.2) rotate(-14deg);opacity:0}}
+
+/* all three: the chest */
+.qz-bonus{display:flex;align-items:center;gap:10px;margin-top:4px;padding:8px 12px;background:#130d07;border:2px solid #000;box-shadow:inset 0 0 0 2px #3d2e18}
+.qz-pips{flex:1 1 auto;display:flex;align-items:center;gap:0}
+.qz-pips i{flex:0 0 18px;height:18px;background:#0b0806;border:2px solid #000;box-shadow:0 0 0 1px #3d2e18;transition:background .3s,box-shadow .3s}
+.qz-pips i.on{background:#ffc93a;box-shadow:0 0 0 1px #3d2e18,inset 0 3px 0 rgba(255,255,255,.4),0 0 10px rgba(255,201,58,.6)}
+.qz-pips u{flex:1 1 auto;height:4px;background:repeating-linear-gradient(90deg,#3a2d1a 0 6px,transparent 6px 9px)}
+.qz-pips u.on{background:#c9962e}
+.qz-chest{position:relative;display:flex;align-items:center;gap:8px}
+.qz-chest .px{filter:saturate(.5) brightness(.75);transition:filter .3s}
+.qz-bonus.ready .qz-chest .px{filter:none;animation:hop 1.1s steps(4) infinite}
+.qz-next{font-family:var(--display);font-size:15px;color:var(--parch-dim);text-align:center;font-variant-numeric:tabular-nums}
+
+.qz-x{position:absolute;right:-14px;top:-14px;z-index:3;width:32px;height:32px;padding:0;cursor:pointer;font:700 18px/1 var(--display);color:var(--parch);background:#1b140d;border:3px solid #000;box-shadow:inset 0 0 0 2px #3d2e18}
+.qz-x:hover{color:#fff;box-shadow:inset 0 0 0 2px var(--flame)}
+
+/* a ruby on its way to your count */
+.qz-fly{position:fixed;z-index:95;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s ease-in}
+
+/* the same list as a side tab (only when the page is opened with &qtab=1, to compare) */
+.sview.questv{gap:8px;padding:10px}
+.questv .qz-row{gap:8px;padding:6px 8px;min-height:60px}
+.questv .qz-ic{flex-basis:32px}.questv .qz-ic .px{width:32px;height:32px}
+.questv .qz-t{font-size:17px}
+.questv .qz-act{flex-basis:58px}.questv .qz-act .plaque{font-size:16px;min-height:34px}
+.questv .qz-rw{min-width:50px}
+
+@media (max-width:640px){
+  .qz-veil{padding:10px}
+  .qz-tabs{padding:12px 22px 0}
+  .qz-tabs button{font-size:19px;height:42px}
+  .qz-page{padding:12px 10px 12px;gap:8px}
+  .qz-row{gap:8px;padding:7px 8px}
+  .qz-ic{flex-basis:32px}.qz-ic .px{width:32px;height:32px}
+  .qz-t{font-size:18px}
+  .qz-act{flex-basis:62px}.qz-act .plaque{font-size:16px}
+  .qz-rw{min-width:50px}
+  .qz-x{right:-8px;top:-12px}
+}
+@media (prefers-reduced-motion:reduce){ .qz-btn .px,.qz-act .plaque.go,.qz-chest .px,.qz-tabs .dot{animation:none!important} .qz-rail,.qz-pop,.qz-veil{transition:none} }
