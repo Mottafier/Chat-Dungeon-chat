@@ -2540,7 +2540,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* Connect Twitch is the account too: the database asks Twitch whose token this is, then logs in to that viewer's
      account, or turns the account they're in into their Twitch name, or makes one. (An older database without this: nothing
      happens, chat still works.) */
-  var twLinking=false;
+  var twLinking=false, twTries=0;
   function twLink(){ if(!ON||!tw.tok||twLinking) return; var tok=tw.tok, mark=tok.slice(-10); if(locked&&load('cdTwLinked')===mark&&(!tw.login||String(me).toLowerCase()===tw.login.toLowerCase())) return;
     twLinking=true;
     rpc('twitch_login',{q_twitch_token:tok,q_name:locked?me:'',q_token:locked?tokenFor(me):''}).then(function(rows){ twLinking=false; var r=rows&&rows[0]; if(!r||!r.token||tok!==tw.tok) return;
@@ -2550,7 +2550,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(r.did==='made'){ wantDaily=true; pmsg('Account made: '+r.name+'. You earn Power every minute you watch.','ok'); }
       else if(r.did==='linked') pmsg(same?'Twitch connected.':'Your account is now '+r.name+', your Twitch name.','ok');
       else if(!same) pmsg('Welcome back, '+r.name+'.','ok');
-    }).catch(function(e){ twLinking=false; if(String(e&&e.message)==='bad twitch') twDrop(true); });
+      twTries=0;
+    }).catch(function(e){ twLinking=false; if(String(e&&e.message)==='bad twitch'){ twDrop(true); return; }
+      /* the database couldn't finish (it asks Twitch whose login this is, and that can time out): never leave the viewer
+         a guest with Twitch connected. Try again a few times, then say so. */
+      if(tok!==tw.tok) return;
+      if(twTries<4){ twTries++; setTimeout(twLink,[1500,4000,9000,20000][twTries-1]); }
+      else pmsg('Twitch sign-in didn\'t finish ('+String(e&&e.message||'no answer')+'). Reload the page to try again.','err'); });
   }
   if(TWITCH_CLIENT){ $('authtw').hidden=false; $('author').hidden=false; $('authtw').addEventListener('click',twConnect); }
 
