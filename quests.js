@@ -74,7 +74,7 @@
         {id:'e1',group:'explorer',title:'Change your chatbox color',n:1,of:1,state:'got',reward:{kind:'rubies',n:10}}]};
   }
 
-  var S={on:false,data:null,open:false,until:0}, el={}, boxes=[], raf=0;
+  var S={on:false,data:null,open:false,until:0,hold:0,later:0,seen:{}}, el={}, boxes=[], raf=0;
 
   /* ---------- drawing ---------- */
   function rewardHtml(r,c){
@@ -86,7 +86,7 @@
   function rowHtml(q,c){
     var pct=Math.max(0,Math.min(100,100*(q.n||0)/(q.of||1))), many=(q.of|0)>1&&q.state!=='got', end='';
     if(q.state==='done') end='<span class="qz-end"><button type="button" class="qz-claim" data-claim="'+esc(q.id)+'">Claim</button></span>';
-    else if(q.state==='got') end='<span class="qz-end">'+X.pix('tick',28,'tick')+'</span>';
+    else if(q.state==='got') end='<span class="qz-end">'+X.pix('tick',22,'tick')+'</span>';
     else if(q.state==='shut') end='<span class="qz-end">'+X.pix('lock',24)+'</span>';
     return '<div class="qz-row '+esc(q.state)+'" style="--c:'+esc(c)+'" data-id="'+esc(q.id)+'">'+
       '<span class="qz-mid"><span class="qz-t">'+esc(q.title)+(many?'<small>'+(q.n|0)+' / '+(q.of|0)+'</small>':'')+'</span>'+(many?'<span class="qz-bar"><i style="width:'+pct+'%"></i></span>':'')+'</span>'+
@@ -94,8 +94,8 @@
   }
   function clock(){ var s=Math.max(0,Math.round((S.until-Date.now())/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?h+'h '+m+'m':m+'m'; }
   function dailyHtml(){ return S.data.daily.map(function(q,i){ return rowHtml(q,DAY[i%DAY.length]); }).join(''); }
-  function questsHtml(){ var order={done:0,open:1,shut:2,got:3};
-    return S.data.quests.slice().sort(function(a,b){ return order[a.state]-order[b.state]; }).map(function(q){ return rowHtml(q,GROUP[q.group]||'#3db8ff'); }).join(''); }
+  /* quests keep the list's own order: a finished one stays where it was */
+  function questsHtml(){ return S.data.quests.map(function(q){ return rowHtml(q,GROUP[q.group]||'#3db8ff'); }).join(''); }
   function can(list){ return list.some(function(q){ return q.state==='done'; }); }
 
   /* a chatbox reward is drawn by the Customize tab's own engine, so it looks exactly like the thing you get */
@@ -108,11 +108,17 @@
     paintBoxes(1.3); cancelAnimationFrame(raf); if(!boxes.length) return; var t0=performance.now(), last=0;
     raf=requestAnimationFrame(function loop(now){ if(view&&view.hidden) return; if(now-last>80){ last=now; paintBoxes((now-t0)/1000); } raf=requestAnimationFrame(loop); }); }
 
-  function draw(){ var d=S.data; if(!d) return; var cd=can(d.daily), cq=can(d.quests);
+  /* put a list on the page: nothing is touched when nothing changed, and a row that is new to the list walks in */
+  function put(box,html,key){ if(!box||box._h===html) return; var had=S.seen[key], now={}; box._h=html; box.innerHTML=html;
+    [].forEach.call(box.querySelectorAll('.qz-row'),function(r){ var id=r.getAttribute('data-id'); now[id]=1; if(had&&!had[id]) r.classList.add('new'); }); S.seen[key]=now; }
+  function draw(){ var d=S.data; if(!d) return;
+    /* a claim is playing: the lists are redrawn when it is over */
+    if(Date.now()<S.hold){ clearTimeout(S.later); S.later=setTimeout(draw,S.hold-Date.now()+30); return; }
+    var cd=can(d.daily), cq=can(d.quests);
     el.btn.hidden=!S.on; el.dot.hidden=!cd; el.btn.classList.toggle('ready',cd);
     if(tab){ tab.hidden=!S.on||!!d.starter; var dot=tab.querySelector('.dot'); if(cq&&!dot){ dot=document.createElement('i'); dot.className='dot'; tab.appendChild(dot); } else if(!cq&&dot) dot.remove(); }
-    if(view) view.innerHTML='<div class="qz-list">'+questsHtml()+'</div>';
-    if(el.slab){ el.title.textContent=d.starter?'First steps':'Daily Challenges'; el.time.textContent=d.starter?'':clock(); el.list.innerHTML=dailyHtml(); }
+    if(view){ if(!view.firstChild){ view.innerHTML='<div class="qz-list"></div>'; } put(view.firstChild,questsHtml(),'q'); }
+    if(el.slab){ el.title.textContent=d.starter?'First steps':'Daily Challenges'; el.time.textContent=d.starter?'':clock(); put(el.list,dailyHtml(),'d'); }
     findBoxes(); }
 
   /* ---------- the slab ---------- */
@@ -130,9 +136,25 @@
 
   function click(e){ var c=e.target.closest('[data-claim]'); if(c) claim(c.getAttribute('data-claim'),c); }
   function find(id){ var d=S.data, hit=null; d.daily.concat(d.quests).forEach(function(q){ if(q.id===id) hit=q; }); return hit; }
-  function claim(id,btn){ var r=btn.getBoundingClientRect(), q=find(id); if(!q) return; var rw=q.reward;
-    if(DEMO){ q.state='got'; draw(); if(rw&&rw.kind==='rubies') fly(r,rw.n|0); return; }
-    btn.disabled=true; X.rpc('quest_claim',X.withTok({q_name:X.me||'',q_id:id})).then(function(j){ stateIn(j); if(rw&&rw.kind==='rubies') fly(r,rw.n|0); }).catch(function(){ btn.disabled=false; }); }
+  function claim(id,btn){ var q=find(id); if(!q||btn.disabled) return; var rw=q.reward; btn.disabled=true;
+    if(DEMO){ q.state='got'; q.n=q.of; claimed(btn,rw); draw(); return; }
+    X.rpc('quest_claim',X.withTok({q_name:X.me||'',q_id:id})).then(function(j){ claimed(btn,rw); stateIn(j); }).catch(function(){ btn.disabled=false; }); }
+  /* the claim itself: the button bursts into sparks of the box's colour and a checkmark stamps down where it was,
+     the reward leaves (rubies fly to your count), and the box settles into its finished look in place. The lists
+     are only redrawn once that has played (S.hold). */
+  function claimed(btn,rw){ var row=btn.closest('.qz-row'), end=btn.parentNode, r=btn.getBoundingClientRect(); if(!row) return;
+    S.hold=Date.now()+1150;
+    row.classList.add('just'); end.innerHTML=X.pix('tick',22,'tick');
+    sparks(r,getComputedStyle(row).getPropertyValue('--c').trim()||'#fff');
+    if(rw&&rw.kind==='rubies') fly(r,rw.n|0);
+    setTimeout(function(){ row.classList.remove('done'); row.classList.add('got'); },420); }
+  function sparks(from,c){ if(root.matchMedia&&root.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    var cx=from.left+from.width/2, cy=from.top+from.height/2, n=14, i;
+    for(i=0;i<n;i++) (function(i){ var f=document.createElement('i'), a=(i/n)*Math.PI*2+Math.random()*.5, d=34+Math.random()*38, z=(i%3===0?8:5);
+      f.className='qz-spark'; f.style.cssText='left:'+(cx-z/2)+'px;top:'+(cy-z/2)+'px;width:'+z+'px;height:'+z+'px;background:'+(i%4===1?'#fff':c);
+      document.body.appendChild(f);
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d*.8+10)+'px) scale(.3)'; f.style.opacity='0'; }); });
+      setTimeout(function(){ f.remove(); },700); })(i); }
   /* rubies leave the Claim button and land on your count */
   function fly(from,n){ var to=$('rbtn'); if(!to||to.hidden) return; var tr=to.getBoundingClientRect(), k=Math.min(6,Math.max(3,Math.round(n/5))), i;
     for(i=0;i<k;i++) (function(i){ var f=document.createElement('span'); f.className='qz-fly'; f.innerHTML=X.pix('ruby',24);
