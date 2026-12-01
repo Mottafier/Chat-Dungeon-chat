@@ -1463,7 +1463,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Drops</button>
             <button type="button" role="tab" data-side="pets" aria-selected="false" title="Pets" hidden><span data-px="cards:24"></span>Pets</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
-            <button type="button" role="tab" data-side="collection" aria-selected="false" title="Collection" hidden><span data-px="bag:24"></span>Collection</button>
+            <button type="button" role="tab" data-side="collection" aria-selected="false" title="Bag" hidden><span data-px="bag:24"></span>Bag</button>
             <button type="button" role="tab" data-side="bag" aria-selected="false" title="Bag" hidden><span data-px="bag:24"></span>Bag</button>
             <button type="button" role="tab" data-side="custom" aria-selected="false" title="Customize" hidden><span data-px="palette:24"></span>Customize</button>
             <button type="button" role="tab" data-side="avatar" aria-selected="false"><span data-px="face:24"></span>Avatar</button>
@@ -2413,6 +2413,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      and brings you straight back, so you chat as yourself from here. Needs the site's Twitch app Client ID (public, not a
      secret; dev.twitch.tv, redirect https://chatdungeon.io). While it's empty, everyone gets the embed. */
   var TWITCH_CLIENT='limhjxofyw8odv6vm0dgqg2ucowusl';
+  /* the database says which Twitch app is the site's (2026-11-30: the chat bot needs a Confidential app, set up with
+     Online/set_up_twitch_bot.py); the one above until it answers */
+  try{ if(ON) rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) TWITCH_CLIENT=c; }).catch(function(){}); }catch(e){}
   function parentsQ(){ var host=location.hostname||'localhost', parents=[host], bare=host.replace(/^www\./,'');
     if(bare!==host) parents.push(bare); else if(host.indexOf('.')>0&&!/^[\d.]+$/.test(host)) parents.push('www.'+host);
     return parents.map(function(h){ return '&parent='+encodeURIComponent(h); }).join(''); }
@@ -2514,11 +2517,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="otw" id="otw">Connect Twitch to chat</button>'; $('otw').addEventListener('click',twConnect); } }
     else if(!$('otext')) f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
-     script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device. */
+     script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
+     channel:bot (2026-11-30) lets the Chat Dungeon bot post the roulette's lines in your own channel if you stream the game,
+     without being a mod (Online/supabase/functions/twitch-bot); for a viewer it does nothing. */
   function twConnect(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',location.pathname);
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit')+'&state='+st; }
+    location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
   function twCheck(then){ var tok=tw.tok; if(!tok){ if(then) then(); return; }
     fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tok}}).then(function(r){ if(r.status===401) return null; if(!r.ok) throw 0; return r.json(); })
       .then(function(j){ if(tok!==tw.tok) return; if(!j||!j.login||(j.scopes||[]).indexOf('chat:edit')<0){ twDrop(!then); } else if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); drawSend(); } if(then) then(); })
@@ -3186,10 +3191,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=13"></script>
-<script defer src="/bag.js?v=8"></script>
+<script defer src="/team.js?v=14"></script>
+<script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=7"></script>
-<script defer src="/quests.js?v=1"></script>
+<script defer src="/quests.js?v=3"></script>
 <script defer src="/drops.js?v=2"></script>
 </body>
 </html>
