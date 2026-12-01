@@ -20,8 +20,11 @@ window.CDTEAM_DEMO=function(stateIn,X){
     {id:9,slot:null,egg:false,name:'David Motta',danger:'god',sprite:f(0,1),form:6,forms_seen:[],xp:5700,xp_next:null,status:'home',sends:44,kos:31},
     {id:10,slot:null,egg:true,hue:150,status:'home'},
     {id:11,slot:null,egg:true,hue:205,status:'home'}];
-  /* ?team=demo&new=1: a brand-new visitor (no creatures, the free egg waiting, every tab still locked). &gift=5 lights the present after 5 s. */
-  var NEW=/[?&]new=1\b/.test(location.search), EGG=NEW||/[?&]egg=1\b/.test(location.search), free={available:EGG,claimed:false}, unl={pets:false,power:false,shop:false,collection:false};
+  /* ?team=demo&new=1: a brand-new visitor (no creatures, the 50-ruby egg in the Shop, every tab still locked); &shop=1 opens
+     the Shop tab at once. &egg=1: the old free egg (switched off in the database since 2026-12-01). &shopegg=1: the Shop egg
+     for a player who already has creatures. */
+  var NEW=/[?&]new=1\b/.test(location.search), EGG=/[?&]egg=1\b/.test(location.search), free={available:EGG,claimed:false}, unl={pets:false,power:false,shop:/[?&]shop=1\b/.test(location.search),collection:false};
+  var shopEgg={show:NEW||/[?&]shopegg=1\b/.test(location.search),price:50};
   if(NEW) L.length=0;
   var MV={lemon:{name:'Lemon Rain',line:'Lemons fall on the player for 4 seconds.'},roll:{name:'Barrel Roll',line:'Rolls at the player and knocks them back.'},spit:{name:'Seed Spit',line:'Spits 3 fast seeds in a row.'},
     boom:{name:'Short Fuse',line:'Blows up when it dies. 30 damage nearby.'},slow:{name:'Sticky Air',line:'Everything near it moves 20% slower.'},thorn:{name:'Thorn Coat',line:'Hitting it up close hurts a little.'},zap:{name:'Zap Hop',line:'Jumps to the player in a flash of sparks.'},wall:{name:'Toast Wall',line:'Throws up a wall of hot toast for 5 seconds.'}};
@@ -34,7 +37,7 @@ window.CDTEAM_DEMO=function(stateIn,X){
     var lj=by(5); lj.moves=[mv('lemon'),mv('roll')]; lj.abilities=[mv('slow','ability'),mv('boom','ability')]; }
 
   function out(){ var t=Date.now();
-    return {on:true,slots:5,cooldown:14400,members:L.map(function(m){ var c={}; for(var k in m) if(k!=='evo'&&k!=='until') c[k]=m[k]; if(m.until) c.left=Math.max(0,Math.round((m.until-t)/1000)); return c; }),making:null,free_egg:EGG?free:undefined,unlocks:NEW?unl:undefined}; }
+    return {on:true,slots:5,cooldown:14400,members:L.map(function(m){ var c={}; for(var k in m) if(k!=='evo'&&k!=='until') c[k]=m[k]; if(m.until) c.left=Math.max(0,Math.round((m.until-t)/1000)); return c; }),making:null,free_egg:EGG?free:undefined,shop_egg:shopEgg,unlocks:NEW?unl:undefined}; }
   L.forEach(function(m){ if(m.left) m.until=now+m.left*1000; });
   var big=by(2), BACK=+((location.search.match(/[?&]back=(\d+)/)||[])[1]||25); if(big) setTimeout(function(){ comeBack(big); },BACK*1000);
   function comeBack(m){ m.status='resting'; delete m.side; m.rest_total=NEW?1800:14400; m.until=Date.now()+m.rest_total*700; if(NEW) unl.power=true;
@@ -55,6 +58,12 @@ window.CDTEAM_DEMO=function(stateIn,X){
       return Promise.resolve({id:++id,state:'queued'}); },
     name:function(i,t){ var m=by(i); if(!m) return err('no card'); if(/poop/i.test(t)) return err('bad name'); m.fresh=false; if(t) m.name=t; return ok(); },
     clear:function(){ return ok(); },
+    buyEgg:function(t){ if(/poop/i.test(t)) return err('not allowed'); if(!shopEgg.show) return err('have one');
+      var h=0, i; for(i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%360;
+      var k0=null, q; for(q=0;q<5;q++) if(!L.some(function(x){ return x.slot===q; })){ k0=q; break; }
+      var m={id:21,slot:k0,egg:true,hue:h,status:'home',making:true}; L.push(m); shopEgg.show=false; unl.pets=true; hatches[21]={name:t.replace(/\b\w/g,function(c){ return c.toUpperCase(); }).slice(0,14),danger:'harmless',sprite:f(3,0)};
+      setTimeout(function(){ m.making=false; push(); },6000);
+      return new Promise(function(done){ setTimeout(function(){ var o=out(); o.card=21; o.rubies=Math.max(0,((X.pts&&X.pts.rubies)|0)-50); done(o); },500); }); },
     claim:function(t){ if(/poop/i.test(t)) return err('not allowed'); if(free.claimed) return err('claimed');
       var h=0, i; for(i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%360;
       var k0=null, q; for(q=0;q<5;q++) if(!L.some(function(x){ return x.slot===q; })){ k0=q; break; }

@@ -166,6 +166,14 @@
   var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches, PXS=2;        /* one coarse pixel = 2 screen pixels */
   var view=document.querySelector('.sview[data-view="custom"]'), tab=document.querySelector('.stabs [data-side="custom"]');
   if(!view||!tab) return;
+  /* a red dot on the tab until it's first opened (Mott 2026-12-01: it draws new players to it, so they find they can
+     change their look). Remembered in this browser; a browser that keeps nothing shows no dot. */
+  var SEEN='cdCustSeen';
+  function seen(){ try{ return !!localStorage.getItem(SEEN); }catch(e){ return true; } }
+  function dotSync(){ var d=tab.querySelector('.cz-new');
+    if(!tab.hidden&&view.hidden&&!seen()){ if(!d){ d=document.createElement('i'); d.className='dot tnew cz-new'; d.setAttribute('aria-hidden','true'); tab.appendChild(d); } }
+    else if(d) d.remove(); }
+  new MutationObserver(function(){ if(!view.hidden){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} } dotSync(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
   var LINES=['a goose with a gun','a wizard made of soup','ten thousand bees','a very polite dragon','the moon, but angry'];
   /* "Default" is the game's own chat card, the one every chatter has until they pick something: not a pixel box at all,
      so it lives here and not in the ENGINE. On it nothing else shows (no colour, background or effect): picking any of
@@ -289,7 +297,7 @@
     if(!still||moving) run(); }
 
   /* ---------- the database's answer ---------- */
-  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); tab.hidden=!S.on;
+  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); tab.hidden=!S.on; dotSync();
     if(!S.on){ if(X.sideNow==='custom') X.sideTab('chat'); return; }
     if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=TFRAMES[r.frame]?r.frame:'default'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
     S.all=!!r.all; S.owned={}; (r.owned||[]).forEach(function(k){ S.owned[k]=1; });

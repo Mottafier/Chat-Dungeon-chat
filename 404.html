@@ -2975,7 +2975,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the bridge for team.js (the egg/team screens, another file): the page's own helpers, nothing more. onTab(t) is
      called after every store tab change, onSide(t) after every side tab change, if team.js sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
-    needAccount:needAccount,myPoints:myPoints,drawPoints:drawPoints,phone:function(){ return phoneMq.matches; },
+    needAccount:needAccount,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },phone:function(){ return phoneMq.matches; },
     get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,teamOn:null,eggReady:null,
     /* for drops.js (the Drops tab's own jars) */
@@ -3206,9 +3206,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=14"></script>
+<script defer src="/team.js?v=15"></script>
 <script defer src="/bag.js?v=9"></script>
-<script defer src="/custom.js?v=10"></script>
+<script defer src="/custom.js?v=11"></script>
 <script defer src="/quests.js?v=3"></script>
 <script defer src="/drops.js?v=2"></script>
 </body>
