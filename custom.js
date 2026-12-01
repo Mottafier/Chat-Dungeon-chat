@@ -1,0 +1,263 @@
+/* Chat Dungeon: the Customize side tab. A viewer picks how their chatbox looks in the dungeon (the card their line
+   rides on: pinned on a door, building at the top of the screen, building an enemy with the orb).
+   Loaded by the streamer page (404.html), which hands over its helpers as window.CDX.
+   Nothing shows until the database answers chatbox_state with on:true, or the page is opened with ?custom=demo
+   (pretend, nothing saved; add &own=all to own everything).
+   Database: chatbox_state(q_name,q_token) -> {on, color:'#rrggbb', frame, effect, bg, owned:['frame:gold',...], all:bool}
+             chatbox_set(q_name,q_token,q_color,q_frame,q_effect,q_bg) -> the same shape. Errors: 'locked', 'bad color', 'no account'.
+   Every look is drawn in code, one coarse pixel at a time, by the ENGINE below. The engine touches no page: the game's
+   sprites are made from the same functions, so the site and the dungeon cannot drift apart. */
+(function(root){
+  'use strict';
+
+  /* ================================================================ ENGINE (no page needed) */
+  var M=8;                                   /* coarse pixels of air around the card: glow, crown, sparks */
+  function hash(a,b){ var v=Math.sin(a*127.1+b*311.7)*43758.5453; return v-Math.floor(v); }
+  function rgb(hex){ var n=parseInt(String(hex).replace('#',''),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+  function hex(c){ return '#'+((1<<24)|(Math.round(c[0])<<16)|(Math.round(c[1])<<8)|Math.round(c[2])).toString(16).slice(1); }
+  function mix(a,b,k){ return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]; }
+  var WHITE=[255,255,255], BLACK=[0,0,0], INK=[11,7,6];
+  /* everything a look needs from the one colour the viewer picked */
+  function tones(c){ return {c:c, hi:mix(c,WHITE,.5), lo:mix(c,BLACK,.55), card:mix([12,10,10],c,.07), name:mix(c,WHITE,(c[0]*.3+c[1]*.59+c[2]*.11)<110?.5:.28)}; }
+
+  /* A pixel buffer with alpha-over drawing. */
+  function Buf(w,h){ this.w=w; this.h=h; this.d=new Uint8ClampedArray(w*h*4); }
+  Buf.prototype.clear=function(){ this.d.fill(0); };
+  Buf.prototype.put=function(x,y,c,a){ x=Math.round(x); y=Math.round(y); if(x<0||y<0||x>=this.w||y>=this.h) return; a=a==null?1:a; if(a<=0) return;
+    var i=(y*this.w+x)*4, d=this.d, da=d[i+3]/255, oa=a+da*(1-a); if(oa<=0) return;
+    d[i]=(c[0]*a+d[i]*da*(1-a))/oa; d[i+1]=(c[1]*a+d[i+1]*da*(1-a))/oa; d[i+2]=(c[2]*a+d[i+2]*da*(1-a))/oa; d[i+3]=oa*255; };
+  Buf.prototype.line=function(x0,y0,x1,y1,c,a){ x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+    var dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx+dy;
+    for(;;){ this.put(x0,y0,c,a); if(x0===x1&&y0===y1) break; var e2=2*e; if(e2>=dy){e+=dy;x0+=sx;} if(e2<=dx){e+=dx;y0+=sy;} } };
+  /* a little picture from rows of letters; pal maps letter -> colour */
+  Buf.prototype.stamp=function(rows,pal,x,y,fx,fy,a){ var h=rows.length, w=0, r, q; for(r=0;r<h;r++) w=Math.max(w,rows[r].length);
+    for(r=0;r<h;r++) for(q=0;q<rows[r].length;q++){ var ch=rows[r][q]; if(ch==='.'||!pal[ch]) continue; this.put(x+(fx?w-1-q:q),y+(fy?h-1-r:r),pal[ch],a); } };
+
+  /* The card is a rounded box G={x,y,w,h}. Every pixel gets a ring number: -1 inside, 0 the card's own edge,
+     1 and 2 the rim outside it, 3 and 4 the glow. */
+  function sd(px,py,hw,hh,r){ var qx=Math.abs(px)-hw+r, qy=Math.abs(py)-hh+r; return Math.min(Math.max(qx,qy),0)+Math.hypot(Math.max(qx,0),Math.max(qy,0))-r; }
+  function ringAt(x,y,G){ var d=sd(x+.5-(G.x+G.w/2),y+.5-(G.y+G.h/2),G.w/2,G.h/2,3); return d<=-1?-1:Math.ceil(d)+0; }
+  /* light falls from the top left: is this rim pixel on a lit side? */
+  function lit(x,y,G){ return y<G.y+1||x<G.x+1; }
+  /* a point s coarse pixels along the rim (clockwise from the top left), with its outward direction */
+  function rim(s,G){ var P=2*(G.w+G.h); s=((s%P)+P)%P;
+    if(s<G.w) return {x:G.x+s,y:G.y-1,nx:0,ny:-1,tx:1,ty:0}; s-=G.w;
+    if(s<G.h) return {x:G.x+G.w,y:G.y+s,nx:1,ny:0,tx:0,ty:1}; s-=G.h;
+    if(s<G.w) return {x:G.x+G.w-1-s,y:G.y+G.h,nx:0,ny:1,tx:-1,ty:0}; s-=G.w;
+    return {x:G.x-1,y:G.y+G.h-1-s,nx:-1,ny:0,tx:0,ty:-1}; }
+
+  function C(h){ return rgb(h); }
+  var K=C('#0b0706');
+
+  /* ---------------------------------------------------------------- frames
+     ring(L,x,y,G,T) gives the colour of rim pixel L (0,1,2), or null to leave it to the glow. deco() stamps the ornaments. */
+  var FRAMES={
+    plain:{name:'Plain',free:true,
+      ring:function(L,x,y,G,T){ return L===0?T.lo:T.c; }},
+    iron:{name:'Iron',
+      ring:function(L,x,y,G){ return L===2?C('#14161a'):L===1?(lit(x,y,G)?C('#b4bbc4'):C('#4f555e')):C('#7d848e'); },
+      deco:function(B,G){ var pal={k:C('#14161a'),m:C('#6c737d'),l:C('#e6ebf0'),d:C('#3a3f47')}, plate=['.kkkk.','kmmmmk','kmlmmk','kmmdmk','kmmmmk','.kkkk.'], x, n=Math.max(1,Math.round(G.w/14)), i;
+        B.stamp(plate,pal,G.x-3,G.y-3); B.stamp(plate,pal,G.x+G.w-3,G.y-3); B.stamp(plate,pal,G.x-3,G.y+G.h-3); B.stamp(plate,pal,G.x+G.w-3,G.y+G.h-3);
+        for(i=1;i<n;i++){ x=Math.round(G.x+G.w*i/n); B.put(x,G.y-1,pal.l); B.put(x+1,G.y,pal.d); B.put(x,G.y+G.h,pal.l); B.put(x+1,G.y+G.h+1,pal.k); } }},
+    gold:{name:'Gold',
+      ring:function(L,x,y,G){ return L===2?C('#5a3608'):L===1?(lit(x,y,G)?C('#fff0a8'):C('#c98a14')):C('#f0b429'); },
+      deco:function(B,G,T){ var pal={k:C('#3d2405'),y:C('#ffd75e'),Y:C('#c98a14'),o:C('#fff0a8'),U:T.hi,u:T.c,D:T.lo},
+          gem=['..kkk..','.kyyyk.','kyoUuyk','kyUuDyk','kyuDDYk','.kyYYk.','..kkk..'], tip=['.kyk.','kyoYk','.kYk.'], cx=Math.round(G.x+G.w/2)-2;
+        B.stamp(gem,pal,G.x-4,G.y-4); B.stamp(gem,pal,G.x+G.w-3,G.y-4,true); B.stamp(gem,pal,G.x-4,G.y+G.h-3,false,true); B.stamp(gem,pal,G.x+G.w-3,G.y+G.h-3,true,true);
+        if(G.w>=40){ B.stamp(tip,pal,cx,G.y-2); B.stamp(tip,pal,cx,G.y+G.h-1); } }},
+    bone:{name:'Bone',
+      ring:function(L,x,y,G){ return L===2?C('#231a12'):L===1?(lit(x,y,G)?C('#fbf5e3'):C('#b3a684')):C('#e2d8bd'); },
+      deco:function(B,G,T){ var pal={k:C('#231a12'),w:C('#fbf5e3'),s:C('#cfc3a4'),u:T.c,U:T.hi},
+          knob=['.kkk.','kwwwk','kwwsk','kwssk','.kkk.'], skull=['..kkkkk..','.kwwwwwk.','kwwwwwwsk','kwuUwuUsk','kwwwkwwsk','.kwwwwsk.','.kwkwksk.','..kkkkk..'], i, n=Math.max(2,Math.round(G.w/16)), x;
+        for(i=1;i<n;i++){ x=Math.round(G.x+G.w*i/n); if(Math.abs(x-(G.x+G.w/2))<8) continue;      /* joints: a dark gap with a bump either side */
+          B.put(x,G.y-1,pal.k); B.put(x,G.y,pal.k); B.put(x-1,G.y-2,pal.w); B.put(x+1,G.y-2,pal.w); B.put(x-1,G.y-3,pal.k); B.put(x+1,G.y-3,pal.k);
+          B.put(x,G.y+G.h,pal.k); B.put(x,G.y+G.h-1,pal.k); B.put(x-1,G.y+G.h+1,pal.s); B.put(x+1,G.y+G.h+1,pal.s); B.put(x-1,G.y+G.h+2,pal.k); B.put(x+1,G.y+G.h+2,pal.k); }
+        B.stamp(knob,pal,G.x-3,G.y-3); B.stamp(knob,pal,G.x+G.w-2,G.y-3,true); B.stamp(knob,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(knob,pal,G.x+G.w-2,G.y+G.h-2,true,true);
+        B.stamp(skull,pal,Math.round(G.x+G.w/2)-4,G.y-6); }},
+    vines:{name:'Vines',
+      ring:function(L,x,y,G){ return L===2?C('#12300f'):L===1?(((x+y)&3)<2?C('#58b54a'):C('#2f7d32')):C('#1c4a1e'); },
+      deco:function(B,G,T){ var P=2*(G.w+G.h), n=Math.round(P/7), i, p, L=C('#86dc5c'), l=C('#3f9a3a'), o, pal={u:T.c,U:T.hi,y:C('#ffe14d'),k:C('#12300f')},
+          flower=['.kUk.','kUuUk','UuyuU','kUuUk','.kUk.'];
+        for(i=0;i<n;i++){ p=rim((i+.5)*P/n,G); o=(i&1)?1:-1;                                      /* leaves, turn about: out, in */
+          var bx=p.x+p.nx*(o>0?2:-2), by=p.y+p.ny*(o>0?2:-2); B.put(bx,by,L); B.put(bx+p.tx,by+p.ty,l); B.put(bx+p.nx*o+p.tx,by+p.ny*o+p.ty,L); }
+        B.stamp(flower,pal,G.x-3,G.y-3); B.stamp(flower,pal,G.x+G.w-3,G.y+G.h-3); if(G.w>=40) B.stamp(flower,pal,Math.round(G.x+G.w*.72),G.y-4); }},
+    royal:{name:'Royal',
+      ring:function(L,x,y,G){ return L===2?(lit(x,y,G)?C('#ffe58a'):C('#c98a14')):L===1?(lit(x,y,G)?C('#8f55e6'):C('#4a2386')):C('#a8700f'); },
+      deco:function(B,G,T){ var pal={k:C('#2a1505'),y:C('#ffd75e'),Y:C('#c98a14'),o:C('#fff0a8'),u:T.c,U:T.hi,D:T.lo},
+          crown=['.k...k...k.','kok.kok.kok','kyykyoykyyk','kyyyyyyyyyk','kyuyyUyyuyk','kYYYYYYYYYk','.kkkkkkkkk.'], gem=['.kkk.','kUuuk','kuuDk','kuDDk','.kkk.'];
+        B.stamp(gem,pal,G.x-3,G.y-3); B.stamp(gem,pal,G.x+G.w-2,G.y-3,true); B.stamp(gem,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(gem,pal,G.x+G.w-2,G.y+G.h-2,true,true);
+        B.stamp(crown,pal,Math.round(G.x+G.w/2)-5,G.y-7); }}
+  };
+
+  /* ---------------------------------------------------------------- backgrounds: how much of the colour shows at (x,y) inside the card, 0..1 */
+  var BGS={
+    plain:{name:'Plain',free:true,at:function(){ return 0; }},
+    bricks:{name:'Bricks',at:function(x,y){ var row=Math.floor(y/4), xo=x+(row&1?4:0); return (y%4===0||xo%8===0)?.04:.2+hash(row,Math.floor(xo/8))*.14; }},
+    stripes:{name:'Stripes',at:function(x,y){ return ((x+y)%8)<4?.3:.08; }},
+    checker:{name:'Checks',at:function(x,y){ return ((Math.floor(x/4)+Math.floor(y/4))&1)?.28:.08; }},
+    stars:{name:'Stars',at:function(x,y){ var cx=Math.floor(x/7), cy=Math.floor(y/6), sx=cx*7+1+Math.floor(hash(cx,cy)*5), sy=cy*6+1+Math.floor(hash(cy+9,cx)*4), big=hash(cx+3,cy+5)>.5, dx=Math.abs(x-sx), dy=Math.abs(y-sy);
+      return dx+dy===0?.95:(big&&dx+dy===1)?.45:.05; }},
+    scales:{name:'Scales',at:function(x,y){ var row=Math.floor(y/4), xo=x+(row&1?4:0), lx=(xo%8)-3.5, ly=(y%4)+.5, d=Math.hypot(lx,ly); return Math.abs(d-4.1)<.62?.05:.14+(1-ly/4)*.22; }}
+  };
+
+  /* ---------------------------------------------------------------- the card itself */
+  function paint(B,G,st,T){ var F=FRAMES[st.frame]||FRAMES.plain, bg=BGS[st.bg]||BGS.plain, x, y, L, c, k;
+    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,G); if(L>4) continue;
+      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k?mix(T.card,T.c,k*.62):T.card,.95); }
+      else if(L>=3) B.put(x,y,T.c,L===3?.5:.2);
+      else { c=F.ring(L,x,y,G,T); if(c) B.put(x,y,c); } }
+    if(F.deco) F.deco(B,G,T); }
+
+  /* ---------------------------------------------------------------- effects: fx(B,G,T,t), t in seconds. No memory: every spark is worked out from the clock. */
+  var HEART=['.r.r.','rPrrr','rrrrr','.rrr.','..r..'];
+  var FX={
+    none:{name:'None',free:true,draw:function(){}},
+    sparkles:{name:'Sparkles',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=Math.round(P/36)+3, i;
+      for(i=0;i<n;i++){ var per=1.1+hash(i,1)*1.3, ph=t/per+hash(i,2), cy=Math.floor(ph), f=(ph-cy)/.62; if(f>=1) continue;
+        var p=rim(hash(i,cy*7.3+3)*P,G), off=(hash(i,cy+11)-.45)*7, x=Math.round(p.x+p.nx*off), y=Math.round(p.y+p.ny*off), s=1-Math.abs(2*f-1);
+        if(s>.25){ B.put(x-1,y,T.hi,.9); B.put(x+1,y,T.hi,.9); B.put(x,y-1,T.hi,.9); B.put(x,y+1,T.hi,.9); }
+        if(s>.7){ B.put(x-2,y,T.hi,.6); B.put(x+2,y,T.hi,.6); B.put(x,y-2,T.hi,.6); B.put(x,y+2,T.hi,.6); }
+        B.put(x,y,WHITE,Math.min(1,.4+s)); } }},
+    embers:{name:'Embers',draw:function(B,G,T,t){ var n=Math.round(G.w/7)+3, i, hot=C('#fff1a8'), mid=C('#ffb23a'), cold=C('#e2531b');
+      for(i=0;i<n;i++){ var per=1.2+hash(i,4)*1.4, ph=t/per+hash(i,5), cy=Math.floor(ph), f=ph-cy, low=i%3===0,
+          x=G.x+hash(i,cy*3.1+6)*G.w+Math.sin(f*6+i)*1.4+(hash(i,cy+2)-.5)*5*f, y=low?G.y+G.h+2-f*7:G.y+1-f*(M+2);
+        B.put(x,y,f<.3?hot:f<.62?mid:cold,1-f*f); if(f<.25) B.put(x,y+1,mid,.5); } }},
+    hearts:{name:'Hearts',draw:function(B,G,T,t){ var n=Math.round(G.w/26)+2, i, pal={r:C('#ff5f9e'),P:C('#ffd0e2')};
+      for(i=0;i<n;i++){ var per=2+hash(i,7)*1.2, ph=t/per+hash(i,8), cy=Math.floor(ph), f=ph-cy,
+          x=G.x-2+hash(i,cy*5.7+9)*(G.w-1)+Math.sin(f*5+i*2)*1.6, y=G.y+2-f*(M+3);
+        B.stamp(HEART,pal,Math.round(x),Math.round(y),false,false,f<.15?f/.15:f>.7?(1-f)/.3:1); } }},
+    snow:{name:'Snow',draw:function(B,G,T,t){ var n=Math.round(B.w/5), i;
+      for(i=0;i<n;i++){ var per=2.4+hash(i,10)*2.2, ph=t/per+hash(i,11), cy=Math.floor(ph), f=ph-cy,
+          x=hash(i,cy*2.3+12)*B.w+Math.sin(t*1.3+i)*1.5, y=-1+f*(B.h+1), a=.55+hash(i,13)*.4;
+        B.put(x,y,WHITE,a); if(hash(i,14)>.7) B.put(x+1,y,WHITE,a*.6); } }},
+    zap:{name:'Zap',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=P>200?3:2, i, k;
+      for(i=0;i<n;i++){ var per=.62+hash(i,15)*.5, ph=t/per+hash(i,16), cy=Math.floor(ph), f=ph-cy; if(f>.3) continue;
+        var s=hash(i,cy*4.1+17)*P, dir=hash(i,cy+18)>.5?1:-1, steps=5+Math.floor(hash(i,cy+19)*4), prev=null;
+        for(k=0;k<=steps;k++){ var p=rim(s+dir*k*3,G), j=k===0||k===steps?0:(hash(k,cy*1.7+i)-.5)*5, q={x:p.x+p.nx*(1+j),y:p.y+p.ny*(1+j)};
+          if(prev){ B.line(prev.x,prev.y,q.x,q.y,T.hi,.95); } prev=q; }
+        prev=null; for(k=0;k<=steps;k++){ var p2=rim(s+dir*k*3,G), j2=k===0||k===steps?0:(hash(k,cy*1.7+i)-.5)*5; if(k%2===0) B.put(p2.x+p2.nx*(1+j2),p2.y+p2.ny*(1+j2),WHITE,1); } } }}
+  };
+
+  var BASICS=['#e8324a','#ff7a1a','#ffb23a','#ffe14d','#9be22a','#2fbf4f','#19c7b0','#3db8ff','#4f74ff','#9a4dff','#ff5fc4','#f0ead8'];
+  var ENGINE={M:M,Buf:Buf,paint:paint,FRAMES:FRAMES,BGS:BGS,FX:FX,BASICS:BASICS,tones:tones,rgb:rgb,hex:hex,mix:mix,hash:hash};
+  if(typeof module!=='undefined'&&module.exports){ module.exports=ENGINE; }
+  if(typeof document==='undefined') return;
+
+  /* ================================================================ THE TAB */
+  var SRC=document.currentScript&&document.currentScript.src||'/custom.js';
+  if(!root.CDX){ document.addEventListener('cdx',function go(){ document.removeEventListener('cdx',go); var sc=document.createElement('script'); sc.src=SRC; document.head.appendChild(sc); }); return; }
+  if(root.CDCUSTOM) return;
+  (function(){ var m=SRC.match(/[?&]v=([\w.-]+)/), l=document.createElement('link'); l.rel='stylesheet'; l.href=SRC.replace(/custom\.js.*$/,'')+'custom.css?v='+(m?m[1]:'1'); document.head.appendChild(l); })();
+
+  var X=root.CDX, Q=location.search, DEMO=/[?&]custom=demo\b/.test(Q), OWNALL=/[?&]own=all\b/.test(Q);
+  var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches, PXS=2;        /* one coarse pixel = 2 screen pixels */
+  var view=document.querySelector('.sview[data-view="custom"]'), tab=document.querySelector('.stabs [data-side="custom"]');
+  if(!view||!tab) return;
+  var LINES=['a goose with a gun','a wizard made of soup','ten thousand bees','a very polite dragon','the moon, but angry'];
+  var GROUPS=[['frame','Frame',FRAMES],['bg','Background',BGS],['effect','Effect',FX]];
+  var S={on:false,color:'#ffb23a',frame:'plain',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
+  function me(){ return X.me||''; }
+  function startColor(name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return BASICS[n%BASICS.length]; }
+  function owns(g,id){ var set=g==='frame'?FRAMES:g==='bg'?BGS:FX; return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
+  function look(){ return {frame:S.tryOn.frame||S.frame,bg:S.tryOn.bg||S.bg,effect:S.tryOn.effect||S.effect}; }
+
+  var demo={color:'',frame:'plain',bg:'plain',effect:'none'};
+  var api={
+    state:function(){ if(DEMO){ if(!demo.color) demo.color=startColor(me()); return Promise.resolve({on:true,color:demo.color,frame:demo.frame,bg:demo.bg,effect:demo.effect,owned:[],all:OWNALL}); }
+      return X.rpc('chatbox_state',X.withTok({q_name:me()})); },
+    set:function(){ if(DEMO){ demo={color:S.color,frame:S.frame,bg:S.bg,effect:S.effect}; return Promise.resolve(null); }
+      return X.rpc('chatbox_set',X.withTok({q_name:me(),q_color:S.color,q_frame:S.frame,q_effect:S.effect,q_bg:S.bg})); }
+  };
+
+  /* ---------- canvases ---------- */
+  function Layer(cv){ this.cv=cv; this.ctx=cv.getContext('2d'); this.B=null; this.img=null; }
+  Layer.prototype.size=function(w,h){ if(this.B&&this.B.w===w&&this.B.h===h) return; this.cv.width=w; this.cv.height=h; this.cv.style.width=w*PXS+'px'; this.cv.style.height=h*PXS+'px'; this.B=new Buf(w,h); this.img=this.ctx.createImageData(w,h); };
+  Layer.prototype.show=function(){ this.img.data.set(this.B.d); this.ctx.putImageData(this.img,0,0); };
+
+  var el={}, sample={G:null,back:null,fx:null,dirty:true}, minis=[], wall={cv:null,ctx:null,img:null,w:0,h:0,base:null,next:0};
+
+  function build(){ if(S.built) return; S.built=true;
+    var h='<div class="cz-stage"><canvas class="cz-wall" aria-hidden="true"></canvas>'+
+      '<button type="button" class="cz-box" aria-label="Your chatbox"><canvas class="cz-back" aria-hidden="true"></canvas><span class="cz-txt"><b></b><span></span></span><canvas class="cz-fx" aria-hidden="true"></canvas></button>'+
+      '<span class="cz-lock" hidden>'+X.pix('lock',24)+'Locked</span></div>';
+    h+='<h3>Color</h3><div class="cz-sw" role="radiogroup" aria-label="Color">';
+    BASICS.forEach(function(c){ h+='<button type="button" role="radio" class="cz-c" data-c="'+c+'" style="--c:'+c+'" aria-label="'+c+'"></button>'; });
+    h+='</div>';
+    GROUPS.forEach(function(g){ h+='<h3>'+g[1]+'</h3><div class="cz-grid" data-g="'+g[0]+'">';
+      Object.keys(g[2]).forEach(function(id){ h+='<button type="button" class="cz-t" data-id="'+id+'"><canvas aria-hidden="true"></canvas><span class="cz-n">'+X.esc(g[2][id].name)+'</span><span class="cz-k">'+X.pix('lock',24)+'</span></button>'; });
+      h+='</div>'; });
+    view.innerHTML=h;
+    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); el.lock=view.querySelector('.cz-lock');
+    sample.back=new Layer(view.querySelector('.cz-back')); sample.fx=new Layer(view.querySelector('.cz-fx'));
+    wall.cv=view.querySelector('.cz-wall'); wall.ctx=wall.cv.getContext('2d');
+    [].forEach.call(view.querySelectorAll('.cz-t'),function(b){ var g=b.parentNode.getAttribute('data-g'), L=new Layer(b.querySelector('canvas')), w=36, hh=12; L.size(w+2*M-2,hh+2*M-1);
+      minis.push({g:g,id:b.getAttribute('data-id'),btn:b,L:L,G:{x:M-1,y:M-1,w:w,h:hh},back:new Buf(L.B.w,L.B.h),dirty:true}); });
+    view.addEventListener('click',click);
+    root.addEventListener('resize',function(){ fit(); });
+    new MutationObserver(function(){ if(!view.hidden){ words(); run(); } else leave(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
+  }
+
+  /* ---------- picking ---------- */
+  function click(e){ var c=e.target.closest('.cz-c'), t=e.target.closest('.cz-t');
+    if(c){ setColor(c.getAttribute('data-c')); return; }
+    if(t){ var g=t.parentNode.getAttribute('data-g'), id=t.getAttribute('data-id');
+      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id; save(); } }
+      else { S.tryOn[g]=id; X.once(t.querySelector('.cz-k'),'cz-shake',400); }
+      marks(); pop(); return; }
+    if(e.target.closest('.cz-box')){ S.line=(S.line+1)%LINES.length; words(); pop(); } }
+  function setColor(hx){ if(S.color===hx) return; S.color=hx; marks(); save(); }
+  function pop(){ sample.dirty=true; if(!still) X.once(el.box,'cz-pop',320); }
+  var saveT=0;
+  function save(){ clearTimeout(saveT); saveT=setTimeout(function(){ if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
+    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(function(){}); saveT=0; },500); }
+
+  function marks(){ var L=look(), tried=false;
+    [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',b.getAttribute('data-c')===S.color?'true':'false'); });
+    minis.forEach(function(m){ var own=owns(m.g,m.id), on=L[m.g]===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.setAttribute('aria-pressed',on?'true':'false'); if(on&&!own) tried=true; });
+    el.lock.hidden=!tried; sample.dirty=true; }
+  function words(){ el.name.textContent=(X.pts&&X.pts.guest?'Guest':me())||'you'; el.said.textContent=': '+LINES[S.line]; fit(); }
+
+  /* ---------- drawing ---------- */
+  function fit(){ if(!S.built||view.hidden) return; var w=Math.ceil(el.box.offsetWidth/PXS), h=Math.ceil(el.box.offsetHeight/PXS); if(!w||!h) return;
+    sample.G={x:M,y:M,w:w,h:h}; sample.back.size(w+2*M,h+2*M); sample.fx.size(w+2*M,h+2*M); sample.dirty=true;
+    var sw=Math.ceil(el.stage.clientWidth/4), sh=Math.ceil(el.stage.clientHeight/4); if(sw!==wall.w||sh!==wall.h) bricks(sw,sh); }
+  /* the stage wall: the house bricks, lit only by the chatbox's own glow */
+  var STONES=[[156,134,96],[143,122,86],[163,141,102],[134,114,79],[150,128,90],[128,110,80]], MORTAR=[52,43,30];
+  function bricks(w,h){ wall.w=w; wall.h=h; wall.cv.width=w; wall.cv.height=h; wall.img=wall.ctx.createImageData(w,h); wall.base=new Uint8ClampedArray(w*h*3); var BW=12, BH=6, x, y;
+    for(y=0;y<h;y++) for(x=0;x<w;x++){ var row=Math.floor(y/BH), xo=x+(row&1?BW/2:0), col=Math.floor(xo/BW), edge=(y%BH===BH-1)||(xo%BW===BW-1), c=edge?MORTAR:STONES[Math.floor(hash(row,col)*STONES.length)], n=edge?1:.9+hash(x,y)*.2, i=(y*w+x)*3;
+      wall.base[i]=c[0]*n; wall.base[i+1]=c[1]*n; wall.base[i+2]=c[2]*n; } wall.next=0; }
+  function lightWall(c,t){ if(!wall.img) return; var w=wall.w, h=wall.h, d=wall.img.data, b=wall.base, cx=w/2, cy=h/2+Math.sin(t*1.6)*.75, fl=1+(still?0:Math.sin(t*9.1)*.03+Math.sin(t*23)*.02), x, y;
+    for(y=0;y<h;y++) for(x=0;x<w;x++){ var dx=(x-cx)/(w*.5), dy=(y-cy)/(h*.62), q=dx*dx+dy*dy, g=Math.max(0,1-q), k=Math.floor(g*g*fl*6)/6, i=(y*w+x)*3, o=(y*w+x)*4, a=.13+k*.2;
+      d[o]=b[i]*(a+k*.72*c[0]/255); d[o+1]=b[i+1]*(a+k*.72*c[1]/255); d[o+2]=b[i+2]*(a+k*.72*c[2]/255); d[o+3]=255; }
+    wall.ctx.putImageData(wall.img,0,0); }
+
+  var raf=0, t0=0;
+  function run(){ if(raf||view.hidden||!S.built) return; raf=requestAnimationFrame(frame); }
+  function leave(){ if(raf){ cancelAnimationFrame(raf); raf=0; } if(Object.keys(S.tryOn).length){ S.tryOn={}; marks(); } }
+  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, target=rgb(S.color), moving=false, i;
+    if(!S.shown) S.shown=target.slice();
+    for(i=0;i<3;i++){ var dlt=target[i]-S.shown[i]; if(Math.abs(dlt)>1){ S.shown[i]+=dlt*(still?1:.22); moving=true; } else S.shown[i]=target[i]; }
+    var T=tones(S.shown), L=look();
+    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,L,T); sample.back.show(); sample.dirty=false; }
+      el.name.style.color=hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
+    if(sample.G){ var F=sample.fx.B; F.clear(); (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
+    if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
+    minis.forEach(function(m){ var st={frame:m.g==='frame'?m.id:'plain',bg:m.g==='bg'?m.id:'plain'};
+      if(moving||m.dirty){ m.back.clear(); paint(m.back,m.G,st,T); var y=m.G.y+Math.floor(m.G.h/2)-1, x=m.G.x+6;     /* two bars stand in for the name and the words */
+        for(i=0;i<7;i++){ m.back.put(x+i,y,T.name); m.back.put(x+i,y+1,T.name); } for(i=0;i<14;i++){ m.back.put(x+10+i,y,[234,217,174],.8); m.back.put(x+10+i,y+1,[234,217,174],.8); }
+        m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(m.back.d); m.L.show(); } }
+      if(m.g==='effect'){ m.L.B.d.set(m.back.d); FX[m.id].draw(m.L.B,m.G,T,t+m.G.w); m.L.show(); } });
+    if(!still||moving) run(); }
+
+  /* ---------- the database's answer ---------- */
+  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); tab.hidden=!S.on;
+    if(!S.on){ if(X.sideNow==='custom') X.sideTab('chat'); return; }
+    if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=FRAMES[r.frame]?r.frame:'plain'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
+    S.all=!!r.all; S.owned={}; (r.owned||[]).forEach(function(k){ S.owned[k]=1; });
+    build(); words(); marks(); minis.forEach(function(m){ m.dirty=true; }); if(!view.hidden){ fit(); run(); } }
+  function poll(){ if(saveT) return; api.state().then(function(r){ stateIn(r,S.on); }).catch(function(){ if(!S.on) tab.hidden=true; }); }
+
+  root.CDCUSTOM={S:S,poll:poll,ENGINE:ENGINE};
+  poll(); setInterval(function(){ if(!document.hidden&&(!S.on||view.hidden)) poll(); },90000);
+  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.shown=null; poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
+})(typeof window!=='undefined'?window:this);
