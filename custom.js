@@ -183,7 +183,7 @@
 
   /* ---------- canvases ---------- */
   function Layer(cv){ this.cv=cv; this.ctx=cv.getContext('2d'); this.B=null; this.img=null; }
-  Layer.prototype.size=function(w,h){ if(this.B&&this.B.w===w&&this.B.h===h) return; this.cv.width=w; this.cv.height=h; this.cv.style.width=w*PXS+'px'; this.cv.style.height=h*PXS+'px'; this.B=new Buf(w,h); this.img=this.ctx.createImageData(w,h); };
+  Layer.prototype.size=function(w,h,z){ if(this.B&&this.B.w===w&&this.B.h===h) return; z=z||PXS; this.cv.width=w; this.cv.height=h; this.cv.style.width=w*z+'px'; this.cv.style.height=h*z+'px'; this.B=new Buf(w,h); this.img=this.ctx.createImageData(w,h); };
   Layer.prototype.show=function(){ this.img.data.set(this.B.d); this.ctx.putImageData(this.img,0,0); };
 
   var el={}, sample={G:null,back:null,fx:null,dirty:true}, minis=[], wall={cv:null,ctx:null,img:null,w:0,h:0,base:null,next:0};
@@ -202,8 +202,11 @@
     el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); el.lock=view.querySelector('.cz-lock');
     sample.back=new Layer(view.querySelector('.cz-back')); sample.fx=new Layer(view.querySelector('.cz-fx'));
     wall.cv=view.querySelector('.cz-wall'); wall.ctx=wall.cv.getContext('2d');
-    [].forEach.call(view.querySelectorAll('.cz-t'),function(b){ var g=b.parentNode.getAttribute('data-g'), L=new Layer(b.querySelector('canvas')), w=36, hh=12; L.size(w+2*M-2,hh+2*M-1);
-      minis.push({g:g,id:b.getAttribute('data-id'),btn:b,L:L,G:{x:M-1,y:M-1,w:w,h:hh},back:new Buf(L.B.w,L.B.h),dirty:true}); });
+    /* the tiles are drawn three times life size, and each kind shows only what it changes: a frame on a stub of a box,
+       a background as a whole swatch of the pattern, an effect at full strength on the ghost of a box */
+    [].forEach.call(view.querySelectorAll('.cz-t'),function(b){ var g=b.parentNode.getAttribute('data-g'), L=new Layer(b.querySelector('canvas'));
+      L.size(34,g==='bg'?16:20,3); b.classList.add('cz-'+g);
+      minis.push({g:g,id:b.getAttribute('data-id'),btn:b,L:L,G:g==='frame'?{x:6,y:9,w:22,h:7}:{x:7,y:8,w:20,h:6},back:new Buf(L.B.w,L.B.h),dirty:true}); });
     view.addEventListener('click',click);
     root.addEventListener('resize',function(){ fit(); });
     new MutationObserver(function(){ if(!view.hidden){ words(); run(); } else leave(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
@@ -254,11 +257,13 @@
       el.name.style.color=hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
     if(sample.G){ var F=sample.fx.B; F.clear(); (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
-    minis.forEach(function(m){ var st={frame:m.g==='frame'?m.id:'plain',bg:m.g==='bg'?m.id:'plain'};
-      if(moving||m.dirty){ m.back.clear(); paint(m.back,m.G,st,T); var y=m.G.y+Math.floor(m.G.h/2)-1, x=m.G.x+6;     /* two bars stand in for the name and the words */
-        for(i=0;i<7;i++){ m.back.put(x+i,y,T.name); m.back.put(x+i,y+1,T.name); } for(i=0;i<14;i++){ m.back.put(x+10+i,y,[234,217,174],.8); m.back.put(x+10+i,y+1,[234,217,174],.8); }
-        m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(m.back.d); m.L.show(); } }
-      if(m.g==='effect'){ m.L.B.d.set(m.back.d); FX[m.id].draw(m.L.B,m.G,T,t+m.G.w); m.L.show(); } });
+    minis.forEach(function(m){ var B=m.back, x, y, k;
+      if(moving||m.dirty){ B.clear();
+        if(m.g==='frame') paint(B,m.G,{frame:m.id,bg:'plain'},T);
+        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k?mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
+        else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(T.c,[38,33,28],.82)));
+        m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
+      if(m.g==='effect'){ m.L.B.d.set(B.d); FX[m.id].draw(m.L.B,m.G,T,t+m.G.w); m.L.show(); } });
     if(!still||moving) run(); }
 
   /* ---------- the database's answer ---------- */
