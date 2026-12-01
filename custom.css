@@ -34,9 +34,11 @@
 .cz-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:2px 0 4px;cursor:pointer;overflow:hidden;background:#1d1610;border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 1px #3a2d1a;
   font-family:var(--display);font-size:15px;line-height:1;color:var(--parch-dim);transition:transform .16s cubic-bezier(.3,1.6,.6,1),background .16s,color .16s,box-shadow .16s}
 .cz-t canvas{display:block;max-width:100%;image-rendering:pixelated;transition:filter .2s,opacity .2s}
+.cz-t.cz-bg{padding-top:0;gap:4px}
+.cz-t.cz-bg canvas{width:100%!important;height:auto!important;aspect-ratio:34/16;border-bottom:2px solid #000}
 .cz-t:hover{background:#2a2016;transform:translateY(-2px)}
 .cz-t.on{background:#2a2016;color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame)}
-.cz-t.locked canvas{filter:grayscale(.85) brightness(.75)}
+.cz-t.locked canvas{filter:brightness(.78) saturate(.85)}
 .cz-t.locked.on canvas{filter:none}
 .cz-t.locked.on{box-shadow:inset 0 0 0 2px #6b5a3c;color:var(--parch)}
 .cz-k{position:absolute;top:3px;right:3px;display:none}
