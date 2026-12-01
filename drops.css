@@ -3,6 +3,10 @@ html.dropson #pacts{display:none!important}
 html:not(.dropson) #drops{display:none!important}
 .drops{position:relative;display:flex;flex-direction:column;flex:0 0 auto;min-height:0;min-width:0;--z:3;--flame:#ffb23a}
 .drops[hidden]{display:none}
+/* drops.js hides the jars a beat after the page hides the old buttons (it only hears about a tab change afterwards).
+   The layout must not wait for that: the moment the page leaves the Drops tab the jars take up no room, so whatever
+   opens next (the Pets camp measures the room it has) sees the real space straight away. */
+#pacts[hidden]~#drops{display:none!important}
 
 /* ---- the jars: one plain coloured bay each ---- */
 .dj-row{display:flex;flex:1 1 auto;min-height:0;gap:0}
@@ -101,8 +105,8 @@ html:not(.dropson) #drops{display:none!important}
 
 /* on a PC the line of news sits beside the store's tabs, so the jars get the whole height */
 @media (min-width:1000px){
-  html.dropson .room.online .points:has(#drops.fixed:not([hidden])) .pline{position:absolute;left:230px;right:12px;top:53px;height:26px;z-index:6;min-height:0;justify-content:flex-end;pointer-events:none}
-  html.dropson .room.online .points:has(#drops.fixed:not([hidden])) .pline>*{pointer-events:auto}
-  html.dropson .room.online .points:has(#drops.fixed:not([hidden])) .pmsg:not(:empty){flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:dp-news .25s cubic-bezier(.3,1.6,.6,1)}
+  html.dropson .room.online .points:has(#pacts:not([hidden])~#drops.fixed:not([hidden])) .pline{position:absolute;left:230px;right:12px;top:53px;height:26px;z-index:6;min-height:0;justify-content:flex-end;pointer-events:none}
+  html.dropson .room.online .points:has(#pacts:not([hidden])~#drops.fixed:not([hidden])) .pline>*{pointer-events:auto}
+  html.dropson .room.online .points:has(#pacts:not([hidden])~#drops.fixed:not([hidden])) .pmsg:not(:empty){flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:dp-news .25s cubic-bezier(.3,1.6,.6,1)}
 }
 @keyframes dp-news{from{transform:translateX(12px);opacity:0}}
