@@ -18,9 +18,6 @@
 .cz-pop{animation:cz-pop .32s cubic-bezier(.3,1.6,.6,1),cz-bob 3.2s ease-in-out infinite}
 @keyframes cz-bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
 @keyframes cz-pop{0%{scale:.9}60%{scale:1.05}100%{scale:1}}
-.cz-lock{position:absolute;z-index:2;right:6px;bottom:6px;display:flex;align-items:center;gap:3px;padding:0 7px 1px 3px;font-family:var(--display);font-size:14px;color:var(--flame);background:#1d1610;border:2px solid #000;box-shadow:inset 0 0 0 1px #3a2d1a;animation:cz-in .25s cubic-bezier(.3,1.6,.6,1)}
-.cz-lock .px{width:18px;height:18px}
-.cz-err{left:6px;right:auto;padding:0 7px 1px;color:#ff6b5a}
 @keyframes cz-in{from{transform:translateY(8px);opacity:0}}
 
 /* colours */
@@ -48,4 +45,4 @@
 .cz-shake{animation:cz-shake .4s}
 @keyframes cz-shake{20%{transform:translateX(-3px) rotate(-8deg)}45%{transform:translateX(3px) rotate(8deg)}70%{transform:translateX(-2px) rotate(-4deg)}}
 .cz-t:focus-visible,.cz-c:focus-visible{outline:2px solid #fff;outline-offset:1px}
-@media (prefers-reduced-motion:reduce){ .cz-box,.cz-pop,.cz-lock,.cz-shake{animation:none!important} .cz-t,.cz-c,
+@media (prefers-reduced-motion:reduce){ .cz-box,.cz-pop,.cz-shake{animation:none!important} .cz-t,.cz-c,
