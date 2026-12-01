@@ -2127,7 +2127,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('authmake').addEventListener('click',function(){ authMode='make'; drawAuth(); }); $('authlog').addEventListener('click',function(){ authMode='login'; drawAuth(); });
   $('lockbtn').addEventListener('click',openAccount);
   $('lockcancel').addEventListener('click',function(){ $('lockwrap').hidden=true; wantDaily=false; drawTop(); });
-  function signedIn(name,tok,isNew){ store('cdGuest',null); store('cdTok',tok); store('cdTokName',name); store('cdName',name); me=name; locked=true; $('lockwrap').hidden=true; $('newpass').value=''; $('newpass2').value='';
+  /* while Twitch is connected you ARE your Twitch account: signing in to another account by password disconnects Twitch,
+     so the page never shows one account while your chat goes out as another */
+  function signedIn(name,tok,isNew){ if(tw.tok&&String(name).toLowerCase()!==String(tw.login||'').toLowerCase()) twOut(); store('cdGuest',null); store('cdTok',tok); store('cdTokName',name); store('cdName',name); me=name; locked=true; $('lockwrap').hidden=true; $('newpass').value=''; $('newpass2').value='';
     drawLock(); sideTab('chat'); pmsg(isNew?'Account made! You earn Power every minute you watch.':'Welcome back, '+name+'.','ok'); if(isNew) wantDaily=true; myPoints(); }
   $('lockform').addEventListener('submit',function(e){ e.preventDefault(); var n=$('authname').value.trim().replace(/[^A-Za-z0-9_]/g,'').slice(0,25), a=$('newpass').value, b=$('newpass2').value, er=$('lockerr'), sb=$('locksubmit');
     if(!n){ er.textContent='Pick a name (letters, numbers and _).'; $('authname').focus(); return; }
@@ -2539,7 +2541,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      account, or turns the account they're in into their Twitch name, or makes one. (An older database without this: nothing
      happens, chat still works.) */
   var twLinking=false;
-  function twLink(){ if(!ON||!tw.tok||twLinking) return; var tok=tw.tok, mark=tok.slice(-10); if(locked&&load('cdTwLinked')===mark) return;
+  function twLink(){ if(!ON||!tw.tok||twLinking) return; var tok=tw.tok, mark=tok.slice(-10); if(locked&&load('cdTwLinked')===mark&&(!tw.login||String(me).toLowerCase()===tw.login.toLowerCase())) return;
     twLinking=true;
     rpc('twitch_login',{q_twitch_token:tok,q_name:locked?me:'',q_token:locked?tokenFor(me):''}).then(function(rows){ twLinking=false; var r=rows&&rows[0]; if(!r||!r.token||tok!==tw.tok) return;
       var same=locked&&String(me).toLowerCase()===String(r.name).toLowerCase();
@@ -3193,7 +3195,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 </script>
 <script defer src="/team.js?v=14"></script>
 <script defer src="/bag.js?v=9"></script>
-<script defer src="/custom.js?v=7"></script>
+<script defer src="/custom.js?v=9"></script>
 <script defer src="/quests.js?v=3"></script>
 <script defer src="/drops.js?v=1"></script>
 </body>

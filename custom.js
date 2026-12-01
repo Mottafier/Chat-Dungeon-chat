@@ -52,7 +52,7 @@
   /* ---------------------------------------------------------------- frames
      ring(L,x,y,G,T) gives the colour of rim pixel L (0,1,2), or null to leave it to the glow. deco() stamps the ornaments. */
   var FRAMES={
-    plain:{name:'Plain',free:true,
+    plain:{name:'Bold',free:true,
       ring:function(L,x,y,G,T){ return L===0?T.lo:T.c; }},
     iron:{name:'Iron',
       ring:function(L,x,y,G){ return L===2?C('#14161a'):L===1?(lit(x,y,G)?C('#b4bbc4'):C('#4f555e')):C('#7d848e'); },
@@ -167,14 +167,20 @@
   var view=document.querySelector('.sview[data-view="custom"]'), tab=document.querySelector('.stabs [data-side="custom"]');
   if(!view||!tab) return;
   var LINES=['a goose with a gun','a wizard made of soup','ten thousand bees','a very polite dragon','the moon, but angry'];
-  var GROUPS=[['frame','Frame',FRAMES],['bg','Background',BGS],['effect','Effect',FX]];
-  var S={on:false,color:'#ffb23a',frame:'plain',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
+  /* "Default" is the game's own chat card, the one every chatter has until they pick something: not a pixel box at all,
+     so it lives here and not in the ENGINE. On it nothing else shows (no colour, background or effect): picking any of
+     those moves you to Bold, and picking Default clears them. */
+  var CLASSIC={card:[10,5,5],rim:[153,10,10],glow:[255,31,20],name:'#ff8a7a'};
+  var TFRAMES={'default':{name:'Default',free:true}}; Object.keys(FRAMES).forEach(function(k){ TFRAMES[k]=FRAMES[k]; });
+  var GROUPS=[['frame','Frame',TFRAMES],['bg','Background',BGS],['effect','Effect',FX]];
+  var S={on:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
   function me(){ return X.me||''; }
   function startColor(name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return BASICS[n%BASICS.length]; }
-  function owns(g,id){ var set=g==='frame'?FRAMES:g==='bg'?BGS:FX; return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
-  function look(){ return {frame:S.tryOn.frame||S.frame,bg:S.tryOn.bg||S.bg,effect:S.tryOn.effect||S.effect}; }
+  function owns(g,id){ var set=g==='frame'?TFRAMES:g==='bg'?BGS:FX; return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
+  function look(){ var L={frame:S.tryOn.frame||S.frame,bg:S.tryOn.bg||S.bg,effect:S.tryOn.effect||S.effect};
+    L.classic=L.frame==='default'&&L.bg==='plain'&&L.effect==='none'; if(L.frame==='default'&&!L.classic) L.box='plain'; else L.box=L.frame; return L; }
 
-  var demo={color:'',frame:'plain',bg:'plain',effect:'none'};
+  var demo={color:'',frame:'default',bg:'plain',effect:'none'};
   var api={
     state:function(){ if(DEMO){ if(!demo.color) demo.color=startColor(me()); return Promise.resolve({on:true,color:demo.color,frame:demo.frame,bg:demo.bg,effect:demo.effect,owned:[],all:OWNALL}); }
       return X.rpc('chatbox_state',X.withTok({q_name:me()})); },
@@ -192,7 +198,7 @@
   function build(){ if(S.built) return; S.built=true;
     var h='<div class="cz-stage"><canvas class="cz-wall" aria-hidden="true"></canvas>'+
       '<button type="button" class="cz-box" aria-label="Your chatbox"><canvas class="cz-back" aria-hidden="true"></canvas><span class="cz-txt"><b></b><span></span></span><canvas class="cz-fx" aria-hidden="true"></canvas></button>'+
-      '<span class="cz-lock" hidden>'+X.pix('lock',24)+'Locked</span></div>';
+      '</div>';
     h+='<h3>Color</h3><div class="cz-sw" role="radiogroup" aria-label="Color">';
     BASICS.forEach(function(c){ h+='<button type="button" role="radio" class="cz-c" data-c="'+c+'" style="--c:'+c+'" aria-label="'+c+'"></button>'; });
     h+='</div>';
@@ -200,7 +206,7 @@
       Object.keys(g[2]).forEach(function(id){ h+='<button type="button" class="cz-t" data-id="'+id+'"><canvas aria-hidden="true"></canvas><span class="cz-n">'+X.esc(g[2][id].name)+'</span><span class="cz-k">'+X.pix('lock',24)+'</span></button>'; });
       h+='</div>'; });
     view.innerHTML=h;
-    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); el.lock=view.querySelector('.cz-lock');
+    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); 
     sample.back=new Layer(view.querySelector('.cz-back')); sample.fx=new Layer(view.querySelector('.cz-fx'));
     wall.cv=view.querySelector('.cz-wall'); wall.ctx=wall.cv.getContext('2d');
     /* the tiles are drawn three times life size, and each kind shows only what it changes: a frame on a stub of a box,
@@ -217,20 +223,27 @@
   function click(e){ var c=e.target.closest('.cz-c'), t=e.target.closest('.cz-t');
     if(c){ setColor(c.getAttribute('data-c')); return; }
     if(t){ var g=t.parentNode.getAttribute('data-g'), id=t.getAttribute('data-id');
-      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id; save(); } }
+      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id;
+          if(g==='frame'&&id==='default'){ S.bg='plain'; S.effect='none'; S.tryOn={}; } else offDefault(g==='frame'?'':id);
+          save(); } }
       else { S.tryOn[g]=id; X.once(t.querySelector('.cz-k'),'cz-shake',400); }
       marks(); pop(); return; }
     if(e.target.closest('.cz-box')){ S.line=(S.line+1)%LINES.length; words(); pop(); } }
-  function setColor(hx){ if(S.color===hx) return; S.color=hx; marks(); save(); }
+  function offDefault(id){ if(S.frame==='default'&&id!=='plain'&&id!=='none') S.frame='plain'; }
+  function setColor(hx){ if(S.color===hx&&S.frame!=='default') return; S.color=hx; offDefault(''); minis.forEach(function(m){ m.dirty=true; }); marks(); pop(); save(); }
   function pop(){ sample.dirty=true; if(!still) X.once(el.box,'cz-pop',320); }
   var saveT=0;
   function save(){ clearTimeout(saveT); saveT=setTimeout(function(){ if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
-    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(function(){}); saveT=0; },500); }
+    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(unsaved); saveT=0; },500); }
+  /* a save the database refused must never look saved: the sample goes back to what is really stored */
+  function unsaved(){ if(!S.built) return;
+    api.state().then(function(r){ if(!saveT) stateIn(r,false); }).catch(function(){}); }
 
-  function marks(){ var L=look(), tried=false;
-    [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',b.getAttribute('data-c')===S.color?'true':'false'); });
-    minis.forEach(function(m){ var own=owns(m.g,m.id), on=L[m.g]===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.setAttribute('aria-pressed',on?'true':'false'); if(on&&!own) tried=true; });
-    el.lock.hidden=!tried; sample.dirty=true; }
+  function marks(){ var L=look();
+    [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',!L.classic&&b.getAttribute('data-c')===S.color?'true':'false'); });
+    el.box.classList.toggle('cz-classic',L.classic);
+    minis.forEach(function(m){ var own=owns(m.g,m.id), on=(m.g==='frame'?(L.classic?'default':L.box):L[m.g])===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.setAttribute('aria-pressed',on?'true':'false'); });
+    sample.dirty=true; }
   function words(){ el.name.textContent=(X.pts&&X.pts.guest?'Guest':me())||'you'; el.said.textContent=': '+LINES[S.line]; fit(); }
 
   /* ---------- drawing ---------- */
@@ -250,35 +263,40 @@
   var raf=0, t0=0;
   function run(){ if(raf||view.hidden||!S.built) return; raf=requestAnimationFrame(frame); }
   function leave(){ if(raf){ cancelAnimationFrame(raf); raf=0; } if(Object.keys(S.tryOn).length){ S.tryOn={}; marks(); } }
-  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, target=rgb(S.color), moving=false, i;
+  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, L=look(), target=L.classic?CLASSIC.glow:rgb(S.color), moving=false, i;
     if(!S.shown) S.shown=target.slice();
     for(i=0;i<3;i++){ var dlt=target[i]-S.shown[i]; if(Math.abs(dlt)>1){ S.shown[i]+=dlt*(still?1:.22); moving=true; } else S.shown[i]=target[i]; }
-    var T=tones(S.shown), L=look();
-    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,L,T); sample.back.show(); sample.dirty=false; }
-      el.name.style.color=hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
-    if(sample.G){ var F=sample.fx.B; F.clear(); (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
+    var mine=rgb(S.color); if(!S.shownT) S.shownT=mine.slice();
+    for(i=0;i<3;i++){ var d2=mine[i]-S.shownT[i]; if(Math.abs(d2)>1){ S.shownT[i]+=d2*(still?1:.22); moving=true; } else S.shownT[i]=mine[i]; }
+    var T=tones(S.shown), TT=tones(S.shownT);   /* T: the sample and the wall's light (red on Default); TT: the tiles, always your colour */
+    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,{frame:L.box,bg:L.bg},L.classic?TT:T); sample.back.show(); sample.dirty=false; }
+      el.name.style.color=L.classic?CLASSIC.name:hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
+    if(sample.G){ var F=sample.fx.B; F.clear(); if(!L.classic) (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
     minis.forEach(function(m){ var B=m.back, x, y, k;
       if(moving||m.dirty){ B.clear();
-        if(m.g==='frame'){ var F=FRAMES[m.id], dim=tones(mix(T.c,[38,33,28],.82)), L, c;      /* the frame itself in full colour, on a dim ghost of a box (no glow in your colour behind it) */
+        if(m.id==='default'&&m.g==='frame'){ var g=m.G;      /* the old card: near black, a dark red rim, round corners */
+          for(y=g.y-1;y<=g.y+g.h;y++) for(x=g.x-1;x<=g.x+g.w;x++){ var ex=(x===g.x-1||x===g.x+g.w), ey=(y===g.y-1||y===g.y+g.h); if(ex&&ey) continue;
+            B.put(x,y,(ex||ey||((x===g.x||x===g.x+g.w-1)&&(y===g.y||y===g.y+g.h-1)))?CLASSIC.rim:CLASSIC.card); } }
+        else if(m.g==='frame'){ var F=FRAMES[m.id], dim=tones(mix(TT.c,[38,33,28],.82)), L, c;      /* the frame itself in full colour, on a dim ghost of a box (no glow in your colour behind it) */
           paint(B,m.G,{frame:'plain',bg:'plain'},dim);
-          for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,T); if(c) B.put(x,y,c); } }
-          if(F.deco) F.deco(B,m.G,T); }
-        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k?mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
-        else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(T.c,[38,33,28],.82)));
+          for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,TT); if(c) B.put(x,y,c); } }
+          if(F.deco) F.deco(B,m.G,TT); }
+        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
+        else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(TT.c,[38,33,28],.82)));
         m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
-      if(m.g==='effect'){ m.L.B.d.set(B.d); FX[m.id].draw(m.L.B,m.G,T,t+m.G.w); m.L.show(); } });
+      if(m.g==='effect'){ m.L.B.d.set(B.d); FX[m.id].draw(m.L.B,m.G,TT,t+m.G.w); m.L.show(); } });
     if(!still||moving) run(); }
 
   /* ---------- the database's answer ---------- */
   function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); tab.hidden=!S.on;
     if(!S.on){ if(X.sideNow==='custom') X.sideTab('chat'); return; }
-    if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=FRAMES[r.frame]?r.frame:'plain'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
+    if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=TFRAMES[r.frame]?r.frame:'default'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
     S.all=!!r.all; S.owned={}; (r.owned||[]).forEach(function(k){ S.owned[k]=1; });
     build(); words(); marks(); minis.forEach(function(m){ m.dirty=true; }); if(!view.hidden){ fit(); run(); } }
   function poll(){ if(saveT) return; api.state().then(function(r){ stateIn(r,S.on); }).catch(function(){ if(!S.on) tab.hidden=true; }); }
 
   root.CDCUSTOM={S:S,poll:poll,ENGINE:ENGINE};
   poll(); setInterval(function(){ if(!document.hidden&&(!S.on||view.hidden)) poll(); },90000);
-  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.shown=null; poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
+  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.shown=null; S.shownT=null; poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
 })(typeof window!=='undefined'?window:this);
