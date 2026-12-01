@@ -92,5 +92,9 @@ b.v{color:var(--violet)}
 <nav class="foot"><a href="./">Play</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
 <p class="dim" style="text-align:center;margin:10px 0 0">&copy; 2026 Mottafier</p>
 </main>
+<script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
+(function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
+  fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();
+</script>
 </body>
 </html>

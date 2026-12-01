@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Stream Chat Dungeon · Request access</title>
+<meta name="description" content="Ask to play Chat Dungeon on your own stream.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="alternate icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--pit:#0b0908;--mortar:#2b241a;--slab:#14100c;--parch:#ead9ae;--parch-dim:#b9a67c;--flame:#ffb23a;--violet:#c99bff;
+  --display:'Pixelify Sans','Courier New',monospace;--body:Inter,system-ui,sans-serif}
+html{background:var(--pit)}
+body{margin:0;min-height:100vh;color:var(--parch);font:16px/1.6 var(--body);
+  background-image:linear-gradient(rgba(11,9,8,.55),rgba(11,9,8,.85)),repeating-linear-gradient(0deg,#2a2016 0 2px,transparent 2px 24px),repeating-linear-gradient(90deg,#2a2016 0 2px,transparent 2px 48px),linear-gradient(#3a2d1f,#2b2117)}
+main{box-sizing:border-box;max-width:620px;margin:0 auto;padding:28px 16px 40px}
+.sign{display:table;margin:0 auto 22px;font-family:var(--display);font-weight:700;font-size:28px;line-height:1;letter-spacing:.06em;color:#ffe9a6;background:#1c0f08;
+  padding:10px 18px 8px;border:3px solid #0d0806;text-shadow:0 0 9px rgba(255,180,70,.55);box-shadow:0 3px 0 #000;text-decoration:none}
+.card{background:rgba(20,16,12,.96);border:2px solid var(--mortar);border-radius:4px;padding:20px;box-shadow:0 4px 0 #000}
+h1{font-family:var(--display);font-size:26px;margin:0 0 6px;color:var(--flame)}
+p{margin:8px 0}
+.dim{color:var(--parch-dim);font-size:14px}
+a{color:var(--flame)}
+button{font:600 16px var(--body);color:#1c0f08;background:var(--flame);border:0;border-radius:3px;padding:10px 18px;cursor:pointer;box-shadow:0 3px 0 #7a4a10}
+button:disabled{opacity:.5;cursor:default}
+button.tw{background:#9146ff;color:#fff;box-shadow:0 3px 0 #4b1fa0}
+textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);color:var(--parch);background:#0f0c09;border:1px solid var(--mortar);border-radius:3px;padding:8px}
+.key{font:15px/1.4 ui-monospace,Consolas,monospace;word-break:break-all;background:#0f0c09;border:1px dashed var(--flame);padding:10px;border-radius:3px;margin:10px 0}
+.status{font-family:var(--display);font-size:20px;color:var(--violet)}
+.err{color:#ff8a7a}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+<a class="sign" href="./">Chat Dungeon</a>
+<div class="card">
+  <h1>Play Chat Dungeon on your stream</h1>
+  <p class="dim">Chat Dungeon is invite only while it's young. Sign in with your Twitch, tell us a little about your stream, and you'll be let in by hand.</p>
+  <div id="box"><p class="dim">Loading...</p></div>
+  <p id="err" class="err"></p>
+</div>
+</main>
+<script>
+(function(){
+  /* the online database's public address and key (the same ones every page on this site uses) */
+  var ON={url:'https://qxjrcdkiygobzhjvopvl.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'};
+  var TWITCH_CLIENT='limhjxofyw8odv6vm0dgqg2ucowusl';
+  var box=document.getElementById('box'), errEl=document.getElementById('err');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+  function put(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function err(t){ errEl.textContent=t||''; }
+  function rpc(name,args){
+    var h={'Content-Type':'application/json','apikey':ON.key}; if(ON.key.indexOf('eyJ')===0) h.Authorization='Bearer '+ON.key;
+    return fetch(ON.url+'/rest/v1/rpc/'+name,{method:'POST',headers:h,body:JSON.stringify(args)}).then(function(r){
+      return r.text().then(function(t){ var j=null; try{ j=t?JSON.parse(t):null; }catch(e){}
+        if(!r.ok) throw new Error((j&&j.message)||('error '+r.status)); return j; }); });
+  }
+  /* Twitch sign-in: the same login as the rest of the site (Twitch returns to the site's root, which keeps the token and
+     sends you back here) */
+  function signIn(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+    put('cdTwState',st); put('cdTwBack','/access.html');
+    var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
+    location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
+  function tok(){ return get('cdTwTok'); }
+  function failed(e){ var m=(e&&e.message)||String(e);
+    if(m==='bad twitch'){ try{ localStorage.removeItem('cdTwTok'); }catch(x){} draw(null); err('Your Twitch sign-in ran out: sign in again.'); return; }
+    err(m==='slow down'?'Slow down a moment and try again.':m==='no twitch check'?"Couldn't reach Twitch to check your sign-in. Try again in a minute.":m==='not approved'?"You're not approved yet.":'Something went wrong: '+m); }
+  function draw(s){
+    if(!tok()||!s){ box.innerHTML='<div class="row"><button class="tw" id="si">Sign in with Twitch</button></div><p class="dim">We only use it to know which Twitch channel is asking.</p>';
+      document.getElementById('si').onclick=signIn; return; }
+    var who='<p>Signed in as <b>'+esc(s.login)+'</b>.</p>';
+    if(!s.status){
+      box.innerHTML=who+'<p>Tell us about your stream (what you play, roughly how many viewers, anything else):</p><textarea id="msg" maxlength="600"></textarea><div class="row"><button id="ask">Request access</button></div>';
+      document.getElementById('ask').onclick=function(){ var b=this; b.disabled=true; err('');
+        rpc('access_request',{q_twitch_token:tok(),q_message:document.getElementById('msg').value}).then(load,function(e){ b.disabled=false; failed(e); }); };
+    } else if(s.status==='pending'){
+      box.innerHTML=who+'<p class="status">Request sent: waiting for approval</p><p class="dim">Come back to this page later. Once you are approved, your stream key will be here.</p>';
+    } else if(s.status==='approved'){
+      box.innerHTML=who+'<p class="status">You are approved!</p><p>Get your stream key and paste it into the game when it asks. Getting a new key turns off the old one.</p><div id="k"></div><div class="row"><button id="gk">'+(s.has_key?'Get a new stream key':'Get my stream key')+'</button></div>';
+      document.getElementById('gk').onclick=function(){ var b=this; b.disabled=true; err('');
+        rpc('access_key',{q_twitch_token:tok()}).then(function(k){ b.disabled=false;
+          document.getElementById('k').innerHTML='<div class="key" id="kv">'+esc(k)+'</div><p class="dim">Copy it now: it is only shown once. Keep it private, like a password.</p><div class="row"><button id="cp">Copy key</button></div>';
+          document.getElementById('cp').onclick=function(){ try{ navigator.clipboard.writeText(k); this.textContent='Copied'; }catch(e){} };
+        },function(e){ b.disabled=false; failed(e); }); };
+    } else {
+      box.innerHTML=who+'<p class="status">'+(s.status==='revoked'?'Your access was turned off.':'Your request was not approved this time.')+'</p>';
+    }
+  }
+  function load(){ err(''); if(!tok()){ draw(null); return; }
+    rpc('access_status',{q_twitch_token:tok()}).then(function(rows){ draw((rows&&rows[0])||null); },failed); }
+  var te=get('cdTwErr'); if(te){ err('Twitch sign-in failed: '+te); try{ localStorage.removeItem('cdTwErr'); }catch(e){} }
+  load();
+})();
+</script>
+<script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
+(function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
+  fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();
+</script>
+</body>
+</html>
