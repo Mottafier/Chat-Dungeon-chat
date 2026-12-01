@@ -901,19 +901,11 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .ol.oflash{animation:oflash 1.2s ease-out}
 @keyframes oflash{0%{background:rgba(255,178,58,.35)}100%{background:transparent}}
 .orbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 10px;background:#221a12;border-top:2px solid var(--line);font-size:13px;color:#adadb8;min-width:0}
-.orbar[hidden],.omodes[hidden],.opop[hidden]{display:none}
+.orbar[hidden],.omodes[hidden]{display:none}
 .orbar span{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.orbar b{color:#efeff1}.orbar .oe{height:16px;vertical-align:middle}
-.orbar .orx,.opop .opx{flex:0 0 auto;width:26px;height:26px;padding:0;border:0;background:transparent;color:#adadb8;font-size:20px;line-height:1;cursor:pointer;border-radius:3px}
-.orbar .orx:hover,.opop .opx:hover{background:rgba(255,255,255,.1);color:#fff}
+.orbar .orx{flex:0 0 auto;width:26px;height:26px;padding:0;border:0;background:transparent;color:#adadb8;font-size:20px;line-height:1;cursor:pointer;border-radius:3px}
+.orbar .orx:hover{background:rgba(255,255,255,.1);color:#fff}
 .omodes{flex:0 0 auto;padding:3px 10px;font-size:12px;color:#adadb8;background:#1a130d;border-top:1px solid var(--line)}
-.opop{position:absolute;left:8px;right:8px;bottom:60px;z-index:3;background:#26201a;border:2px solid var(--mortar);border-radius:4px;padding:12px 12px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5);color:#efeff1;font-size:14px}
-.opop b{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:16px;letter-spacing:.03em}
-.opop p{margin:6px 0 10px;color:#cfcfd6;line-height:1.4}
-.opop .opx{position:absolute;right:6px;top:6px}
-.opop .twbtn{display:inline-flex;text-decoration:none;min-height:40px;height:auto;padding:8px 16px}
-.osend .otool{flex:0 0 auto;width:34px;min-height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:2px solid #3a2c1c;border-radius:3px;background:#26201a;color:#d9c8ff;cursor:pointer}
-.osend .otool:hover{background:#9147ff;color:#fff;border-color:#9147ff}
-.osend .otool .oico{width:18px;height:18px}
 .room.online.ownchat .popchat{display:none}   /* (PCs keep the "Your chats come to life" line; the embed's way out isn't needed) */
 @media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .room.online.ownchat .chatfoot{display:none} }
 /* Twitch buttons follow Twitch's brand look: Twitch purple #9146FF, the white Glitch logo unaltered, plain sans text */
@@ -2654,7 +2646,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function ocStart(box){ box.classList.add('own'); $('room').classList.add('ownchat'); ocTry=0; ocStuck=false; ocUsers=[];
     box.innerHTML='<div class="olog" id="olog" role="log"></div><button type="button" class="onew" id="onew" hidden>New messages</button>'
       +'<div class="orbar" id="orbar" hidden></div><div class="omodes" id="omodes" hidden></div>'
-      +'<div class="opop" id="opop" hidden></div><form class="osend" id="osend" autocomplete="off"></form>';
+      +'<form class="osend" id="osend" autocomplete="off"></form>';
     ocLog=$('olog');
     ocLog.addEventListener('scroll',function(){ if(ocLog&&ocLog.scrollHeight-ocLog.scrollTop-ocLog.clientHeight<48) $('onew').hidden=true; });
     $('onew').addEventListener('click',function(){ ocLog.scrollTop=ocLog.scrollHeight; this.hidden=true; });
@@ -2672,25 +2664,15 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         if(p){ p.scrollIntoView({block:'center',behavior:'smooth'}); p.classList.remove('oflash'); void p.offsetWidth; p.classList.add('oflash'); } return; }
       if(!line.classList.contains('sys')){ var was=ocLog.querySelector('.ol.sel'); if(was&&was!==line) was.classList.remove('sel'); line.classList.toggle('sel'); } });
     $('orbar').addEventListener('click',function(e){ if(e.target.closest('.orx')) ocReplyTo(null); });
-    $('opop').addEventListener('click',function(e){ if(e.target.closest('.opx')) this.hidden=true; });
     /* the Chat button sends and puts the keyboard away; the keyboard's own send key sends and keeps it up; and Safari's
        Done (the tick above the keyboard) sends too: that's the box losing focus with nothing on the page having been touched */
     var btnAt=0, touchAt=0;
     $('osend').addEventListener('pointerdown',function(e){ if(e.target&&e.target.className==='ogo') btnAt=Date.now(); },true);
-    $('osend').addEventListener('mousedown',function(e){ if(e.target&&(e.target.className==='ogo'||e.target.closest&&e.target.closest('.otool'))) e.preventDefault(); });   /* (the button never takes the focus from the box) */
+    $('osend').addEventListener('mousedown',function(e){ if(e.target&&e.target.className==='ogo') e.preventDefault(); });   /* (the button never takes the focus from the box) */
     document.addEventListener('touchstart',function(){ touchAt=Date.now(); },{capture:true,passive:true});
     $('osend').addEventListener('focusout',function(e){ var inp=$('otext'); if(e.target!==inp||!inp.value.trim()) return;
       setTimeout(function(){ if(document.activeElement===inp||Date.now()-touchAt<700||document.hidden||!document.hasFocus()||!ocLog) return; ocSubmit(); },80); });
     $('osend').addEventListener('submit',function(e){ e.preventDefault(); ocSubmit(); });   /* (the keyboard stays up after sending: Mott 2026-11-23) */
-    /* Bits and channel points: Twitch lets no other site spend them, so these open Twitch's own chat for it */
-    $('osend').addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('.otool'); if(!b) return; e.preventDefault(); var pop=$('opop'), bits=b.getAttribute('data-t')==='bits';
-      if(!pop.hidden&&pop.getAttribute('data-t')===b.getAttribute('data-t')){ pop.hidden=true; return; }
-      pop.setAttribute('data-t',b.getAttribute('data-t'));
-      pop.innerHTML='<button type="button" class="opx" aria-label="Close">&times;</button><b>'+(bits?OCBT+'Cheer with Bits':OCPT+'Channel points')+'</b><p>'+(bits
-        ?'Twitch only lets you spend Bits on Twitch itself. Cheers from there show up here, cheermotes and all.'
-        :'Twitch only lets you redeem channel points on Twitch itself. Redemptions with a message show up here.')
-        +'</p><a class="twbtn" href="'+esc($('poplink').href)+'" target="_blank" rel="noopener">'+TWG+'<span>'+(bits?'Cheer':'Redeem')+' on Twitch</span></a>';
-      pop.hidden=false; });
     /* Tab finishes a name, like Twitch: "@mo" + Tab -> "@Mottafierr " (repeat Tab for the next match) */
     var tab=null;
     $('osend').addEventListener('keydown',function(e){ var inp=$('otext'); if(e.target!==inp) return;
@@ -2711,10 +2693,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     drawSend(); ocSys('Welcome to '+channel+'\'s chat.');
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
-  var OCTOOLS='<button type="button" class="otool" data-t="bits" title="Cheer with Bits" aria-label="Cheer with Bits">'+OCBT+'</button><button type="button" class="otool" data-t="points" title="Channel points" aria-label="Channel points">'+OCPT+'</button>';
   function drawSend(){ var f=$('osend'), sb=$('settw'); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
     if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } ocReplyTo(null); }
-    else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message">'+OCTOOLS+'<button type="submit" class="ogo">Chat</button>'; ocModes(); } }
+    else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
      channel:bot (2026-11-30) lets the Chat Dungeon bot post the roulette's lines in your own channel if you stream the game,
