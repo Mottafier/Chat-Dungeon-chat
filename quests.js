@@ -27,9 +27,9 @@
   var DAY=['#3db8ff','#9a4dff','#ff5fc4'], GROUP={pets:'#2fbf4f',chaos:'#e8324a',explorer:'#3db8ff',legend:'#ffe14d'};
 
   /* ---------- small pictures of its own ---------- */
-  var PAL={k:'#0b0706',w:'#f4ecd8',a:'#ead9ae',A:'#b9a67c',y:'#ffc93a',r:'#e8324a',R:'#b3122d',g:'#6f6a66',e:'#5fcf4a'};
+  var PAL={k:'#0b0706',w:'#f4ecd8',a:'#ead9ae',A:'#b9a67c',y:'#ffc93a',r:'#e8324a',R:'#b3122d',g:'#6f6a66',e:'#5fcf4a',E:'#16a83a'};
   var ART={
-    cal:[12,'','..g....g','.rrrrrrrrrr','.rRRRRRRRRr','.wwwwwwwwww','.wwwwwwwewa','.wwwwwwewwa','.wewwwewwwa','.wwewewwwwa','.wwwewwwwaa','.waaaaaaaaa'],
+    cal:[12,'','..g....g','.rrrrrrrrrr','.rRRRRRRRRr','.wwwwwwwwww','.wwwwwwwEEw','.wwwwwwEEEw','.wEEwwEEEww','.wEEEEEEwww','.wwEEEEwwwa','.wwwEEwwaaa'],
     egg:[12,'','.....aa','....aaaa','...aaaaaa','...aayaaa','..aaaaaaaa','..aaaaayaa','..ayaaaaaa','..aaaaaaAA','...aaaaAA','....AAAA']
   };
   var memo={};
@@ -112,7 +112,7 @@
     el.btn.hidden=!S.on; el.dot.hidden=!cd; el.btn.classList.toggle('ready',cd);
     if(tab){ tab.hidden=!S.on||!!d.starter; var dot=tab.querySelector('.dot'); if(cq&&!dot){ dot=document.createElement('i'); dot.className='dot'; tab.appendChild(dot); } else if(!cq&&dot) dot.remove(); }
     if(view) view.innerHTML='<div class="qz-list">'+questsHtml()+'</div>';
-    if(el.slab){ el.title.textContent=d.starter?'First steps':'Daily'; el.time.textContent=d.starter?'':clock(); el.list.innerHTML=dailyHtml(); }
+    if(el.slab){ el.title.textContent=d.starter?'First steps':'Daily Challenges'; el.time.textContent=d.starter?'':clock(); el.list.innerHTML=dailyHtml(); }
     findBoxes(); }
 
   /* ---------- the slab ---------- */
