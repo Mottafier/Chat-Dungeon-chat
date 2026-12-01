@@ -175,12 +175,10 @@
     X.rpc('quests_state',X.withTok({q_name:X.me||''})).then(stateIn).catch(function(){}); }
 
   /* ---------- the button, where the daily present was ---------- */
-  (function(){ var old=$('dbtn'), b=document.createElement('button'); b.type='button'; b.className='tbb daily qz-btn'; b.id='qbtn'; b.hidden=true; b.title='Daily challenges'; b.setAttribute('aria-label','Daily challenges'); b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');
+  (function(){ var old=$('rbtn'), b=document.createElement('button'); b.type='button'; b.className='tbb daily qz-btn'; b.id='qbtn'; b.hidden=true; b.title='Daily challenges'; b.setAttribute('aria-label','Daily challenges'); b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');
     b.innerHTML=pix('cal',24)+'<i class="dot" hidden></i>'; el.btn=b; el.dot=b.lastChild;
     if(old&&old.parentNode) old.parentNode.insertBefore(b,old); else { var tb=$('topbar'); if(tb) tb.appendChild(b); }
     b.addEventListener('click',function(e){ e.stopPropagation(); if(S.open) close(); else open(); });
-    /* the old daily present steps aside once challenges are on */
-    var st=document.createElement('style'); st.textContent='html.qz-on #dbtn,html.qz-on #dpop{display:none!important}'; document.head.appendChild(st);
   })();
   if(view){ view.addEventListener('click',click); new MutationObserver(function(){ if(!view.hidden) findBoxes(); }).observe(view,{attributes:true,attributeFilter:['hidden']}); }
 
