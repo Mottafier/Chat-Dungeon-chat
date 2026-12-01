@@ -1459,6 +1459,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <div class="side" id="side">
           <div class="stabs" role="tablist" aria-label="Side panel">
             <button type="button" role="tab" data-side="chat" aria-selected="true"><span data-px="chat:24"></span>Chat</button>
+            <button type="button" role="tab" data-side="quests" aria-selected="false" title="Quests" hidden><span data-px="scroll:24"></span>Quests</button>
             <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Drops</button>
             <button type="button" role="tab" data-side="pets" aria-selected="false" title="Pets" hidden><span data-px="cards:24"></span>Pets</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
@@ -1473,6 +1474,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             <div class="chatfoot" id="chatfoot"><span class="chatcap">Your chats come to life</span><div class="popchat" id="popchat"><a id="poplink" href="#" target="_blank" rel="noopener">Can't log in to chat? Open it in its own window</a></div></div>
           </div>
           <div class="sview rewv" id="rewv" data-view="rewards" hidden></div>
+          <div class="sview questv" data-view="quests" hidden></div>
           <div class="sview shopv" data-view="shop" hidden>
             <div class="awning" aria-hidden="true"></div>
             <div class="keeper"><span class="kp" id="keeper" data-px="keeper:72"></span><div class="bubble" id="shopmsg" role="status" aria-live="polite"></div></div>
@@ -1763,6 +1765,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       '..tteetttT',
       '...teeTTT',
       '....TTT'],
+    scroll:[12,'','.AAAAAAAAAA','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.AAAAAAAAAA'],
     lock:[12,
       '','',
       '....gggg',
@@ -3185,7 +3188,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 </script>
 <script defer src="/team.js?v=13"></script>
 <script defer src="/bag.js?v=8"></script>
-<script defer src="/custom.js?v=6"></script>
+<script defer src="/custom.js?v=7"></script>
+<script defer src="/quests.js?v=1"></script>
 <script defer src="/drops.js?v=1"></script>
 </body>
 </html>

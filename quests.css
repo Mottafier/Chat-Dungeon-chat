@@ -1,0 +1,67 @@
+/* Chat Dungeon: daily challenges (a slab of dungeon wall in the middle of the screen) and the Quests side tab (quests.js).
+   Every challenge is a chatbox, the same kind of box a viewer's line rides on in the dungeon, in its own colour (--c).
+   The stone is drawn once by quests.js as a coarse pixel texture and handed over as --qz-stone. */
+.qz-btn .px{display:block}
+.qz-btn.ready .px{animation:hop 1.4s steps(4) infinite}
+
+.qz-veil{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(4,4,8,.72);opacity:0;transition:opacity .22s ease}
+.qz-veil.in{opacity:1}
+.qz-slab{position:relative;width:440px;max-width:100%;box-sizing:border-box;padding:16px 18px 22px;display:flex;flex-direction:column;gap:14px;
+  background:#1c1e25 var(--qz-stone) 0 0/256px 256px;image-rendering:pixelated;border:4px solid #000;
+  box-shadow:inset 4px 4px 0 rgba(255,255,255,.07),inset -4px -4px 0 rgba(0,0,0,.45),0 12px 0 rgba(0,0,0,.5);
+  transform:translateY(22px) scale(.94);opacity:0;transition:transform .34s cubic-bezier(.3,1.5,.5,1),opacity .2s ease}
+.qz-veil.in .qz-slab{transform:none;opacity:1}
+.qz-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 30px 0 2px}
+.qz-head b{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #000}
+.qz-head small{font-family:var(--display);font-size:17px;color:#9aa0ad;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000}
+
+/* one challenge = one chatbox */
+.qz-row{--c:#3db8ff;position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 12px 9px 14px;box-sizing:border-box;
+  background:color-mix(in srgb,var(--c) 9%,#0c0a0a);border:3px solid var(--c);outline:3px solid #000;
+  box-shadow:inset 3px 3px 0 color-mix(in srgb,var(--c) 35%,transparent),0 0 18px color-mix(in srgb,var(--c) 38%,transparent);
+  transition:border-color .3s,box-shadow .3s,background .3s,opacity .3s}
+/* the little tail that makes it a speech box */
+.qz-row::after{content:"";position:absolute;left:18px;bottom:-12px;width:9px;height:9px;background:var(--c);box-shadow:0 0 0 3px #000;clip-path:polygon(0 0,100% 0,100% 34%,67% 34%,67% 67%,34% 67%,34% 100%,0 100%);transition:background .3s}
+.qz-row::before{content:"";position:absolute;left:15px;bottom:-15px;width:15px;height:15px;background:#000;clip-path:polygon(0 0,100% 0,100% 40%,80% 40%,80% 60%,60% 60%,60% 80%,40% 80%,40% 100%,0 100%)}
+.qz-mid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+.qz-t{font-family:var(--display);font-weight:500;font-size:22px;line-height:1.05;color:#fff;overflow-wrap:anywhere;text-shadow:0 2px 0 #000}
+.qz-t small{margin-left:8px;font-size:17px;color:color-mix(in srgb,var(--c) 55%,#fff);white-space:nowrap;font-variant-numeric:tabular-nums}
+.qz-bar{position:relative;height:6px;background:rgba(255,255,255,.1)}
+.qz-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--c);transition:width .6s cubic-bezier(.3,1.2,.5,1)}
+.qz-row.got,.qz-row.shut{--c:#565a66!important;box-shadow:none}
+.qz-row.got .qz-t,.qz-row.shut .qz-t{color:#8b90a0}
+.qz-row.got .qz-rw,.qz-row.shut .qz-rw{opacity:.4}
+/* the reward */
+.qz-rw{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:3px;min-width:54px;transition:opacity .3s}
+.qz-rw b{font-family:var(--display);font-weight:400;font-size:23px;line-height:1;color:#ffd6dc;text-shadow:0 2px 0 #000}
+.qz-rw canvas{display:block;image-rendering:pixelated}
+.qz-end{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.qz-end .tick{animation:qz-stamp .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes qz-stamp{from{transform:scale(2.4) rotate(-18deg);opacity:0}}
+.qz-claim{min-width:74px;min-height:38px;padding:0 10px;cursor:pointer;font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.04em;color:#0b0706;background:var(--c);border:3px solid #000;border-radius:0;
+  box-shadow:inset 3px 3px 0 rgba(255,255,255,.45),inset -3px -3px 0 rgba(0,0,0,.25);animation:qz-beat 1.3s ease-in-out infinite}
+.qz-claim:hover{filter:brightness(1.12)}
+@keyframes qz-beat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.qz-list{display:flex;flex-direction:column;gap:20px}
+
+.qz-x{position:absolute;right:10px;top:12px;z-index:3;width:30px;height:30px;padding:0;cursor:pointer;font:700 17px/1 var(--display);color:#c9cdd8;background:#14151a;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a3d48}
+.qz-x:hover{color:#fff;box-shadow:inset 0 0 0 2px #fff}
+
+/* a ruby on its way to your count */
+.qz-fly{position:fixed;z-index:95;pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s ease-in}
+
+/* the Quests side tab: the same wall, the same boxes */
+.sview.questv{gap:0;padding:16px 14px 22px;background:#1c1e25 var(--qz-stone) 0 0/256px 256px;image-rendering:pixelated}
+.questv .qz-list{gap:18px}
+.questv .qz-row{gap:8px;min-height:54px;padding:7px 9px 7px 11px}
+.questv .qz-t{font-size:19px}.questv .qz-t small{font-size:15px;margin-left:6px}
+.questv .qz-rw{min-width:44px}
+.questv .qz-claim{min-width:62px;font-size:17px;padding:0 6px}
+
+@media (max-width:640px){
+  .qz-slab{padding:14px 12px 20px}
+  .qz-head b{font-size:27px}
+  .qz-t{font-size:20px}
+  .qz-row{gap:9px;padding-right:9px}
+}
+@media (prefers-reduced-motion:reduce){ .qz-btn .px,.qz-claim{animation:none!important} .qz-slab,.qz-veil{transition:none} }
