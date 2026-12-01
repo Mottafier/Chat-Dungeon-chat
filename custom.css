@@ -1,0 +1,51 @@
+/* Chat Dungeon: the Customize side tab (custom.js). Uses the streamer page's own colours and fonts. */
+.sview.custv{padding:10px;gap:8px}
+.custv h3{margin-top:4px}
+
+/* the stage: a patch of dungeon wall lit only by your chatbox */
+.cz-stage{position:sticky;top:0;z-index:3;flex:0 0 auto;height:148px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0b0806;border:3px solid #000;box-shadow:inset 0 0 0 1px #3a2d1a,0 -5px 0 8px var(--panel),0 8px 8px -2px var(--panel)}
+.cz-wall{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.cz-stage::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 26px 8px rgba(0,0,0,.75);pointer-events:none}
+.cz-box{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:calc(100% - 56px);min-height:40px;margin:0;padding:9px 14px;box-sizing:border-box;background:none;border:0;border-radius:0;cursor:pointer;
+  font-family:var(--body);font-size:15px;line-height:1.3;color:#fff;text-align:left;animation:cz-bob 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.cz-box canvas{position:absolute;left:-16px;top:-16px;image-rendering:pixelated;pointer-events:none}
+.cz-back{transition:filter .25s}
+.cz-txt{position:relative;overflow-wrap:anywhere;text-shadow:0 1px 0 rgba(0,0,0,.8)}
+.cz-txt b{font-weight:600}
+.cz-fx{z-index:2}
+.cz-box:focus-visible{outline:2px solid #fff;outline-offset:8px}
+.cz-pop{animation:cz-pop .32s cubic-bezier(.3,1.6,.6,1),cz-bob 3.2s ease-in-out infinite}
+@keyframes cz-bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes cz-pop{0%{scale:.9}60%{scale:1.05}100%{scale:1}}
+.cz-lock{position:absolute;z-index:2;right:6px;bottom:6px;display:flex;align-items:center;gap:3px;padding:0 7px 1px 3px;font-family:var(--display);font-size:14px;color:var(--flame);background:#1d1610;border:2px solid #000;box-shadow:inset 0 0 0 1px #3a2d1a;animation:cz-in .25s cubic-bezier(.3,1.6,.6,1)}
+.cz-lock .px{width:18px;height:18px}
+@keyframes cz-in{from{transform:translateY(8px);opacity:0}}
+
+/* colours */
+.cz-sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.cz-c{position:relative;aspect-ratio:3/2;min-width:0;padding:0;cursor:pointer;background:var(--c);border:2px solid #000;border-radius:0;
+  box-shadow:inset 3px 3px 0 rgba(255,255,255,.35),inset -3px -3px 0 rgba(0,0,0,.28);transition:transform .16s cubic-bezier(.3,1.6,.6,1),box-shadow .16s}
+.cz-c:hover{transform:translateY(-2px)}
+.cz-c[aria-checked="true"]{transform:translateY(-3px) scale(1.06);box-shadow:inset 3px 3px 0 rgba(255,255,255,.35),inset -3px -3px 0 rgba(0,0,0,.28),0 0 0 2px #fff,0 0 12px var(--c)}
+.cz-hue{position:relative;flex:0 0 auto;height:18px;margin:4px 7px 2px;border:2px solid #000;cursor:pointer;touch-action:none;image-rendering:pixelated}
+.cz-hue i{position:absolute;top:-6px;width:12px;height:26px;margin-left:-8px;background:#1d1610;border:2px solid #000;box-shadow:inset 0 0 0 2px #6b5a3c;transition:left .16s cubic-bezier(.2,.8,.3,1),background .16s;pointer-events:none}
+.cz-hue.on i{box-shadow:inset 0 0 0 2px #fff}
+.cz-hue:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* frames, backgrounds, effects */
+.cz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cz-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:2px 0 4px;cursor:pointer;overflow:hidden;background:#1d1610;border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 1px #3a2d1a;
+  font-family:var(--display);font-size:15px;line-height:1;color:var(--parch-dim);transition:transform .16s cubic-bezier(.3,1.6,.6,1),background .16s,color .16s,box-shadow .16s}
+.cz-t canvas{display:block;max-width:100%;image-rendering:pixelated;transition:filter .2s,opacity .2s}
+.cz-t:hover{background:#2a2016;transform:translateY(-2px)}
+.cz-t.on{background:#2a2016;color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame)}
+.cz-t.locked canvas{filter:grayscale(.85) brightness(.75)}
+.cz-t.locked.on canvas{filter:none}
+.cz-t.locked.on{box-shadow:inset 0 0 0 2px #6b5a3c;color:var(--parch)}
+.cz-k{position:absolute;top:3px;right:3px;display:none}
+.cz-k .px{width:18px;height:18px;display:block}
+.cz-t.locked .cz-k{display:block}
+.cz-shake{animation:cz-shake .4s}
+@keyframes cz-shake{20%{transform:translateX(-3px) rotate(-8deg)}45%{transform:translateX(3px) rotate(8deg)}70%{transform:translateX(-2px) rotate(-4deg)}}
+.cz-t:focus-visible,.cz-c:focus-visible{outline:2px solid #fff;outline-offset:1px}
+@media (prefers-reduced-motion:reduce){ .cz-box,.cz-pop,.cz-lock,.cz-shake{animation:none!important} .cz-t,.cz-c,.cz-hue i{transition:none!important} }
