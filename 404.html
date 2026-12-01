@@ -378,6 +378,7 @@ label{font-size:13px;color:var(--parch-dim)}
 .shopmsg:empty{display:none}
 .shopmsg .ok{color:#b7f5a2}.shopmsg .bad{color:var(--bad)}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--mortar);font-size:14px}
+.setrow[hidden]{display:none}
   .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0;opacity:0}
 /* ==== Redesign (2026-11-22 night): the top bar sits on the top edge; the stream and the Power store are one column,
    and the right column is one panel with tabs (Chat / Shop / Avatar / Account). Nothing ever opens over the stream. ==== */
@@ -874,12 +875,13 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .twbtn:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #9146ff}
 .authtw{min-height:46px;width:100%;font-size:16px}
 .authtw[hidden],.author[hidden],.tbtw[hidden],.shoptw[hidden]{display:none}
-.tbtw{height:34px;padding:0 12px;font-size:14px;gap:8px}
+.tbtw{height:28px;padding:0 11px;font-size:14px;gap:7px}
+.tbtw .twg{width:18px;height:18px}
 .shoptw{display:flex;width:calc(100% - 24px);margin:4px 12px 10px;min-height:42px}
 .app.leaving{opacity:.55;pointer-events:none;transition:opacity .25s}
 .twbtn.nudge{animation:twnudge .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes twnudge{0%{transform:scale(1)}30%{transform:scale(1.07)}60%{transform:scale(.97)}100%{transform:scale(1)}}
-@media (max-width:640px){ .tbtw{height:30px;padding:0 8px} .tbtw span{display:none} }
+@media (max-width:640px){ .tbtw{height:24px;padding:0 7px} .tbtw span{display:none} }
 @media (prefers-reduced-motion:reduce){ .twbtn.nudge{animation:none} }
 .author{margin:2px 0;text-align:center;font-size:13px;color:var(--parch-dim)}
 /* the Chat tab joins the chat under it (Twitch's dark chat color) */
@@ -1522,7 +1524,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             </div>
             <h3><span data-px="gear:24"></span>Settings</h3>
             <div class="setbox">
-              <p class="setrow" style="margin:0"><span>Name</span><span id="setacct"></span></p>
+              <p class="setrow" id="setnamerow" style="margin:0"><span>Name</span><span id="setacct"></span></p>
               <label class="setrow" for="setstream"><span>Show the stream</span><input type="checkbox" id="setstream"></label>
             </div>
             <button type="button" class="plaque" id="setleave" hidden>Log out</button>
@@ -2696,11 +2698,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   var PACK_ART=['coins','sack','hoard'];
   function drawTop(){
     var acc=pts.account||locked;
-    $('tbroom').textContent=channel||code; $('acctname').textContent=shownName(); $('avname').textContent=shownName()||'Guest'; $('acctbtn').hidden=!acc;
+    $('tbroom').textContent=channel||code; $('acctname').textContent=shownName(); $('avname').textContent=shownName()||'Guest'; $('acctbtn').hidden=!acc||isGuest();   /* (a guest never sees its made-up account: only Sign in, Mott 2026-12-01) */
     $('rbtn').hidden=!acc; var twn=twitchNeeded()&&(acc||pts.known); $('tbtw').hidden=!twn; $('shoptw').hidden=!twn; $('lockwrap').hidden=!twn; if(twn&&!$('lockinfo').textContent) $('lockinfo').textContent=LOCK_INFO;
     $('adamt').textContent=pts.adAmt;
     rubyCheck(); if(gain.held>0){ var rn=$('rnum'); cancelAnimationFrame(rn._raf); rn._first=1; rn._v=Math.max(0,pts.rubies-gain.held); rn.textContent=rn._v; } else tween($('rnum'),pts.rubies);
-    $('setacct').textContent=acc?shownName():'Guest'; $('setleave').hidden=!acc||isGuest();
+    $('setacct').textContent=acc?shownName():'Guest'; $('setnamerow').hidden=!acc||isGuest(); $('setleave').hidden=!acc||isGuest();
     var dp=$('dppacks'); if(!dp.firstChild||dp.getAttribute('data-k')!==JSON.stringify(pts.packs)){ dp.setAttribute('data-k',JSON.stringify(pts.packs)); dp.textContent='';
       Object.keys(pts.packs).sort(function(a,b){ return a-b; }).forEach(function(k,i){ var b=document.createElement('button'); b.type='button'; b.className='item'; b.setAttribute('data-pack',k);
         b.innerHTML='<span class="ii">'+pix(PACK_ART[Math.min(i,2)],60)+'</span><span class="il">+'+esc(k)+SUN_SVG+'</span><span class="tag">'+RUBY_SVG+esc(pts.packs[k])+'</span>';
