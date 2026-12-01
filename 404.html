@@ -879,14 +879,18 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .onew[hidden]{display:none}
 .osend{flex:0 0 auto;display:flex;gap:6px;padding:6px;border-top:2px solid var(--line);background:#1a130d}
 .osend input{flex:1 1 auto;min-height:40px;height:40px;font-size:16px;padding:0 10px}
-.osend .ogo,.osend .otw{font-family:var(--display);font-size:16px;letter-spacing:.03em;min-height:40px;border-radius:3px;cursor:pointer;border:2px solid #1a1205}
-.osend .ogo{flex:0 0 auto;padding:0 14px;background:var(--flame);color:#1a1205;font-weight:700}
-.osend .otw{flex:1 1 auto;background:#9146ff;color:#fff;border-color:#2a1250}
-.osend .otw:active,.osend .ogo:active{transform:translateY(1px)}
+.osend .ogo{font-family:var(--display);font-size:16px;letter-spacing:.03em;min-height:40px;border-radius:3px;cursor:pointer;border:2px solid #1a1205;flex:0 0 auto;padding:0 14px;background:var(--flame);color:#1a1205;font-weight:700}
+.osend .otw{flex:1 1 auto;min-height:40px}
+.osend .ogo:active{transform:translateY(1px)}
 .room.online.ownchat .popchat{display:none}   /* (PCs keep the "Your chats come to life" line; the embed's way out isn't needed) */
 @media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .room.online.ownchat .chatfoot{display:none} }
-.authtw{font-family:var(--display);font-size:17px;letter-spacing:.03em;min-height:46px;width:100%;border-radius:3px;cursor:pointer;border:2px solid #2a1250;background:#9146ff;color:#fff}
-.authtw:active{transform:translateY(1px)}
+/* Twitch buttons follow Twitch's brand look: Twitch purple #9146FF, the white Glitch logo unaltered, plain sans text */
+.twbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;font-weight:600;font-size:15px;letter-spacing:0;line-height:1;color:#fff;background:#9146ff;border:0;border-radius:4px;padding:0 16px;cursor:pointer;text-transform:none;white-space:nowrap;-webkit-font-smoothing:antialiased;transition:background-color .12s ease}
+.twbtn .twg{width:20px;height:20px;flex:0 0 auto;display:block}
+.twbtn:hover{background:#772ce8}
+.twbtn:active{background:#5c16c5;transform:none}
+.twbtn:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #9146ff}
+.authtw{min-height:46px;width:100%;font-size:16px}
 .authtw[hidden],.author[hidden]{display:none}
 .author{margin:2px 0;text-align:center;font-size:13px;color:var(--parch-dim)}
 /* the Chat tab joins the chat under it (Twitch's dark chat color) */
@@ -1522,7 +1526,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
               <form class="card lockcard" id="lockform" novalidate aria-label="Account">
                 <div class="authtabs"><button type="button" id="authmake" aria-pressed="true">Make account</button><button type="button" id="authlog" aria-pressed="false">Log in</button></div>
                 <p class="lockinfo" id="lockinfo"></p>
-                <button type="button" class="authtw" id="authtw" hidden>Continue with Twitch</button>
+                <button type="button" class="twbtn authtw" id="authtw" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch</span></button>
                 <p class="author" id="author" hidden>or</p>
                 <label for="authname">Name</label>
                 <input id="authname" name="username" type="text" maxlength="25" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Letters, numbers and _">
@@ -2414,6 +2418,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      browser blocks Twitch's cookies inside another site) and nags on PCs. It reads the channel's chat live, and "Connect Twitch" logs you in on Twitch's own page
      and brings you straight back, so you chat as yourself from here. Needs the site's Twitch app Client ID (public, not a
      secret; dev.twitch.tv, redirect https://chatdungeon.io). While it's empty, everyone gets the embed. */
+  var TWG='<svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>';
   var TWITCH_CLIENT='limhjxofyw8odv6vm0dgqg2ucowusl';
   /* the database says which Twitch app is the site's (2026-11-30: the chat bot needs a Confidential app, set up with
      Online/set_up_twitch_bot.py); the one above until it answers */
@@ -2518,7 +2523,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
   function drawSend(){ var f=$('osend'), sb=$('settw'); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
-    if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="otw" id="otw">Connect Twitch to chat</button>'; $('otw').addEventListener('click',twConnect); } }
+    if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } }
     else if(!$('otext')) f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
