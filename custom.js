@@ -130,12 +130,24 @@
       for(i=0;i<n;i++){ var per=2.4+hash(i,10)*2.2, ph=t/per+hash(i,11), cy=Math.floor(ph), f=ph-cy,
           x=hash(i,cy*2.3+12)*B.w+Math.sin(t*1.3+i)*1.5, y=-1+f*(B.h+1), a=.55+hash(i,13)*.4;
         B.put(x,y,WHITE,a); if(hash(i,14)>.7) B.put(x+1,y,WHITE,a*.6); } }},
-    zap:{name:'Zap',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=P>200?3:2, i, k;
-      for(i=0;i<n;i++){ var per=.62+hash(i,15)*.5, ph=t/per+hash(i,16), cy=Math.floor(ph), f=ph-cy; if(f>.3) continue;
-        var s=hash(i,cy*4.1+17)*P, dir=hash(i,cy+18)>.5?1:-1, steps=5+Math.floor(hash(i,cy+19)*4), prev=null;
-        for(k=0;k<=steps;k++){ var p=rim(s+dir*k*3,G), j=k===0||k===steps?0:(hash(k,cy*1.7+i)-.5)*5, q={x:p.x+p.nx*(1+j),y:p.y+p.ny*(1+j)};
-          if(prev){ B.line(prev.x,prev.y,q.x,q.y,T.hi,.95); } prev=q; }
-        prev=null; for(k=0;k<=steps;k++){ var p2=rim(s+dir*k*3,G), j2=k===0||k===steps?0:(hash(k,cy*1.7+i)-.5)*5; if(k%2===0) B.put(p2.x+p2.nx*(1+j2),p2.y+p2.ny*(1+j2),WHITE,1); } } }}
+    zap:{name:'Zap',draw:function(B,G,T,t){ var P=2*(G.w+G.h), big=P>200, n=big?2:1, i, k, p, q;
+      /* two sparks race round the rim, each dragging a crackling tail */
+      var tick=Math.floor(t*20), tail=big?16:8;
+      for(i=0;i<2;i++){ var head=t*(big?95:45)+i*P/2; for(k=tail;k>=0;k--){ p=rim(head-k,G); var jit=k<2?0:Math.round((hash(k+i*9,tick)-.5)*3.2), fade=1-k/(tail+1);
+          B.put(p.x+p.nx*jit,p.y+p.ny*jit,k<3?WHITE:T.hi,k<3?1:fade*.9); if(k<3) B.put(p.x+p.nx,p.y+p.ny,T.hi,.9); } }
+      /* static: specks jumping about the rim */
+      for(i=0;i<(big?5:2);i++){ if(hash(i+40,tick)>.55) continue; p=rim(hash(i+50,tick*1.3)*P,G); var so=1+hash(i+60,tick)*4; B.put(p.x+p.nx*so,p.y+p.ny*so,hash(i,tick)>.5?WHITE:T.hi,.9); }
+      /* strikes: a fat bolt leaps off the rim and the whole frame flashes; redrawn four times as it dies */
+      for(i=0;i<n;i++){ var per=1.1+hash(i,15)*.7, ph=t/per+hash(i,16), cy=Math.floor(ph), f=(ph-cy)/.3; if(f>=1) continue;
+        var fr=Math.floor(f*4), seed=cy*4.7+fr*13.1+i*3, s=hash(i,cy*4.1+17)*P, dir=hash(i,cy+18)>.5?1:-1, steps=(big?10:5)+Math.floor(hash(i,cy+19)*(big?7:2)),
+            a=fr===0?1:fr===1?.95:fr===2?.7:.4, core=fr<3?WHITE:T.hi, pts=[];
+        if(fr<2){ for(k=0;k<P;k++){ p=rim(k,G); B.put(p.x,p.y,WHITE,fr?.3:.6); B.put(p.x+p.nx,p.y+p.ny,T.hi,fr?.25:.5); } }
+        for(k=0;k<=steps;k++){ p=rim(s+dir*k*3,G); var mid=Math.sin(Math.PI*k/steps), o=k===0||k===steps?0:Math.max(-1,Math.min(M-2,1+mid*(hash(k,seed)*9-2.5))); pts.push({x:p.x+p.nx*o,y:p.y+p.ny*o,nx:p.nx,ny:p.ny,tx:p.tx*dir,ty:p.ty*dir}); }
+        for(k=1;k<pts.length;k++){ p=pts[k-1]; q=pts[k]; B.line(p.x+p.nx,p.y+p.ny,q.x+q.nx,q.y+q.ny,T.c,a*.7); B.line(p.x-p.nx,p.y-p.ny,q.x-q.nx,q.y-q.ny,T.c,a*.7); B.line(p.x+p.tx,p.y+p.ty,q.x+q.tx,q.y+q.ty,T.hi,a*.8); }
+        for(k=1;k<pts.length;k++){ p=pts[k-1]; q=pts[k]; B.line(p.x,p.y,q.x,q.y,core,a); }
+        for(k=2;k<pts.length-1;k+=2){ if(hash(k+7,seed)>.55) continue; p=pts[k]; var len=3+Math.floor(hash(k,seed+1)*(big?4:2)), bx=p.x, by=p.y, m;      /* a fork, out and along */
+          for(m=0;m<len;m++){ var along=hash(m,seed+k)>.45?1:0, nx2=bx+p.nx+p.tx*along, ny2=by+p.ny+p.ty*along; B.line(bx,by,nx2,ny2,m<2?core:T.hi,a*.9); bx=nx2; by=ny2; } }
+        if(fr<3){ for(k=0;k<2;k++){ p=pts[k?pts.length-1:0]; B.put(p.x-1,p.y,WHITE,a); B.put(p.x+1,p.y,WHITE,a); B.put(p.x,p.y-1,WHITE,a); B.put(p.x,p.y+1,WHITE,a); B.put(p.x-2,p.y,T.hi,a*.7); B.put(p.x+2,p.y,T.hi,a*.7); B.put(p.x,p.y-2,T.hi,a*.7); B.put(p.x,p.y+2,T.hi,a*.7); B.put(p.x,p.y,WHITE,1); } } } }}
   };
 
   var BASICS=['#e8324a','#ff7a1a','#ffb23a','#ffe14d','#9be22a','#2fbf4f','#19c7b0','#3db8ff','#4f74ff','#9a4dff','#ff5fc4','#f0ead8'];

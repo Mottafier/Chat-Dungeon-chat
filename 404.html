@@ -410,6 +410,15 @@ label{font-size:13px;color:var(--parch-dim)}
 .tbb.rubyc.bump .px{animation:hop .4s steps(4)}
 .tbb .caret{width:9px;height:9px}
 .tbb.acct{padding-left:6px}
+.tbb.gear{padding:0 5px}
+.tbb.acct{gap:3px}
+.tbb.acct .nm{font-family:var(--display);font-size:17px;font-weight:500;letter-spacing:.05em;line-height:1;padding-bottom:1px;margin-right:3px}
+@media (min-width:641px){ .room.online .topbar .tb-room{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);transition:left .22s cubic-bezier(.2,.8,.3,1),opacity .2s;pointer-events:none}
+  .room.online .topbar .tb-room.away{opacity:0} }
+.tbb.gear .px{transition:transform .35s cubic-bezier(.3,1.4,.6,1)}
+.tbb.gear:hover .px{transform:rotate(45deg)}
+.tbb.gear[aria-pressed="true"]{color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame),inset 0 -5px 0 rgba(0,0,0,.3)}
+.tbb.gear[aria-pressed="true"] .px{transform:rotate(90deg)}
 .plus{top:auto;bottom:-6px;color:#ff8a9c;font-size:18px;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000;animation:plusdn 1.6s ease-out forwards;z-index:40}
 @keyframes plusdn{0%{opacity:0;transform:translate(-50%,-6px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,30px)}}
 .menu{right:10px;top:calc(100% + 2px);border:3px solid var(--line);border-radius:0;box-shadow:inset 0 0 0 2px #4a3a22,0 5px 0 rgba(0,0,0,.6);background:#1a130d;padding:6px}
@@ -815,7 +824,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
   .stabs [data-side=avatar]{flex:0 0 40px;font-size:0;gap:0}
   .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 }
-/* phones: the reward buttons live in a Rewards tab beside Chat (they're moved there by placeStore) */
+/* phones: the reward buttons live in a Drops tab beside Chat (they're moved there by placeStore) */
 .stabs [data-side=rewards]{display:none}
 .sview.rewv{padding:10px;overflow-y:auto}
 .sview.rewv .pacts{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:66px;gap:8px 6px}
@@ -1246,6 +1255,13 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .room.online .points{transition:opacity .5s ease,transform .55s cubic-bezier(.2,.9,.3,1),visibility 0s}
 html.lk-pets .room.online .points{visibility:hidden;opacity:0;transform:translateY(14px);pointer-events:none;transition:none}
 html.lk-pets .stabs [data-side=rewards]{display:none!important}
+/* phones: Drops (the instant buttons) and Pets are two side tabs of their own; the little tab row inside the store is not needed there */
+.stabs [data-side=pets]{display:none}
+@media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=pets]{display:flex} }
+html.lk-pets .stabs [data-side=pets],html.lk-power .stabs [data-side=pets]{display:none!important}
+.sview.rewv .ptabs{display:none!important}
+.stabs .tegg{display:flex}
+.stabs .tegg svg{width:18px;height:22px;display:block}
 html.lk-power #ptabs [data-pt=spawn],html.lk-power #pacts,html.lk-power .dpbar,html.lk-power .tbb.powc,html.lk-power #dbtn,html.lk-power #pbonus2{display:none!important}
 html.lk-power .sview.rewv .ptabs{display:none!important}
 html.lk-shop .stabs [data-side=shop],html.lk-shop #rbtn,html.lk-shop #pbuy{display:none!important}
@@ -1359,6 +1375,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <button type="button" class="pbonus tb" id="pbonus2" hidden title="Bonus Power for watching">+<b>5</b><span data-px="suns:24"></span></button>
         <button type="button" class="tbb powc" id="pchip" hidden title="Your Power"><span data-px="suns:24"></span><b id="pnum2">0</b><span class="pcspill" aria-hidden="true"><i class="sp-d d1"></i><i class="sp-d d2"></i><i class="sp-d d3"></i></span></button>
         <button type="button" class="tbb acct" id="acctbtn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="acctmenu" title="Account"><span data-px="user:24"></span><span class="nm" id="acctname"></span><svg class="caret" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 2h9v2H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0z" fill="currentColor"/></svg></button>
+        <button type="button" class="tbb gear" id="tbgear" title="Settings" aria-label="Settings" aria-pressed="false"><span data-px="gear:24"></span></button>
         <div class="menu" id="acctmenu" hidden role="menu">
           <button type="button" role="menuitem" id="mcustom">Customize</button>
           <button type="button" role="menuitem" id="msettings">Settings</button>
@@ -1442,13 +1459,14 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <div class="side" id="side">
           <div class="stabs" role="tablist" aria-label="Side panel">
             <button type="button" role="tab" data-side="chat" aria-selected="true"><span data-px="chat:24"></span>Chat</button>
-            <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Rewards</button>
+            <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Drops</button>
+            <button type="button" role="tab" data-side="pets" aria-selected="false" title="Pets" hidden><span data-px="cards:24"></span>Pets</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
             <button type="button" role="tab" data-side="collection" aria-selected="false" title="Collection" hidden><span data-px="cards:24"></span>Collection</button>
             <button type="button" role="tab" data-side="bag" aria-selected="false" title="Bag" hidden><span data-px="bag:24"></span>Bag</button>
             <button type="button" role="tab" data-side="custom" aria-selected="false" title="Customize" hidden><span data-px="palette:24"></span>Customize</button>
             <button type="button" role="tab" data-side="avatar" aria-selected="false"><span data-px="face:24"></span>Avatar</button>
-            <button type="button" role="tab" data-side="account" aria-selected="false" class="ic" title="Account and settings" aria-label="Account and settings"><span data-px="gear:24"></span>Account</button>
+            <button type="button" role="tab" data-side="account" aria-selected="false" class="ic" title="Account and settings" aria-label="Account and settings" hidden><span data-px="gear:24"></span>Account</button>
           </div>
           <div class="sview chatv" data-view="chat">
             <div class="tchat" id="tchat" aria-label="Stream chat"></div>
@@ -1813,14 +1831,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       '.....gg'],
     user:[12,
       '','',
+      '.....aa',
+      '....aaaA',
+      '....aaaA',
+      '....aaAA',
+      '.....AA',
       '....aaaa',
-      '...aaaaaa',
       '...aaaaaA',
-      '...aaaaAA',
-      '....aAAA',
-      '..aaaaaaaa',
-      '.aaaaaaaaaA',
-      '.aaaaaaaAAA'],
+      '...aaaAAA'],
     logo:[12,
       '',
       '.xxxxxxxxxx',
@@ -2976,7 +2994,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     drawCards(); }
   function pTab(t){ if(!cards.ok||t==='make') t='spawn'; ptNow=t;
     [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-pt')===t?'true':'false'); });
-    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; $('pteam').hidden=t!=='team'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } }
+    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; $('pteam').hidden=t!=='team'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } phoneTabs(); }
   [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.addEventListener('click',function(){ pTab(b.getAttribute('data-pt')); }); });
   function deckList(){ return cards.list.filter(function(c){ return c.deck; }); }
   function drawCards(){ var pt=$('points'), now=Date.now();
@@ -3024,15 +3042,35 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(ph&&pa.parentNode!==tab) tab.appendChild(pa);
     else if(!ph&&pa.parentNode!==home){ home.insertBefore(pa,home.querySelector('.pline')); if(sideNow==='rewards') sideTab('chat'); } }
   if(phoneMq.addEventListener) phoneMq.addEventListener('change',placeStore); else if(phoneMq.addListener) phoneMq.addListener(placeStore);
-  function sideTab(t,scroll){ sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
+  /* phones: which of the two store tabs (Drops, Pets) is lit, the Pets tab's egg and its news dot */
+  function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=pets]'), tp=document.querySelector('#ptabs [data-pt=team]'); if(!bR||!bP||!tp||!phoneMq) return;
+    var split=phoneMq.matches&&!document.documentElement.classList.contains('lk-power'), eg=tp.querySelector('.tegg'), d=$('tmdot');
+    bP.hidden=!cards.ok||tp.hidden;
+    if(eg&&!bP.querySelector('.tegg')){ var nm=''; [].forEach.call(tp.childNodes,function(n){ if(n.nodeType===3) nm+=n.nodeValue; }); bP.innerHTML='<span class="tegg">'+eg.innerHTML+'</span>'+esc(nm.trim()||'Pets'); }
+    var pets=split&&sideNow==='rewards'&&ptNow==='team'&&!bP.hidden;
+    if(split&&sideNow==='rewards') bR.setAttribute('aria-selected',pets?'false':'true'); bP.setAttribute('aria-selected',pets?'true':'false');
+    var dot=bP.querySelector('.dot'), want=!pets&&((d&&!d.hidden)||!!bP.querySelector('.tnew'));
+    if(pets&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot tnew'; bP.appendChild(dot); } }
+  if(window.MutationObserver) new MutationObserver(phoneTabs).observe($('ptabs'),{subtree:true,attributes:true,childList:true});
+  function sideTab(t,scroll){ var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ p.hidden=p.getAttribute('data-view')!==t; });
     if(t==='shop'){ smsg(''); myPoints(); }
+    $('tbgear').setAttribute('aria-pressed',t==='account'?'true':'false');
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
     if(scroll&&window.innerWidth<1000) $('side').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
+    if(pet&&phoneMq.matches&&ptNow!=='team') pTab('team'); phoneTabs();
   }
-  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ sideTab(b.getAttribute('data-side')); }); });
+  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&phoneMq.matches&&ptNow==='team'&&!document.documentElement.classList.contains('lk-power')) pTab('spawn'); }); });
+  /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
+  function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
+    var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
+      lo=document.querySelector('.tb-logo').getBoundingClientRect().right-b.left+14+half, hi=document.querySelector('.tb-sp').getBoundingClientRect().right-b.left-14-half, x=r.left+r.width/2-b.left;
+    tr.classList.toggle('away',lo>hi||!$('rfind').hidden); tr.style.left=Math.round(Math.max(lo,Math.min(hi,x)))+'px'; }
+  window.addEventListener('resize',placeRoom); if(window.ResizeObserver){ var rzo=new ResizeObserver(placeRoom); rzo.observe($('topbar')); rzo.observe($('stream')); rzo.observe($('side')); }
+  new MutationObserver(placeRoom).observe($('rfind'),{attributes:true,attributeFilter:['hidden']}); new MutationObserver(placeRoom).observe($('tbroom'),{childList:true,characterData:true,subtree:true});
+  setTimeout(placeRoom,0); setTimeout(placeRoom,800);
   /* ---- the top bar: rubies, the account menu ---- */
   function closeMenu(){ $('acctmenu').hidden=true; $('acctbtn').setAttribute('aria-expanded','false'); }
   $('acctbtn').addEventListener('click',function(e){ e.stopPropagation();
@@ -3055,7 +3093,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       pts.n=n; drawPoints(); once($('dpico'),'bump',450); floatUp($('dpico').parentNode,'+'+k);
     }).catch(function(e){ b.classList.remove('wait'); var m=String(e&&e.message||''); smsg(SPEND_ERR[m]||srvErr(e),'bad'); once(b,'no',450); drawTop(); }); }
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
-  $('mcustom').addEventListener('click',function(){ closeMenu(); sideTab('avatar',true); });
+  $('mcustom').addEventListener('click',function(){ closeMenu(); var cz=document.querySelector('.stabs [data-side=custom]'); sideTab(cz&&!cz.hidden?'custom':'avatar',true); });
+  $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); closeDaily(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
   $('msettings').addEventListener('click',function(){ closeMenu(); sideTab('account',true); });
   $('setstream').addEventListener('change',function(){ showStream(this.checked); layout(); });
   function logOut(){ closeMenu(); closeDaily(); twOut(); bonus.ready=false; bonus.guestAt=0; bonusDraw(); var t=tokenFor(me); if(t) rpc('logout_name',{q_token:t}).catch(function(){}); store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null);
@@ -3139,8 +3178,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=12"></script>
+<script defer src="/team.js?v=13"></script>
 <script defer src="/bag.js?v=8"></script>
-<script defer src="/custom.js?v=3"></script>
+<script defer src="/custom.js?v=4"></script>
 </body>
 </html>
