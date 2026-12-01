@@ -178,7 +178,7 @@
     (api?api.clear(id):demo.clear(id)).then(go,function(){ soon(100); });
     if(here) return;   /* (it's already standing on its spot: the free egg) */
     if(k!=null){ S.pick=id; S.spot=null; X.pTab('team'); toast('Your egg is on your team. Send it into a stream to hatch it!'); }
-    else { S.pick=id; if(phone()) X.pTab('team'); else if(colOpen()) X.sideTab('collection',true); toast('Your team is full, so your egg went to your Collection.'); }
+    else { S.pick=id; if(phone()) X.pTab('team'); else if(colOpen()) X.sideTab('collection',true); toast('Your team is full, so your egg went to your Bag.'); }
     S.landed=id; setTimeout(function(){ S.landed=null; },2500); draw(); };
 
   /* ---------------------------------------------------------------- the team strip: five plain columns, one fun colour per creature
@@ -267,7 +267,7 @@
      the full page about whoever is picked (a team member or a card). On a PC it's the side tab beside Chat; on a phone
      it sits right under the camp, so a card can be dragged straight up onto the team. */
   var colEl=document.createElement('div'); colEl.className='tcol';
-  colEl.innerHTML='<h3>Collection <small class="tcount"></small></h3><div class="tprev" id="tprev"><div id="tprevin"></div></div><div class="tgrid" id="tgrid"></div><p class="dim tcolnote" id="tcolnote"></p>';
+  colEl.innerHTML='<h3>Bag <small class="tcount"></small></h3><div class="tprev" id="tprev"><div id="tprevin"></div></div><div class="tgrid" id="tgrid"></div><p class="dim tcolnote" id="tcolnote"></p>';
   function mount(){ var ph=phone(), host=ph?$('tcolhost'):colv; if(host&&colEl.parentNode!==host) host.appendChild(colEl);
     tabCol.hidden=!S.on||ph; document.documentElement.classList.toggle('tphone',ph&&S.on); relabel();
     if(ph&&S.on&&sideNow()==='collection'){ X.sideTab('rewards'); X.pTab('team'); } }
@@ -602,7 +602,7 @@
     startPlacing(id,false); }
   function bench(id,from){ var m=M(id); if(!m||m.slot==null) return;
     if(lockOf(m)){ toast(busyWhy(m,false),true); return; }
-    var was=m.slot; smooth(function(){ m.slot=null; redraw(); },from); toast(nameOf(m)+' went back to your Collection.');
+    var was=m.slot; smooth(function(){ m.slot=null; redraw(); },from); toast(nameOf(m)+' went back to your Bag.');
     (api?api.set(id,null):demo.set(id,null)).then(function(j){ if(j&&j.members) stateIn(j); else soon(200); })
     .catch(function(e){ smooth(function(){ m.slot=was; redraw(); }); toast(errText(e),true); soon(200); }); }
   function markPads(){ var src=M(S.placing), busy=lockOf(src);
@@ -669,7 +669,7 @@
     /* looks done at once; the database has the last word */
     var was=src.slot;
     smooth(function(){ if(old) old.slot=was; src.slot=k; S.pick=id; S.spot=null; S.lift=null; stopPlacing(); redraw(); },from);
-    toast(was!=null?(old?nameOf(src)+' and '+(old.egg?'the egg':old.name)+' swapped places.':nameOf(src)+' moved over.'):old?nameOf(src)+' joined your team. '+(old.egg?'The egg':old.name)+' went back to your Collection.':nameOf(src)+' joined your team.');
+    toast(was!=null?(old?nameOf(src)+' and '+(old.egg?'the egg':old.name)+' swapped places.':nameOf(src)+' moved over.'):old?nameOf(src)+' joined your team. '+(old.egg?'The egg':old.name)+' went back to your Bag.':nameOf(src)+' joined your team.');
     (api?api.set(id,k):demo.set(id,k)).then(function(j){ if(j&&j.members) stateIn(j); else soon(200); })
     .catch(function(e){ smooth(function(){ src.slot=was; if(old) old.slot=k; redraw(); }); toast(errText(e),true); soon(200); });
     return true; }
