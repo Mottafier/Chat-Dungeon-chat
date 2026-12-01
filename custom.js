@@ -243,6 +243,17 @@
       d[o]=b[i]*(a+k*.72*c[0]/255); d[o+1]=b[i+1]*(a+k*.72*c[1]/255); d[o+2]=b[i+2]*(a+k*.72*c[2]/255); d[o+3]=255; }
     wall.ctx.putImageData(wall.img,0,0); }
 
+  /* A shop tile shows only what that item changes (Mott, 2026-12-01: in the grid they all looked the same).
+     A frame: the box with its frame, two bars standing in for the name and the words. A background: its pattern over the
+     whole tile, a little stronger than on the box, so it reads at a glance. An effect: the box only a faint shadow,
+     so the effect drawn over it is what you see. */
+  function tile(m,st,T){ var B=m.back, x, y, i;
+    if(m.g==='bg'){ var bg=BGS[m.id]||BGS.plain; for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var k=bg.at(x,y); B.put(x,y,k?mix(T.card,T.c,Math.min(1,k*1.4)):T.card,1); } return; }
+    paint(B,m.G,st,T);
+    if(m.g==='effect'){ for(i=3;i<B.d.length;i+=4) B.d[i]=B.d[i]*.3; return; }
+    y=m.G.y+Math.floor(m.G.h/2)-1; x=m.G.x+6;     /* two bars stand in for the name and the words */
+    for(i=0;i<7;i++){ B.put(x+i,y,T.name); B.put(x+i,y+1,T.name); } for(i=0;i<14;i++){ B.put(x+10+i,y,[234,217,174],.8); B.put(x+10+i,y+1,[234,217,174],.8); } }
+
   var raf=0, t0=0;
   function run(){ if(raf||view.hidden||!S.built) return; raf=requestAnimationFrame(frame); }
   function leave(){ if(raf){ cancelAnimationFrame(raf); raf=0; } if(Object.keys(S.tryOn).length){ S.tryOn={}; marks(); } }
@@ -255,9 +266,7 @@
     if(sample.G){ var F=sample.fx.B; F.clear(); (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
     minis.forEach(function(m){ var st={frame:m.g==='frame'?m.id:'plain',bg:m.g==='bg'?m.id:'plain'};
-      if(moving||m.dirty){ m.back.clear(); paint(m.back,m.G,st,T); var y=m.G.y+Math.floor(m.G.h/2)-1, x=m.G.x+6;     /* two bars stand in for the name and the words */
-        for(i=0;i<7;i++){ m.back.put(x+i,y,T.name); m.back.put(x+i,y+1,T.name); } for(i=0;i<14;i++){ m.back.put(x+10+i,y,[234,217,174],.8); m.back.put(x+10+i,y+1,[234,217,174],.8); }
-        m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(m.back.d); m.L.show(); } }
+      if(moving||m.dirty){ m.back.clear(); tile(m,st,T); m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(m.back.d); m.L.show(); } }
       if(m.g==='effect'){ m.L.B.d.set(m.back.d); FX[m.id].draw(m.L.B,m.G,T,t+m.G.w); m.L.show(); } });
     if(!still||moving) run(); }
 
