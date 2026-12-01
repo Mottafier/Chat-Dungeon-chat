@@ -7,7 +7,7 @@
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
   var p=new URLSearchParams(h.indexOf('access_token=')>=0?h.slice(1):q.slice(1)), st=p.get('state')||'', sv=localStorage.getItem('cdTwState')||'', back='/';
   localStorage.removeItem('cdTwState');
-  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } back=localStorage.getItem('cdTwBack')||'/'; }
+  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
   localStorage.removeItem('cdTwBack'); if(!/^\/(live\/[A-Za-z0-9_]{3,25}\/?)?$/.test(back)) back='/';
   history.replaceState(null,'',back); }catch(e){} })();
 if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
@@ -2405,6 +2405,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function onlineStart(){ seen={}; lastId=0; roomOpen=null;
     $('room').classList.add('online'); app.classList.add('inroom'); sideTab('chat'); layout(); document.querySelector('.head .legal').hidden=false; oldDb=false;
     $('points').hidden=false; spends=[]; showChat(); drawPoints(); myPoints(); twLink();
+    /* Twitch sent the viewer back with an error instead of a login (kept by the script at the top of the page): say it */
+    (function(){ var e=load('cdTwErr'); if(!e) return; store('cdTwErr',null); setTimeout(function(){ pmsg('Twitch sign-in failed ('+e+').','err'); },600); })();
     if($('stream').hidden){ showStream(true,true); layout(); }
     timers.push(setInterval(myPoints,15000)); timers.push(setInterval(followSpends,2500)); timers.push(setInterval(rubyWatch,60000));
     onlineRoom(); timers.push(setInterval(onlineRoom,10000)); }
