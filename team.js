@@ -852,7 +852,7 @@
   /* a new visitor is asked as soon as the Pets tab is on show; anyone else clicks the egg when they like */
   function giftAsk(){ if(!G.on||G.open||G.asked||!U.path) return;
     if(paneSeen()){ G.asked=true; setTimeout(giftOpen,still?0:700); }
-    else { if(ptNow()!=='team'&&!lk('power')) tabDot(true); if(phone()&&sideNow()!=='rewards') addDot(tabRew,true); } }
+    else { if(ptNow()!=='team'&&!lk('power')) tabDot(true); if(phone()&&sideNow()!=='rewards'){ var pb=document.querySelector('.stabs [data-side="pets"]'); addDot(pb&&pb.offsetParent?pb:tabRew,true); } } }
   function giftOpen(){ if(!G.on||G.open||S.revealing!=null||drag) return; var m=M(GIFT); if(!m) return;
     if(phone()&&sideNow()!=='rewards') X.sideTab('rewards'); if(ptNow()!=='team') X.pTab('team');
     var o=$('tgv'); if(!o){ drawTeam(); o=$('tgv'); } if(!o) return; G.open=true; G.asked=true;

@@ -824,7 +824,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
   .stabs [data-side=avatar]{flex:0 0 40px;font-size:0;gap:0}
   .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 }
-/* phones: the reward buttons live in a Rewards tab beside Chat (they're moved there by placeStore) */
+/* phones: the reward buttons live in a Drops tab beside Chat (they're moved there by placeStore) */
 .stabs [data-side=rewards]{display:none}
 .sview.rewv{padding:10px;overflow-y:auto}
 .sview.rewv .pacts{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:66px;gap:8px 6px}
@@ -1255,6 +1255,13 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .room.online .points{transition:opacity .5s ease,transform .55s cubic-bezier(.2,.9,.3,1),visibility 0s}
 html.lk-pets .room.online .points{visibility:hidden;opacity:0;transform:translateY(14px);pointer-events:none;transition:none}
 html.lk-pets .stabs [data-side=rewards]{display:none!important}
+/* phones: Drops (the instant buttons) and Pets are two side tabs of their own; the little tab row inside the store is not needed there */
+.stabs [data-side=pets]{display:none}
+@media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=pets]{display:flex} }
+html.lk-pets .stabs [data-side=pets],html.lk-power .stabs [data-side=pets]{display:none!important}
+.sview.rewv .ptabs{display:none!important}
+.stabs .tegg{display:flex}
+.stabs .tegg svg{width:18px;height:22px;display:block}
 html.lk-power #ptabs [data-pt=spawn],html.lk-power #pacts,html.lk-power .dpbar,html.lk-power .tbb.powc,html.lk-power #dbtn,html.lk-power #pbonus2{display:none!important}
 html.lk-power .sview.rewv .ptabs{display:none!important}
 html.lk-shop .stabs [data-side=shop],html.lk-shop #rbtn,html.lk-shop #pbuy{display:none!important}
@@ -1452,7 +1459,8 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <div class="side" id="side">
           <div class="stabs" role="tablist" aria-label="Side panel">
             <button type="button" role="tab" data-side="chat" aria-selected="true"><span data-px="chat:24"></span>Chat</button>
-            <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Rewards</button>
+            <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="suns:24"></span>Drops</button>
+            <button type="button" role="tab" data-side="pets" aria-selected="false" title="Pets" hidden><span data-px="cards:24"></span>Pets</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
             <button type="button" role="tab" data-side="collection" aria-selected="false" title="Collection" hidden><span data-px="cards:24"></span>Collection</button>
             <button type="button" role="tab" data-side="bag" aria-selected="false" title="Bag" hidden><span data-px="bag:24"></span>Bag</button>
@@ -2986,7 +2994,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     drawCards(); }
   function pTab(t){ if(!cards.ok||t==='make') t='spawn'; ptNow=t;
     [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-pt')===t?'true':'false'); });
-    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; $('pteam').hidden=t!=='team'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } }
+    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; $('pteam').hidden=t!=='team'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } phoneTabs(); }
   [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.addEventListener('click',function(){ pTab(b.getAttribute('data-pt')); }); });
   function deckList(){ return cards.list.filter(function(c){ return c.deck; }); }
   function drawCards(){ var pt=$('points'), now=Date.now();
@@ -3034,7 +3042,17 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(ph&&pa.parentNode!==tab) tab.appendChild(pa);
     else if(!ph&&pa.parentNode!==home){ home.insertBefore(pa,home.querySelector('.pline')); if(sideNow==='rewards') sideTab('chat'); } }
   if(phoneMq.addEventListener) phoneMq.addEventListener('change',placeStore); else if(phoneMq.addListener) phoneMq.addListener(placeStore);
-  function sideTab(t,scroll){ sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
+  /* phones: which of the two store tabs (Drops, Pets) is lit, the Pets tab's egg and its news dot */
+  function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=pets]'), tp=document.querySelector('#ptabs [data-pt=team]'); if(!bR||!bP||!tp||!phoneMq) return;
+    var split=phoneMq.matches&&!document.documentElement.classList.contains('lk-power'), eg=tp.querySelector('.tegg'), d=$('tmdot');
+    bP.hidden=!cards.ok||tp.hidden;
+    if(eg&&!bP.querySelector('.tegg')){ var nm=''; [].forEach.call(tp.childNodes,function(n){ if(n.nodeType===3) nm+=n.nodeValue; }); bP.innerHTML='<span class="tegg">'+eg.innerHTML+'</span>'+esc(nm.trim()||'Pets'); }
+    var pets=split&&sideNow==='rewards'&&ptNow==='team'&&!bP.hidden;
+    if(split&&sideNow==='rewards') bR.setAttribute('aria-selected',pets?'false':'true'); bP.setAttribute('aria-selected',pets?'true':'false');
+    var dot=bP.querySelector('.dot'), want=!pets&&((d&&!d.hidden)||!!bP.querySelector('.tnew'));
+    if(pets&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot tnew'; bP.appendChild(dot); } }
+  if(window.MutationObserver) new MutationObserver(phoneTabs).observe($('ptabs'),{subtree:true,attributes:true,childList:true});
+  function sideTab(t,scroll){ var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ p.hidden=p.getAttribute('data-view')!==t; });
     if(t==='shop'){ smsg(''); myPoints(); }
@@ -3042,8 +3060,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
     if(scroll&&window.innerWidth<1000) $('side').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
+    if(pet&&phoneMq.matches&&ptNow!=='team') pTab('team'); phoneTabs();
   }
-  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ sideTab(b.getAttribute('data-side')); }); });
+  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&phoneMq.matches&&ptNow==='team'&&!document.documentElement.classList.contains('lk-power')) pTab('spawn'); }); });
   /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
   function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
     var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
@@ -3159,7 +3178,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=12"></script>
+<script defer src="/team.js?v=13"></script>
 <script defer src="/bag.js?v=8"></script>
 <script defer src="/custom.js?v=4"></script>
 </body>
