@@ -3142,7 +3142,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the bridge for team.js (the egg/team screens, another file): the page's own helpers, nothing more. onTab(t) is
      called after every store tab change, onSide(t) after every side tab change, if team.js sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
-    needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },phone:function(){ return phoneMq.matches; },
+    needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
     get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,teamOn:null,eggReady:null,
     /* for drops.js (the Drops tab's own jars) */
@@ -3378,7 +3378,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/team.js?v=16"></script>
 <script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=11"></script>
-<script defer src="/quests.js?v=4"></script>
+<script defer src="/quests.js?v=5"></script>
 <script defer src="/drops.js?v=2"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
