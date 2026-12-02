@@ -185,7 +185,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
    becomes the enemy in the box up top; the visitor can type too. While the game plays in the page the bar stays (the game's
    own fullscreen covers it): the streamer's chat if this browser is linked to Twitch, else an empty chat that asks for it. */
 .rail{position:absolute;right:0;top:0;bottom:0;width:clamp(270px,21.5vw,340px);display:flex;flex-direction:column;gap:10px;padding:14px 14px 14px;border-left:3px solid #000;box-shadow:inset 2px 0 0 var(--mortar);background:linear-gradient(#16101f,#0f0b15);transition:transform .45s}
-.dhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:600;font-size:16px;line-height:1;letter-spacing:.06em;color:var(--parch-dim);white-space:nowrap}
+.dhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:600;font-size:16px;line-height:1;letter-spacing:.06em;color:var(--flame);white-space:nowrap}
 .dhead::before,.dhead::after{content:"";flex:1;height:2px;background:var(--mortar)}
 .dchat{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
 .dl{flex:0 0 auto;font-size:14px;line-height:1.35;color:var(--parch);padding:3px 8px;border:2px solid transparent;border-radius:3px;overflow-wrap:anywhere;transition:opacity .4s,background .12s}
@@ -209,6 +209,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dborn .tx i{font-style:normal;font-size:13px;color:var(--parch-dim)}
 .dsay{flex:0 0 auto;display:block;width:100%;height:40px;padding:0 12px;background:#08050c;border:2px solid var(--mortar);border-radius:3px;font:inherit;font-size:14px;color:var(--parch);outline:0}
 .dsay::placeholder{color:var(--parch-dim)}
+/* under the Send box: one line on what the game is, then the site links (moved here from the top bar, 2026-12-02) */
+.dabout{flex:0 0 auto;margin:0;padding:16px 8px 26px;font-size:14.5px;line-height:1.5;color:var(--parch-dim);text-align:center;text-wrap:balance}
+.dlinks{flex:0 0 auto;display:flex;justify-content:center;gap:16px;padding-top:10px;border-top:2px solid var(--mortar);font-size:12px}
+.dlinks a{color:var(--parch-dim)}
+.dlinks a:hover{color:var(--parch)}
 .dsay:focus{border-color:#9146ff}
 .dempty{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:3px}
 .dghost{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:17px;padding:14px 8px 0;-webkit-mask-image:linear-gradient(#000,transparent 92%);mask-image:linear-gradient(#000,transparent 92%)}
@@ -222,13 +227,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 body.playing .rhide{display:flex}
 /* which parts show: home = the demo; playing = the empty chat, or the real one once linked */
 .rail .dlive,.rail .dempty{display:none}
-body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsay{display:none}
+body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsay,body.playing .rail .dabout{display:none}
 body.playing .rail .dempty{display:flex}
 body.playing.linked .rail .dempty{display:none}
 body.playing.linked .rail .dlive{display:flex}
 @media (prefers-reduced-motion:reduce){ .dborn.pop img{animation:none} .dl,.game,.strip,.rail,.hero .scene img.gl{transition:none} }
-.tb .tlinks{display:flex;gap:14px;font-size:12px;margin-right:6px}
-.tb .tlinks a{color:var(--parch-dim)}
 @media (prefers-reduced-motion:reduce){ .pl-go{animation:none;opacity:1} .hero,.tb,.rail,.play{transition:none} }
 
 /* ---------- phones: join a room ---------- */
@@ -325,7 +328,6 @@ main>section{position:relative;z-index:1}
 @media (max-width:760px),(pointer:coarse) and (max-width:1024px){
   .hero{display:none}
   .F,.foot2,.tb nav{display:flex}
-  .tb .tlinks{display:none}
   .joinhero{display:flex}
   .tb{height:48px;gap:8px}
   .tb .logo .nm{display:none}
@@ -372,7 +374,6 @@ main>section{position:relative;z-index:1}
     <a href="#fill" id="tabFill"><span class="long">Fill the Dungeon</span><span class="short">Fill</span><span class="navbadge" id="livebadge" hidden></span></a>
   </nav>
   <span class="sp"></span>
-  <span class="tlinks"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></span>
   <a class="pill" id="ppill" hidden title="Your Power: spend it in the shop" href="/live/mottafierr?tab=shop"><span data-px="sun:18"></span><span class="num" id="pnum">0</span></a>
   <a class="pill ruby" id="rpill" hidden title="Your rubies: open the shop" href="/live/mottafierr?tab=shop"><span data-px="ruby:18"></span><span class="num" id="rnum">0</span></a>
   <a class="pill deck" id="dpill" hidden title="Your Deck" href="/live/mottafierr?tab=deck"><span data-px="cards:18"></span><span class="lbl">Deck</span></a>
@@ -408,6 +409,7 @@ main>section{position:relative;z-index:1}
       <div class="dborn" id="dborn" aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i>by <span id="dby">sableWitch</span></i></span></div>
       <div class="dchat" id="dchat" aria-hidden="true"></div>
       <input class="dsay" id="dsay" type="text" placeholder="Send a message" aria-label="Send a message to the practice chat" maxlength="60" autocomplete="off">
+      <p class="dabout">Chat types the enemies. You have to survive them.</p>
       <div class="dchat dlive" id="dlive" aria-live="off"></div>
       <div class="dempty" id="dempty">
         <div class="dl sys">Welcome to the chat room!</div>
@@ -416,6 +418,7 @@ main>section{position:relative;z-index:1}
         <div class="dhere">Your chat goes here</div>
         <a class="twbtn" id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
       </div>
+      <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </aside>
   </section>
 
