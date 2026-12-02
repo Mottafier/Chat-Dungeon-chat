@@ -225,6 +225,23 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .rhide{position:absolute;right:100%;top:12px;width:28px;height:36px;display:none;align-items:center;justify-content:center;padding:0;font-size:18px;line-height:1;color:var(--parch-dim);background:#16101f;border:3px solid #000;border-right:0;border-radius:4px 0 0 4px;cursor:pointer}
 .rhide:hover{color:var(--parch)}
 body.playing .rhide{display:flex}
+/* Early access (2026-12-02, Mott: anyone plays, chat linking only for approved streamers): the empty chat's button, a
+   one-time card at the first fight room and a card when a run ends. The game only says what happened (a "cdgame" event:
+   fight / death / win); everything shown is here, so the wording is easy to change. */
+.dask{flex:0 0 auto;width:100%}
+.dask[disabled]{filter:none;opacity:1;background:var(--slab-hi);color:var(--good);border-color:var(--mortar);font-weight:500;cursor:default}
+.dasknote{flex:0 0 auto;margin:0;text-align:center;font-size:13px;line-height:1.4;color:var(--parch-dim)}
+.nudge{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,5,12,.62)}
+.nudge.end{inset:7% 0 auto 0;background:none;pointer-events:none}
+.nudge .card{pointer-events:auto;position:relative;width:min(470px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 24px 22px;text-align:center;
+  background:linear-gradient(#1c1527,#120d19);border:3px solid #06040a;border-radius:4px;box-shadow:0 0 0 3px var(--mortar),0 8px 0 #000,0 0 60px rgba(0,0,0,.6)}
+.nudge .card h3{margin:0;font-family:var(--display);font-weight:700;font-size:25px;line-height:1.15;color:var(--sign);text-shadow:0 3px 0 #06040a,0 0 16px rgba(255,180,70,.45);text-wrap:balance}
+.nudge .card p{margin:0;font-size:14.5px;line-height:1.5;color:var(--parch-dim);text-wrap:balance}
+.nudge .card .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.nudge .card .x{position:absolute;right:6px;top:4px;width:30px;height:30px;padding:0;border:0;background:none;font-size:20px;line-height:1;color:var(--parch-dim);cursor:pointer}
+.nudge .card .x:hover{color:var(--parch)}
+.nudge.end .card{width:min(420px,100%);padding:18px 20px 16px;gap:11px}
+.nudge.end .card h3{font-size:21px}
 /* which parts show: home = the demo; playing = the empty chat, or the real one once linked */
 .rail .dlive,.rail .dempty{display:none}
 body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsay,body.playing .rail .dabout{display:none}
@@ -416,7 +433,9 @@ main>section{position:relative;z-index:1}
         <div class="dl bot" id="dbotempty"></div>
         <div class="dghost" id="dghost" aria-hidden="true"></div>
         <div class="dhere">Your chat goes here</div>
-        <a class="twbtn" id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
+        <button class="btn go lg dask" id="dask" type="button">Request early access</button>
+        <p class="dasknote" id="dasknote">Early access streamers get their chat making the enemies.</p>
+        <a class="twbtn" hidden id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
       </div>
       <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </aside>
@@ -1018,7 +1037,30 @@ main>section{position:relative;z-index:1}
     $('dlink').href=live(home())+'?tab=account';
     setTimeout(function(){ if(window.__fitRoom) window.__fitRoom(); },470); }
   $('rhide').addEventListener('click',function(){ document.body.classList.toggle('nochat'); railMode(); });
-  $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. Link your Twitch to let your chat make the enemies.';
+
+  /* ---------- early access (2026-12-02). Anyone can play; a streamer's chat comes in only once Mott has approved them
+     (access.html: sign in with Twitch, ask, wait). The button opens that page in a new tab, so a run in progress is never
+     lost; this page reads the answer back with the same Twitch sign-in (cdTwTok, shared by every tab of the site).
+     Its states: '' not asked, 'pending', 'approved', 'other' (turned down or switched off: no nudges). The game tells the
+     page about the first fight room and the run's end (a "cdgame" event); what each nudge says is in the play block. ---------- */
+  var ACC=(function(){ var st='', K_FIGHT='cdNudgeFight';
+    function tok(){ var t=load('cdTwTok'); return /^[A-Za-z0-9]+$/.test(t)?t:''; }
+    function draw(){ var b=$('dask'), n=$('dasknote'), tw=$('dlink');
+      b.hidden=st==='approved'; tw.hidden=st!=='approved';
+      b.disabled=st==='pending';
+      b.textContent=st==='pending'?'Requested, we\'ll let you know':'Request early access';
+      n.textContent=st==='pending'?'Your access page will say when you\'re in.':st==='approved'?'You\'re in! Link your Twitch to bring your chat.':'Early access streamers get their chat making the enemies.'; }
+    function check(){ var t=tok(); if(!t){ st=''; draw(); return; }
+      rpc('access_status',{q_twitch_token:t}).then(function(r){ var x=r&&r[0]; st=!x||!x.status?'':x.status==='pending'||x.status==='approved'?x.status:'other'; draw(); },function(){}); }
+    function open(){ try{ var w=window.open('access.html','_blank'); if(w) w.opener=null; else location.href='access.html'; }catch(e){ location.href='access.html'; } }
+    $('dask').addEventListener('click',open);
+    window.addEventListener('storage',function(e){ if(!e.key||e.key==='cdTwTok') check(); });
+    window.addEventListener('focus',check);
+    setInterval(function(){ if(!document.hidden&&tok()&&st!=='approved') check(); },60000);
+    check();
+    return { open:open, want:function(){ return st===''; }, fightSeen:function(){ return !!load(K_FIGHT); }, markFight:function(){ try{ localStorage.setItem(K_FIGHT,'1'); }catch(e){} } };
+  })();
+  $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. When a streamer with early access plays, this is where their chat types the enemies.';
   (function(){ var W=[[52,150],[70,96],[44,190],[62,120],[80,170],[48,84],[66,140],[56,200],[74,110],[50,160],[60,130],[46,180]], h=''; W.forEach(function(w){ h+='<span><i style="width:'+w[0]+'px"></i><i style="width:'+w[1]+'px"></i></span>'; }); $('dghost').innerHTML=h; })();
   $('find').addEventListener('input',drawStrip);
   $('find').addEventListener('keydown',function(e){ if(e.key!=='Enter') return; e.preventDefault();
@@ -1147,27 +1189,63 @@ main>section{position:relative;z-index:1}
   })();
 
   /* ---------- playing in the page. The game's browser build is described by play/play.json (Unity's own config: loaderUrl,
-     dataUrl, frameworkUrl, codeUrl, plus anything else createUnityInstance takes). While that file doesn't exist the room
-     just says OPENING SOON. When it does: the files load behind the picture with a real progress bar, then "Click to play"
-     pulses; the click hides the bar, the rail and the top bar and the game has the whole page (Esc, when the game lets go
-     of the mouse, brings the page back). chatdungeon.io/?play=demo walks through the same steps with no game. ---------- */
-  (function(){ var game=$('game'), ld=$('plLoad'), go=$('plGo'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search);
+     dataUrl, frameworkUrl, codeUrl, plus anything else createUnityInstance takes; written by the game's Tools/build_web.sh).
+     While that file doesn't exist the room just says OPENING SOON. When it does: the files load behind the picture with a
+     real progress bar, then "Click to play" pulses; the click hides the bar, the rail and the top bar and the game has the
+     whole page (Esc, when the game lets go of the mouse, pauses the game and brings the page back). chatdungeon.io/?play=demo
+     walks through the same steps with no game. The mouse: the game's own Plugins/WebGL/MouseLock.jslib takes it back in a
+     click on the game; this page tells the game when the browser let it go (Esc), so it pauses. ---------- */
+  (function(){ var game=$('game'), ld=$('plLoad'), go=$('plGo'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search), hadLock=false;
     if(!game||window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1024px)').matches) return;   /* (phones can't run it) */
     function show(st){ state=st; ld.hidden=st!=='load'; go.hidden=st!=='ready'; soon.hidden=st!=='soon'; err.hidden=st!=='err'; game.classList.toggle('ready',st==='ready'); }
     function prog(p){ p=Math.max(0,Math.min(1,p)); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
-    function start(){ if(state!=='ready') return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); state='play'; railMode(); if(window.__fitRoom) window.__fitRoom(); game.classList.remove('ready');
-      if(inst){ try{ cv.focus(); if(cv.requestPointerLock) cv.requestPointerLock(); }catch(e){} try{ inst.SendMessage('Web','PagePlay'); }catch(e){} } }
+    /* take the mouse inside this click; a paused game closes its pause menu once it has it (as its own Resume does) */
+    function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
+    function start(){ if(state!=='ready') return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); state='play'; railMode(); if(window.__fitRoom) window.__fitRoom(); game.classList.remove('ready'); grab(); }
     function stop(){ if(state!=='play') return; document.body.classList.remove('playing'); show('ready'); railMode(); if(window.__fitRoom) window.__fitRoom(); }
-    game.addEventListener('click',start);
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&state==='play'&&!document.pointerLockElement) stop(); });
+    game.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge')) return; start(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&state==='play'&&!document.pointerLockElement&&!$('nudge')) stop(); });
+    /* Chrome refuses the mouse for about a second after Esc, and Unity turns a refusal into an error popup: drop those quietly */
+    var rawLock=Element.prototype.requestPointerLock;
+    if(rawLock) Element.prototype.requestPointerLock=function(){ try{ var r=rawLock.apply(this,arguments); if(r&&r.catch) r.catch(function(){}); return r; }catch(e){ return undefined; } };
+    function lockError(x){ x=x&&(x.message||x.name||x)||''; return /pointer ?lock|requestPointerLock|NotAllowedError|WrongDocumentError/i.test(String(x)); }
+    window.addEventListener('unhandledrejection',function(e){ if(lockError(e.reason)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+    window.addEventListener('error',function(e){ if(lockError(e.error||e.message)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
+    document.addEventListener('pointerlockerror',function(e){ e.stopImmediatePropagation(); },true);
+    document.addEventListener('pointerlockchange',function(){ var on=document.pointerLockElement===cv;
+      if(hadLock&&!on&&inst){ try{ inst.SendMessage('Pause Menu','OnBrowserLostMouse'); }catch(e){} }   /* (the game never saw the Esc: it pauses) */
+      if(on){ var n=$('nudge'); if(n&&n.classList.contains('end')) n.remove(); }
+      hadLock=on; });
+    /* once playing, leaving the page asks first (a stray Ctrl+W) */
+    window.addEventListener('beforeunload',function(e){ if(!inst||!document.body.classList.contains('ingame')) return; e.preventDefault(); e.returnValue=''; return ''; });
+
+    /* the early access nudges (ACC above): a one-time card as the first fight room starts, and one when a run ends */
+    function nudge(kind,title,line,buttons){ var old=$('nudge'); if(old) old.remove();
+      var d=document.createElement('div'); d.className='nudge'+(kind==='end'?' end':''); d.id='nudge';
+      d.innerHTML='<div class="card" role="dialog" aria-label="'+esc(title)+'">'+(kind==='end'?'<button class="x" type="button" aria-label="Close">&times;</button>':'')+
+        '<h3>'+esc(title)+'</h3><p>'+esc(line)+'</p><div class="row"></div></div>';
+      var row=d.querySelector('.row');
+      buttons.forEach(function(b){ var e=document.createElement('button'); e.type='button'; e.className='btn lg'+(b.go?' go':''); e.textContent=b.text; e.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); b.act(); }); row.appendChild(e); });
+      var x=d.querySelector('.x'); if(x) x.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); });
+      game.appendChild(d); }
+    window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what; if(state!=='play'||!ACC.want()) return;
+      if(w==='fight'&&!ACC.fightSeen()){ ACC.markFight();
+        try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
+        nudge('fight','Your chat could be choosing this enemy','Fight rooms hold enemies other streams\' chats made. With early access, your own chat types them live while you play.',
+          [{text:'Request access',go:true,act:function(){ ACC.open(); }},{text:'Keep playing',act:grab}]); }
+      else if(w==='death'||w==='win')
+        setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','Streamers with early access have their chat make every enemy.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
+    });
+
     if(demo){ show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); return; }
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
       show('load'); prog(0);
+      cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
-        createUnityInstance(cv,cfg,prog).then(function(u){ inst=u; prog(1); show('ready'); }).catch(fail); };
+        createUnityInstance(cv,cfg,prog).then(function(u){ inst=u; window.unityInstance=u; prog(1); show('ready'); }).catch(fail); };
       document.head.appendChild(sc);
     }).catch(function(){ show('soon'); });
   })();

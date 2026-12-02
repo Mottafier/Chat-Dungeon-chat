@@ -1,0 +1,10 @@
+{
+  "loaderUrl": "play/Build/WebPlay.loader.js",
+  "dataUrl": "play/Build/WebPlay.data.unityweb",
+  "frameworkUrl": "play/Build/WebPlay.framework.js.unityweb",
+  "codeUrl": "play/Build/WebPlay.wasm.unityweb",
+  "streamingAssetsUrl": "play/StreamingAssets",
+  "companyName": "Mottafier",
+  "productName": "Chat Dungeon",
+  "productVersion": "1.0"
+}
