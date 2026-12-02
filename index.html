@@ -165,7 +165,8 @@ body.playing .rail{transform:translateX(110%)}
 .find input{flex:1;min-width:0;background:none;border:0;outline:0;font-family:var(--display);font-size:17px;color:var(--parch)}
 .find input::placeholder{color:var(--parch-dim);opacity:.85}
 .find input::-webkit-search-cancel-button{display:none}
-.rbody{flex:0 1 auto;min-height:120px;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;padding:3px 10px 18px 3px;margin-right:-10px;scrollbar-width:thin;scrollbar-color:var(--edge) #08050c}
+.rbody:has(.rfeat,.rgrid){min-height:120px}
+.rbody{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:16px;padding:3px 10px 18px 3px;margin-right:-10px;scrollbar-width:thin;scrollbar-color:var(--edge) #08050c}
 .rbody::-webkit-scrollbar{width:10px}
 .rbody::-webkit-scrollbar-track{background:#08050c;border:2px solid #000}
 .rbody::-webkit-scrollbar-thumb{background:var(--edge);border:2px solid #000}
@@ -190,7 +191,8 @@ a.rt:hover .pic,a.rt:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .demo.tight{flex:0 0 auto;gap:8px;padding:10px 16px 12px}
 .dhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:600;font-size:16px;line-height:1;letter-spacing:.06em;color:var(--parch-dim);white-space:nowrap}
 .dhead::before,.dhead::after{content:"";flex:1;height:2px;background:var(--mortar)}
-.dchat{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
+.dchat{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
+.dbadge{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:5px}
 .demo.tight .dchat,.dborn .tx .say,.demo.tight .dborn .tx .by{display:none}
 .demo.tight .dborn .tx .say{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dl{flex:0 0 auto;font-size:14px;line-height:1.35;color:var(--parch);padding:3px 8px;border:2px solid transparent;border-radius:3px;overflow-wrap:anywhere;transition:opacity .4s,background .12s}
@@ -390,8 +392,8 @@ main>section{position:relative;z-index:1}
       <div class="rbody" id="rbody"></div>
       <div class="demo" id="demo" role="img" aria-label="Chats come to life: chat types an enemy, one message is picked, and it becomes an enemy the streamer has to fight.">
         <h3 class="dhead" aria-hidden="true">Chats come to life</h3>
-        <div class="dchat" id="dchat" aria-hidden="true"></div>
         <div class="dborn" id="dborn" aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i class="by">by <span id="dby">sableWitch</span></i><i class="say" id="dsay">sableWitch: scarecrow covered in emoji stickers</i></span></div>
+        <div class="dchat" id="dchat" aria-hidden="true"></div>
       </div>
     </aside>
   </section>
@@ -947,10 +949,11 @@ main>section{position:relative;z-index:1}
     var COL=['#ff8a5c','#7fd6ff','#c2a3ff','#6fdc9a','#ff9bd2','#f2c94c'],
         FILL=[['grimbo','a giant angry toaster'],['ratqueen','my landlord'],['bonk','skeleton playing a trumpet'],['vex_tv','goose with a knife'],['OldManKeys','a very polite dragon'],['LanternLad','100 tiny wizards'],['nyx','haunted vending machine'],['tofu','a wizard who is bad at magic'],['mossgoblin','shrimp with a sword']],
         WIN=[{by:'pixelkat_',say:'a flying dog that waves football flags',name:'Flag Hound',img:'demo/hound.webp'},{by:'sableWitch',say:'scarecrow covered in emoji stickers',name:'Emoji Scarecrow',img:'demo/scarecrow.webp'}],
+        BOT='<svg class="dbadge" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="#7b6a96"/><path fill="#fff" d="M7.4 2.5h1.2v1.7H12v6.6H4V4.2h3.4zM5.6 6v2h1.6V6zm3.2 0v2h1.6V6zM5.6 9.2v.8h4.8v-.8zM4.8 11.6h6.4v1.6H4.8z"/></svg>',
         r=0, f=0, still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
-    function line(u,t,bot){ var d=document.createElement('div'), b=document.createElement('b'); d.className='dl'+(bot?' bot':''); b.textContent=u;
+    function line(u,t,bot){ var d=document.createElement('div'), b=document.createElement('b'); d.className='dl'+(bot?' bot':''); b.textContent=u; if(bot) d.innerHTML=BOT;
       b.style.color=bot?'var(--flame)':COL[(u.length*7+u.charCodeAt(0))%COL.length]; d.appendChild(b); d.appendChild(document.createTextNode(': '+t)); chat.appendChild(d);
-      while(chat.children.length>10) chat.removeChild(chat.firstChild); return d; }
+      while(chat.children.length>1&&chat.scrollHeight>chat.clientHeight+1) chat.removeChild(chat.firstChild); return d; }   /* (fills from the top; the oldest line leaves when it is full) */
     function card(w,pop){ $('dimg').src=w.img; $('dname').textContent=w.name; $('dby').textContent=w.by; $('dsay').textContent=w.by+': '+w.say; if(pop){ born.classList.remove('pop'); void born.offsetWidth; born.classList.add('pop'); } }
     function set(w,at){ var a=[],i; for(i=0;i<3;i++) a.push(FILL[f++%FILL.length]); a.splice(at,0,[w.by,w.say]); return a; }
     function round(){
