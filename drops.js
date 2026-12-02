@@ -97,7 +97,7 @@
   function size(){ if(!el.root||el.root.hidden) return; var phone=X.phone(), fixed=!phone&&root.matchMedia('(min-width:1000px)').matches&&!!el.root.closest('.points'), h, w=el.root.clientWidth, z;
     el.root.classList.toggle('fixed',fixed); h=fixed?Math.max(112,Math.min(320,availH()-2)):0; el.root.style.height=fixed?h+'px':''; if(!fixed) h=el.root.clientHeight;
     if(phone) z=3; else { z=Math.floor((h-44)/JH); z=Math.max(2,Math.min(4,z,Math.floor((w/4-24)/JW))); }
-    if(z!==S.z||!el.root.style.getPropertyValue('--z')){ S.z=z; el.root.style.setProperty('--z',z); } boxes(); }
+    if(z!==S.z||!el.root.style.getPropertyValue('--z')){ S.z=z; el.root.style.setProperty('--z',z); } }
   /* click = one pour; hold = keep pouring */
   function hold(b,a){ var t=0, iv=0, held=false;
     function stop(){ clearTimeout(t); clearInterval(iv); t=iv=0; }
@@ -109,7 +109,6 @@
   function run(){ if(raf||!el.root||el.root.hidden||!S.on) return; last=0; raf=requestAnimationFrame(frame); }
   function frame(now){ raf=0; if(!el.root||el.root.hidden||document.hidden) return; var dt=last?Math.min(.05,(now-last)/1000):.016, more=false, a; last=now;
     if(el.pick.hidden||el.root.classList.contains('swap')) for(a in el.j) if(el.j[a].paint(dt)) more=true;
-    if(!el.pick.hidden&&fxBoxes(now/1000)) more=true;
     if(more) raf=requestAnimationFrame(frame); }
 
   function draw(){ if(!el.root) return; var poor=X.account&&X.pts.n<S.chip;
@@ -170,35 +169,29 @@
     S.busy=true; api.offer(a).then(function(o){ S.busy=false; if(o&&o.cards&&o.cards.length){ S.cards[a]=o; S.offers[a]=o.id; show(a); } else { delete S.offers[a]; draw(); } })
       .catch(function(){ S.busy=false; }); }
 
-  var looks={}, boxList=[];
-  function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
+    function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
     h+='<h3 class="dp-h k-'+k[1]+'"><span>'+X.pix(k[1],24)+'Send one in</span></h3><div class="dp-row">';
     o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.sprite!=null||c.by!=null;
       h+='<button type="button" class="dp-c k-'+k[1]+'" data-i="'+i+'" style="--i:'+i+'">'
         +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
-        +(enemy?'<span class="dp-box" data-by="'+esc(String(c.by||'').toLowerCase())+'"><canvas class="dp-bk" aria-hidden="true"></canvas><span class="dp-txt"><b>'+esc(c.by||'chat')+'</b>: '+esc(c.text||'')+'</span><canvas class="dp-fx" aria-hidden="true"></canvas></span>'
-               :'<span class="dp-what"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
+        +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
+               :'<span class="dp-cap thing"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
         +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.pts&&X.pts.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
-    h+='</div>'; el.pick.innerHTML=h; el.pick.hidden=false; el.root.classList.add('swap','picking'); boxList=[];
-    var names=[]; [].forEach.call(el.pick.querySelectorAll('.dp-box'),function(b){ var n=b.getAttribute('data-by'); boxList.push({el:b,by:n,back:b.querySelector('.dp-bk'),fx:b.querySelector('.dp-fx')}); if(n&&!looks[n]&&names.indexOf(n)<0) names.push(n); });
-    boxes(); if(names.length) api.looks(names).then(function(r){ if(r&&typeof r==='object'){ names.forEach(function(n){ if(r[n]) looks[n]=r[n]; }); boxes(); } }).catch(function(){});
+    h+='</div>'; el.pick.innerHTML=h; el.pick.hidden=false; el.root.classList.add('swap','picking');
+    [].forEach.call(el.pick.querySelectorAll('.dp-art .cspr'),trim);
     anim(el.jars,[{transform:'none',opacity:1},{transform:'translateY(18px)',opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).then(function(){ el.root.classList.remove('swap'); });
     [].forEach.call(el.pick.querySelectorAll('.dp-c'),function(c,i){ anim(c,[{transform:'translateY(-46px) scale(.9)',opacity:0},{transform:'translateY(5px) scale(1.03,.97)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:360,delay:140+i*90,easing:'ease-out',fill:'backwards'}); });
     anim(el.pick.querySelector('.dp-h'),[{opacity:0},{opacity:1}],{duration:260,fill:'backwards'}); run(); }
 
-  /* every enemy's words sit on its maker's own chatbox (the Customize tab's looks, drawn by the same code) */
-  function startColor(E,name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return E.BASICS[n%E.BASICS.length]; }
-  function boxes(){ var E=root.CDCUSTOM&&root.CDCUSTOM.ENGINE; if(!el.pick||el.pick.hidden) return;
-    boxList.forEach(function(b){ var w=Math.ceil(b.el.offsetWidth/2), h=Math.ceil(b.el.offsetHeight/2); if(!w||!h) return;
-      if(!E){ b.el.classList.add('plain'); return; } b.el.classList.remove('plain');
-      var L=looks[b.by]||{}, col=/^#[0-9a-f]{6}$/i.test(L.color||'')?L.color:startColor(E,b.by), T=E.tones(E.rgb(col)), M=E.M;
-      b.G={x:M,y:M,w:w,h:h}; b.T=T; b.fxn=E.FX[L.effect]&&L.effect!=='none'?E.FX[L.effect]:null;
-      [b.back,b.fx].forEach(function(cv){ cv.width=w+2*M; cv.height=h+2*M; cv.style.width=(w+2*M)*2+'px'; cv.style.height=(h+2*M)*2+'px'; });
-      var B=new E.Buf(w+2*M,h+2*M); E.paint(B,b.G,{frame:E.FRAMES[L.frame]?L.frame:'plain',bg:E.BGS[L.bg]?L.bg:'plain'},T);
-      var g=b.back.getContext('2d'), im=g.createImageData(B.w,B.h); im.data.set(B.d); g.putImageData(im,0,0);
-      b.FB=new E.Buf(B.w,B.h); b.fim=b.fx.getContext('2d').createImageData(B.w,B.h);
-      b.el.querySelector('b').style.color=E.hex(T.name); b.el.style.setProperty('--glow','rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.45)'); }); }
-  function fxBoxes(t){ var any=false; if(still) return false; boxList.forEach(function(b){ if(!b.fxn||!b.FB) return; any=true; b.FB.clear(); b.fxn.draw(b.FB,b.G,b.T,t); b.fim.data.set(b.FB.d); b.fx.getContext('2d').putImageData(b.fim,0,0); }); return any; }
+  /* the maker's name is written in their chat colour (the one their name works out to); the sprite loses the empty
+     pixels round it, so what is drawn fills the card */
+  function nameCol(name){ var E=root.CDCUSTOM&&root.CDCUSTOM.ENGINE, n=0, i; if(!E) return '#ffb23a'; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0;
+    try{ return E.hex(E.tones(E.rgb(E.BASICS[n%E.BASICS.length])).name); }catch(e){ return '#ffb23a'; } }
+  function trim(img){ function go(){ try{ var w=img.naturalWidth, h=img.naturalHeight; if(!w||!h||w>256||h>256) return; var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var g=cv.getContext('2d'); g.drawImage(img,0,0);
+      var d=g.getImageData(0,0,w,h).data, x0=w, y0=h, x1=-1, y1=-1, x, y; for(y=0;y<h;y++) for(x=0;x<w;x++) if(d[(y*w+x)*4+3]>16){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; }
+      if(x1<0||(x0===0&&y0===0&&x1===w-1&&y1===h-1)) return; var c2=document.createElement('canvas'); c2.width=x1-x0+1; c2.height=y1-y0+1; c2.getContext('2d').drawImage(cv,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);
+      img.removeAttribute('width'); img.removeAttribute('height'); img.src=c2.toDataURL(); }catch(e){} }
+    if(img.dataset.trim) return; img.dataset.trim='1'; if(img.complete&&img.naturalWidth) go(); else img.addEventListener('load',go,{once:true}); }
 
   /* ================================================================ the pick: the lid slams on it and it ships */
   function choose(i){ var p=S.pick; if(!p||S.busy) return; var o=S.cards[p.a], cs=[].slice.call(el.pick.querySelectorAll('.dp-c')), c=cs[i]; if(!c||!o) return;
@@ -224,7 +217,7 @@
       anim(c,[{transform:'none',easing:'ease-out'},{transform:'translateY(7px) scale(1.06,.9)',offset:.22,easing:'cubic-bezier(.5,0,.9,.4)'},{transform:'translateY(-'+up+'px) rotate(7deg) scale(.96,1.04)'}],{duration:640,delay:260,fill:'forwards'})
       .then(function(){ delete S.offers[p.a]; delete S.cards[p.a]; if(S.m[p.a]) S.m[p.a].pool=0; el.j[p.a].shown=0; el.j[p.a].level=0; S.busy=false; close();
         if(X.meterIn&&!DEMO) X.meterIn(r.ok,true); else take(r.ok,true); }); }); }
-  function close(){ S.pick=null; el.pick.hidden=true; el.pick.innerHTML=''; boxList=[]; el.root.classList.remove('picking','sent');
+  function close(){ S.pick=null; el.pick.hidden=true; el.pick.innerHTML=''; el.root.classList.remove('picking','sent');
     [].forEach.call(el.root.querySelectorAll('.dj.pop'),function(b){ b.classList.remove('pop'); var ck=b.querySelector('.dj-cork'); if(ck.getAnimations) ck.getAnimations().forEach(function(a){ a.cancel(); }); anim(ck,[{transform:'translateY(-30px)',opacity:0},{transform:'translateY(2px)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:260}); });
     if(el.jars.getAnimations) el.jars.getAnimations().forEach(function(a){ a.cancel(); });
     anim(el.jars,[{transform:'translateY(18px)',opacity:0},{transform:'none',opacity:1}],{duration:240,easing:'ease-out'}); draw();
@@ -235,8 +228,7 @@
   var api={
     chip:function(a,n){ if(DEMO) return demo.chip(a,n); var args={q_code:X.room,q_name:X.me,q_action:a,q_n:n}; return X.rpc('meter_chip',X.withTok(args)); },
     offer:function(a){ if(DEMO) return demo.offer(a); return X.rpc('drop_offer',X.withTok({q_code:X.room,q_name:X.me,q_action:a})); },
-    pick:function(a,id,i){ if(DEMO) return demo.pick(a,id,i); return X.rpc('drop_pick',X.withTok({q_code:X.room,q_name:X.me,q_action:a,q_offer:id,q_pick:i})); },
-    looks:function(names){ if(DEMO) return demo.looks(names); return X.rpc('chatbox_looks',{q_names:names}); }
+    pick:function(a,id,i){ if(DEMO) return demo.pick(a,id,i); return X.rpc('drop_pick',X.withTok({q_code:X.room,q_name:X.me,q_action:a,q_offer:id,q_pick:i})); }
   };
   var demo={m:{random_enemy:{pool:15,goal:30},random_item:{pool:0,goal:20},random_gun:{pool:5,goal:20},random_event:{pool:40,goal:100}},offers:{},id:1,data:null,
     json:function(extra){ var j={solo:true,chip:5,poll:3,passive:20,cap:1000,live:true,meters:JSON.parse(JSON.stringify(demo.m)),offers:{},points:X.pts.n,spawns:[]}, a; for(a in demo.offers) j.offers[a]=demo.offers[a].id; if(extra) for(a in extra) j[a]=extra[a]; return j; },
@@ -244,8 +236,7 @@
     chip:function(a,n){ return new Promise(function(res){ setTimeout(function(){ var m=demo.m[a], took=Math.min(n,Math.ceil((m.goal-m.pool)/5)); m.pool+=took*5; var ex={took:took,points:X.pts.n+(n-took)*5+waiting()*5};
       if(m.pool>=m.goal){ demo.offers[a]=demo.make(a); ex.offer=demo.offers[a]; } res(demo.json(ex)); },120); }); },
     offer:function(a){ return Promise.resolve(demo.offers[a]||null); },
-    pick:function(a,id,i){ return new Promise(function(res){ setTimeout(function(){ delete demo.offers[a]; demo.m[a].pool=0; res(demo.json({request:0})); },250); }); },
-    looks:function(names){ var D=demo.data||{}, r={}; names.forEach(function(n){ if(D.looks&&D.looks[n]) r[n]=D.looks[n]; }); return Promise.resolve(r); }
+    pick:function(a,id,i){ return new Promise(function(res){ setTimeout(function(){ delete demo.offers[a]; demo.m[a].pool=0; res(demo.json({request:0})); },250); }); }
   };
 
   root.CDDROPS={take:DEMO?function(){}:take,draw:draw,S:S,get on(){ return S.on; }};
