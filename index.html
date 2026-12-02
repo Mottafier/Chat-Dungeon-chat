@@ -211,12 +211,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dborn .tx i{font-style:normal;font-size:13px;color:var(--parch-dim)}
 .dsay{flex:1 1 0;min-width:0;display:block;height:40px;padding:0 12px;background:#08050c;border:2px solid var(--mortar);border-radius:3px;font:inherit;font-size:14px;color:var(--parch);outline:0}
 .dsay::placeholder{color:var(--parch-dim)}
-/* under the Send box, like Twitch's own row: what to type on the left, the Chat button on the right. Site links sit at
+/* under the Send box, like Twitch's own row: the Chat button sits to the right of the box. Site links sit at
    the very bottom of the bar, small and quiet (2026-12-02). */
-.dsend{flex:0 0 auto;display:flex;align-items:stretch;gap:8px}
-.dsend button{flex:0 0 auto;padding:0 14px;border:0;border-radius:4px;background:#9146ff;color:#fff;font:600 13px/1 var(--body);cursor:pointer;transition:background-color .12s}
+.dsend{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.dsend button{flex:0 0 auto;height:30px;padding:0 10px;border:0;border-radius:4px;background:#9146ff;color:#fff;font:600 13px/1 var(--body);cursor:pointer;transition:background-color .12s}
 .dsend button:hover{background:#772ce8}
-.dtry{flex:0 0 auto;margin:-3px 0 0;text-align:center;font-size:12.5px;line-height:1.2;color:var(--parch-dim)}
 .dlinks{flex:0 0 auto;display:flex;justify-content:center;gap:18px;margin:2px 0 -4px;font-family:var(--display);font-size:13px;letter-spacing:.03em}
 .dlinks a{color:var(--edge);text-decoration:none}
 .dlinks a:hover,.dlinks a:focus-visible{color:var(--parch)}
@@ -233,7 +232,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 body.playing .rhide{display:flex}
 /* which parts show: home = the demo; playing = the empty chat, or the real one once linked */
 .rail .dlive,.rail .dempty{display:none}
-body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsend,body.playing .rail .dtry{display:none}
+body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsend{display:none}
 body.playing .rail .dempty{display:flex}
 body.playing.linked .rail .dempty{display:none}
 body.playing.linked .rail .dlive{display:flex}
@@ -415,7 +414,6 @@ main>section{position:relative;z-index:1}
       <div class="dborn" id="dborn" aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i>by <span id="dby">sableWitch</span></i></span></div>
       <div class="dchat" id="dchat" aria-hidden="true"></div>
       <div class="dsend"><input class="dsay" id="dsay" type="text" placeholder="Send a message" aria-label="Send a message to the practice chat" maxlength="60" autocomplete="off"><button type="button" id="dgo">Chat</button></div>
-      <p class="dtry">Try it: type any enemy</p>
       <div class="dchat dlive" id="dlive" aria-live="off"></div>
       <div class="dempty" id="dempty">
         <div class="dl sys">Welcome to the chat room!</div>
