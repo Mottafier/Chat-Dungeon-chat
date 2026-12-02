@@ -188,6 +188,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:600;font-size:16px;line-height:1;letter-spacing:.06em;color:var(--flame);white-space:nowrap}
 .dhead::before,.dhead::after{content:"";flex:1;height:2px;background:var(--mortar)}
 .dchat{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;gap:3px}
+/* the demo chat sits on the Send box like a real chat: newest line at the bottom, older ones slide out under a short fade at the top */
+#dchat{justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px)}
 .dl{flex:0 0 auto;font-size:14px;line-height:1.35;color:var(--parch);padding:3px 8px;border:2px solid transparent;border-radius:3px;overflow-wrap:anywhere;transition:opacity .4s,background .12s}
 .dl b{font-weight:700}
 .dl.bot,.dl.sys{color:var(--parch-dim)}
@@ -209,11 +211,15 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dborn .tx i{font-style:normal;font-size:13px;color:var(--parch-dim)}
 .dsay{flex:0 0 auto;display:block;width:100%;height:40px;padding:0 12px;background:#08050c;border:2px solid var(--mortar);border-radius:3px;font:inherit;font-size:14px;color:var(--parch);outline:0}
 .dsay::placeholder{color:var(--parch-dim)}
-/* under the Send box: one line on what the game is, then the site links (moved here from the top bar, 2026-12-02) */
-.dabout{flex:0 0 auto;margin:0;padding:16px 8px 26px;font-size:14.5px;line-height:1.5;color:var(--parch-dim);text-align:center;text-wrap:balance}
-.dlinks{flex:0 0 auto;display:flex;justify-content:center;gap:16px;padding-top:10px;border-top:2px solid var(--mortar);font-size:12px}
-.dlinks a{color:var(--parch-dim)}
-.dlinks a:hover{color:var(--parch)}
+/* under the Send box, like Twitch's own row: what to type on the left, the Chat button on the right. Site links sit at
+   the very bottom of the bar, small and quiet (2026-12-02). */
+.dsend{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:-2px}
+.dsend span{font-size:12.5px;line-height:1.2;color:var(--parch-dim)}
+.dsend button{flex:0 0 auto;height:30px;padding:0 12px;border:0;border-radius:4px;background:#9146ff;color:#fff;font:600 13px/1 var(--body);cursor:pointer;transition:background-color .12s}
+.dsend button:hover{background:#772ce8}
+.dlinks{flex:0 0 auto;display:flex;justify-content:center;gap:18px;margin:2px 0 -4px;font-family:var(--display);font-size:13px;letter-spacing:.03em}
+.dlinks a{color:var(--edge);text-decoration:none}
+.dlinks a:hover,.dlinks a:focus-visible{color:var(--parch)}
 .dsay:focus{border-color:#9146ff}
 .dempty{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:3px}
 .dghost{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:17px;padding:14px 8px 0;-webkit-mask-image:linear-gradient(#000,transparent 92%);mask-image:linear-gradient(#000,transparent 92%)}
@@ -227,7 +233,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 body.playing .rhide{display:flex}
 /* which parts show: home = the demo; playing = the empty chat, or the real one once linked */
 .rail .dlive,.rail .dempty{display:none}
-body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsay,body.playing .rail .dabout{display:none}
+body.playing .rail .dborn,body.playing .rail #dchat,body.playing .rail .dsay,body.playing .rail .dsend{display:none}
 body.playing .rail .dempty{display:flex}
 body.playing.linked .rail .dempty{display:none}
 body.playing.linked .rail .dlive{display:flex}
@@ -409,7 +415,7 @@ main>section{position:relative;z-index:1}
       <div class="dborn" id="dborn" aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i>by <span id="dby">sableWitch</span></i></span></div>
       <div class="dchat" id="dchat" aria-hidden="true"></div>
       <input class="dsay" id="dsay" type="text" placeholder="Send a message" aria-label="Send a message to the practice chat" maxlength="60" autocomplete="off">
-      <p class="dabout">Chat types the enemies. You have to survive them.</p>
+      <div class="dsend"><span>Try it: type any enemy</span><button type="button" id="dgo">Chat</button></div>
       <div class="dchat dlive" id="dlive" aria-live="off"></div>
       <div class="dempty" id="dempty">
         <div class="dl sys">Welcome to the chat room!</div>
@@ -964,7 +970,9 @@ main>section{position:relative;z-index:1}
       DCOL=['#ff8a5c','#7fd6ff','#c2a3ff','#6fdc9a','#ff9bd2','#f2c94c'];
   function chatLine(box,u,t,kind,color){ var d=document.createElement('div'), b=document.createElement('b'); d.className='dl'+(kind?' '+kind:''); if(kind==='bot') d.innerHTML=BOT; b.textContent=u;
     b.style.color=kind==='bot'?'var(--flame)':(/^#[0-9a-f]{6}$/i.test(color||'')?color:DCOL[(u.length*7+u.charCodeAt(0))%DCOL.length]); d.appendChild(b); d.appendChild(document.createTextNode(': '+t)); box.appendChild(d);
-    while(box.children.length>1&&box.scrollHeight>box.clientHeight+1) box.removeChild(box.firstChild); return d; }   /* (fills from the top; the oldest line leaves when it is full) */
+    if(box.id==='dchat'){ while(box.children.length>36) box.removeChild(box.firstChild); }   /* the demo is pinned to the bottom, old lines leave off the top */
+    else while(box.children.length>1&&box.scrollHeight>box.clientHeight+1) box.removeChild(box.firstChild);
+    return d; }
   (function(){ var chat=$('dchat'), born=$('dborn'), say=$('dsay'); if(!chat) return;
     var FILL=[['grimbo','a giant angry toaster'],['ratqueen','my landlord'],['bonk','skeleton playing a trumpet'],['vex_tv','goose with a knife'],['OldManKeys','a very polite dragon'],['LanternLad','100 tiny wizards'],['nyx','haunted vending machine'],['tofu','a wizard who is bad at magic'],['mossgoblin','shrimp with a sword']],
         WIN=[{by:'pixelkat_',say:'a flying dog that waves football flags',name:'Flag Hound',img:'demo/hound.webp'},{by:'sableWitch',say:'scarecrow covered in emoji stickers',name:'Emoji Scarecrow',img:'demo/scarecrow.webp'}],
@@ -987,10 +995,12 @@ main>section{position:relative;z-index:1}
       T(function(){ card(w,true); if(me) line('ChatDungeonio','On a live stream that just became a real enemy. Pick a streamer below and try it.',true); },t);
       T(round,t+(me?8000:5000));
     }
-    say.addEventListener('keydown',function(e){ if(e.key!=='Enter') return; var t=this.value.replace(/\s+/g,' ').trim(); if(!t) return; this.value='';
-      timers.forEach(clearTimeout); timers=[]; dim(null); mine={el:line('you',t),text:t}; T(round,500); });
+    function send(){ var t=say.value.replace(/\s+/g,' ').trim(); if(!t){ say.focus(); return; } say.value='';
+      timers.forEach(clearTimeout); timers=[]; dim(null); mine={el:line('you',t),text:t}; T(round,500); }
+    say.addEventListener('keydown',function(e){ if(e.key==='Enter') send(); }); $('dgo').addEventListener('click',send);
     /* resting picture: the round before, already finished */
-    var w0=WIN[1]; line('ChatDungeonio','Type an enemy! 10 seconds',true); set(w0,2).forEach(function(l,i){ var e=line(l[0],l[1]); if(i===2) e.classList.add('win'); }); card(w0,false);
+    var w0=WIN[1], g; for(g=0;g<5;g++){ line('ChatDungeonio','Type an enemy! 10 seconds',true); set(w0,-1).forEach(function(l){ line(l[0],l[1]); }); } dim(null);   /* older rounds, so the chat is full from the first look */
+    line('ChatDungeonio','Type an enemy! 10 seconds',true); set(w0,2).forEach(function(l,i){ var e=line(l[0],l[1]); if(i===2) e.classList.add('win'); }); card(w0,false);
     if(!still) T(round,3000);
   })();
   /* While the game plays in the page. Linked to Twitch (a signed-in name that isn't a guest): the bar shows that channel's
