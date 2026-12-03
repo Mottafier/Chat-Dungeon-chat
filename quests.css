@@ -38,6 +38,9 @@
 .qz-row.got{min-height:44px;padding-top:5px;padding-bottom:5px;background:#101116;border-color:color-mix(in srgb,var(--c) 26%,#2c2e37);box-shadow:none}
 .qz-row.got::after{background:color-mix(in srgb,var(--c) 26%,#2c2e37)}
 .qz-row.got .qz-t{color:#6f7484;text-shadow:none;font-size:19px}
+/* the quest's name is the big line, what to do is under it */
+.qz-d{margin-top:-3px;font-size:15px;line-height:1.2;color:#c3c6d3;overflow-wrap:anywhere}
+.qz-row.got .qz-d{color:#5d6170}
 .qz-row.got .qz-t small{opacity:0}
 .qz-row.got .qz-bar{height:0;margin-top:-6px;opacity:0}
 .qz-row.got .qz-rw{opacity:.28;filter:saturate(.4)}

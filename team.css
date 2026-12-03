@@ -565,3 +565,5 @@ button.tsegg:hover,button.tsegg:focus-visible,.tsegg.on{background:linear-gradie
 .tsegbuy:active{transform:translateY(2px)}
 .tsegbuy:disabled{cursor:wait;filter:saturate(.6) brightness(.85)}
 .tsegf .trverr{text-align:center}
+/* a free egg (a quest's egg reward): the tag says Free, with no ruby */
+.tsegg.free .tag>:not(b),.tsegbuy.free>:not(b){display:none}

@@ -891,7 +891,8 @@
      it hatch into?" (20 letters) right under it, in the Shop; buying it takes the rubies, the egg flies to the Pets tab
      and stands on the first free spot, and the egg's shelf folds away for good. A database without shop_egg shows nothing. */
   var E={el:null,open:false,busy:false};
-  function eggPrice(){ return S.shopEgg&&(S.shopEgg.price|0)||50; }
+  /* a quest's egg reward makes it free (price 0): the tag says Free, with no ruby */
+  function eggPrice(){ return S.shopEgg&&S.shopEgg.price!=null?Math.max(0,S.shopEgg.price|0):50; }
   function eggShows(){ return !!(S.on&&S.shopEgg&&S.shopEgg.show); }
   function eggShopSync(){ var shop=document.querySelector('.sview.shopv'); if(!shop) return;
     if(!eggShows()){ if(E.el&&!E.busy){ E.el.remove(); E.el=null; E.open=false; } return; }
@@ -907,7 +908,8 @@
       b.addEventListener('click',eggTap);
       b.addEventListener('mouseenter',function(){ if(!E.open) say('An egg! What it hatches into is up to you.'); });
       $('tsegf').addEventListener('submit',function(e){ e.preventDefault(); eggBuy(); }); }
-    $('tsegp').textContent=eggPrice(); $('tsegbuy').querySelector('b').textContent=eggPrice(); $('tsegw').maxLength=WORD_MAX;
+    var pr=eggPrice(), fr=pr===0; $('tsegp').textContent=fr?'Free':pr; $('tsegbuy').querySelector('b').textContent=fr?'Free':pr; $('tsegw').maxLength=WORD_MAX;
+    $('tsegg').classList.toggle('free',fr); $('tsegbuy').classList.toggle('free',fr);
     $('tsegg').classList.toggle('poor',(X.pts&&X.pts.rubies|0)<eggPrice()); }
   function say(t,cls){ if(typeof X.smsg==='function') X.smsg(t,cls); }
   /* buying needs Twitch (a guest can look): the keeper says so and the Sign in with Twitch button bounces */
