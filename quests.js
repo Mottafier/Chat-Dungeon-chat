@@ -24,7 +24,10 @@
   var view=document.querySelector('.sview[data-view="quests"]'), tab=document.querySelector('.stabs [data-side="quests"]');
 
   /* chatbox colours (the Customize tab's basics): the three dailies, and one per kind of quest */
-  var DAY=['#3db8ff','#9a4dff','#ff5fc4'], GROUP={pets:'#2fbf4f',chaos:'#e8324a',explorer:'#3db8ff',legend:'#ffe14d'};
+  /* a quest's colour is its tier's (Mott 2026-12-03: "tier I is always the same color, and each tier has its own"): I green,
+     II blue, III purple, IV orange, V red, VI gold, VII pink, VIII teal, IX white. The Owner Dashboard's Quests tab uses the same. */
+  var DAY=['#3db8ff','#9a4dff','#ff5fc4'], TIER=['#2fbf4f','#3db8ff','#9a4dff','#ffb23a','#e8324a','#ffe14d','#ff5fc4','#19c7b0','#f0ead8'];
+  function tierColor(q){ return TIER[Math.max(1,Math.min(9,(q.tier|0)||1))-1]; }
 
   /* ---------- small pictures of its own ---------- */
   var PAL={k:'#0b0706',w:'#f4ecd8',a:'#ead9ae',A:'#b9a67c',y:'#ffc93a',r:'#e8324a',R:'#b3122d',g:'#6f6a66',e:'#5fcf4a',E:'#16a83a'};
@@ -56,29 +59,21 @@
       daily:[{id:'s1',title:'Spend 50 Power',n:50,of:50,state:'done',reward:{kind:'rubies',n:10}},
              {id:'s2',title:'Link your Twitch',n:0,of:1,state:'open',reward:{kind:'egg'}},
              {id:'s3',title:'Hatch your first egg',n:0,of:1,state:'shut',reward:{kind:'rubies',n:20}}],quests:[]};
-    return {on:true,starter:false,reset_in:7*3600+12*60,
-      daily:[{id:'d1',title:'Spend 100 Power',n:60,of:100,state:'open',reward:{kind:'rubies',n:10}},
-             {id:'d2',title:'Send a pet into the dungeon',n:1,of:1,state:'done',reward:{kind:'rubies',n:10}},
-             {id:'d3',title:'Hit the streamer',n:0,of:1,state:'open',reward:{kind:'rubies',n:15}}],
+    return {on:true,starter:false,reset_in:0,daily:[],
       quests:[
-        {id:'p2',group:'pets',title:'Evolve a pet',n:1,of:1,state:'done',reward:{kind:'frame',id:'vines'}},
-        {id:'p3',group:'pets',title:'Own 3 pets',n:1,of:3,state:'open',reward:{kind:'egg'}},
-        {id:'c1',group:'chaos',title:'Get picked by the roulette',n:0,of:1,state:'open',reward:{kind:'effect',id:'sparkles'}},
-        {id:'c3',group:'chaos',title:'Kill the streamer 10 times',n:3,of:10,state:'open',reward:{kind:'frame',id:'gold'}},
-        {id:'c4',group:'chaos',title:'Be alive at the Void Walk',n:0,of:1,state:'open',reward:{kind:'bg',id:'stars'}},
-        {id:'e2',group:'explorer',title:'Watch 3 streamers',n:1,of:3,state:'open',reward:{kind:'bg',id:'checker'}},
-        {id:'e3',group:'explorer',title:'Help a streamer win',n:0,of:1,state:'open',reward:{kind:'effect',id:'hearts'}},
-        {id:'l1',group:'legend',title:'Finish every quest',n:3,of:10,state:'open',reward:{kind:'frame',id:'royal'}},
-        {id:'p1',group:'pets',title:'Send a pet into the dungeon',n:1,of:1,state:'got',reward:{kind:'rubies',n:15}},
-        {id:'c2',group:'chaos',title:'Kill the streamer',n:1,of:1,state:'got',reward:{kind:'frame',id:'bone'}},
-        {id:'e1',group:'explorer',title:'Change your chatbox color',n:1,of:1,state:'got',reward:{kind:'rubies',n:10}}]};
+        {id:'dropship_1',tier:1,name:'Dropship I',title:'Spend 100 Power on dropping packages for a streamer',n:100,of:100,state:'got',reward:{kind:'egg'}},
+        {id:'dropship_2',tier:2,name:'Dropship II',title:'Spend 1000 power on dropping packages for a streamer',n:1000,of:1000,state:'done',reward:{kind:'rubies',n:30}},
+        {id:'sniper_1',tier:1,name:'Stream Sniper I',title:'Land the finishing blow on a streamer with your creation',n:0,of:1,state:'open',reward:{kind:'frame',id:'bone'}},
+        {id:'roulette_3',tier:3,name:'Roulette Player III',title:'Get picked 30 times',n:12,of:30,state:'open',reward:{kind:'rubies',n:40}},
+        {id:'sniper_4',tier:4,name:'Stream Sniper IV',title:'Land the finishing blow on 50 different streamers',n:9,of:50,state:'open',reward:{}},
+        {id:'t5',tier:5,name:'Tier V',title:'Shows tier V',n:0,of:1,state:'open',reward:{kind:'effect',id:'zap'}}]};
   }
 
   var S={on:false,data:null,open:false,until:0,hold:0,later:0,seen:{}}, el={}, boxes=[], raf=0;
 
   /* ---------- drawing ---------- */
   function rewardHtml(r,c){
-    if(!r) return '';
+    if(!r||!r.kind) return '';
     if(r.kind==='rubies') return '<span class="qz-rw"><b>+'+(r.n|0)+'</b>'+X.pix('ruby',24)+'</span>';
     if(r.kind==='egg') return '<span class="qz-rw">'+pix('egg',36)+'</span>';
     return '<span class="qz-rw"><canvas width="34" height="20" style="width:68px;height:40px" data-box="'+esc(r.kind)+':'+esc(r.id)+':'+esc(c)+'"></canvas></span>';
@@ -89,7 +84,7 @@
     else if(q.state==='got') end='<span class="qz-end">'+X.pix('tick',22,'tick')+'</span>';
     else if(q.state==='shut') end='<span class="qz-end">'+X.pix('lock',24)+'</span>';
     return '<div class="qz-row '+esc(q.state)+'" style="--c:'+esc(c)+'" data-id="'+esc(q.id)+'">'+
-      '<span class="qz-mid"><span class="qz-t">'+esc(q.title)+(many?'<small>'+(q.n|0)+' / '+(q.of|0)+'</small>':'')+'</span>'+(many?'<span class="qz-bar"><i style="width:'+pct+'%"></i></span>':'')+'</span>'+
+      '<span class="qz-mid"><span class="qz-t">'+esc(q.name||q.title)+(many?'<small>'+(q.n|0)+' / '+(q.of|0)+'</small>':'')+'</span>'+(q.name&&q.title?'<span class="qz-d">'+esc(q.title)+'</span>':'')+(many?'<span class="qz-bar"><i style="width:'+pct+'%"></i></span>':'')+'</span>'+
       rewardHtml(q.reward,c)+end+'</div>';
   }
   function clock(){ var s=Math.max(0,Math.round((S.until-Date.now())/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h?h+'h '+m+'m':m+'m'; }
@@ -98,7 +93,7 @@
   function twHtml(){ return guest()?'<button type="button" class="twbtn qz-tw">'+(X.twg||'')+'<span>Sign in with Twitch to do challenges</span></button>':''; }
   function dailyHtml(){ return twHtml()+S.data.daily.map(function(q,i){ return rowHtml(q,DAY[i%DAY.length]); }).join(''); }
   /* quests keep the list's own order: a finished one stays where it was */
-  function questsHtml(){ return twHtml()+S.data.quests.map(function(q){ return rowHtml(q,GROUP[q.group]||'#3db8ff'); }).join(''); }
+  function questsHtml(){ return twHtml()+S.data.quests.map(function(q){ return rowHtml(q,tierColor(q)); }).join(''); }
   function can(list){ return list.some(function(q){ return q.state==='done'; }); }
 
   /* a chatbox reward is drawn by the Customize tab's own engine, so it looks exactly like the thing you get */
@@ -118,7 +113,7 @@
     /* a claim is playing: the lists are redrawn when it is over */
     if(Date.now()<S.hold){ clearTimeout(S.later); S.later=setTimeout(draw,S.hold-Date.now()+30); return; }
     var cd=can(d.daily), cq=can(d.quests);
-    el.btn.hidden=!S.on; el.dot.hidden=!cd; el.btn.classList.toggle('ready',cd);
+    el.btn.hidden=!S.on||!d.daily.length; el.dot.hidden=!cd; el.btn.classList.toggle('ready',cd);
     if(tab){ tab.hidden=!S.on||!!d.starter; var dot=tab.querySelector('.dot'); if(cq&&!dot){ dot=document.createElement('i'); dot.className='dot'; tab.appendChild(dot); } else if(!cq&&dot) dot.remove(); }
     if(view){ if(!view.firstChild){ view.innerHTML='<div class="qz-list"></div>'; } put(view.firstChild,questsHtml(),'q'); }
     if(el.slab){ el.title.textContent=d.starter?'First steps':'Daily Challenges'; el.time.textContent=d.starter?'':clock(); put(el.list,dailyHtml(),'d'); }
