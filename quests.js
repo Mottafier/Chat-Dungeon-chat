@@ -148,6 +148,8 @@
     sparks(r,getComputedStyle(row).getPropertyValue('--c').trim()||'#fff');
     /* rubies: the page's own big ruby popup, at once (it lands them on the count itself) */
     if(rw&&rw.kind==='rubies'&&typeof X.gainRubies==='function') X.gainRubies(rw.n|0,'Challenge complete!');
+    /* an egg: the Shop opens on it, asking what it should hatch into (team.js) */
+    if(rw&&rw.kind==='egg'&&typeof X.questEgg==='function') setTimeout(X.questEgg,900);
     setTimeout(function(){ row.classList.remove('done'); row.classList.add('got'); },420); }
   function sparks(from,c){ if(root.matchMedia&&root.matchMedia('(prefers-reduced-motion:reduce)').matches) return;
     var cx=from.left+from.width/2, cy=from.top+from.height/2, n=14, i;
