@@ -734,6 +734,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 @keyframes sheen{0%,55%{left:-45%}100%{left:130%}}
 .item.rp .tag{color:#1a1205;background:#ffc93a;border-top:2px solid #000;box-shadow:inset 0 -3px 0 #f08a12}
 .item.rp:hover .tag{background:#ffe08a}
+.item.rp.busy{opacity:.7;cursor:progress}
 .item.rp:hover,.item.rp:focus-visible{background:linear-gradient(#a32040,#3d0d19);transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffd6dc,0 5px 0 var(--line),0 0 14px rgba(232,50,74,.55)}
 .item.rp:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffd6dc,0 0 0 var(--line)}
 .item.rp.ad{background:linear-gradient(#235a2a,#0c2410);box-shadow:inset 0 0 0 2px #5fcf4a,0 3px 0 var(--line)}
@@ -1387,7 +1388,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <button class="plaque go" type="submit">Join</button>
       </form>
       <p class="fine">No account, no app. The code is on the host's screen.</p>
-      <nav class="foot" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+      <nav class="foot" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </section>
 
     <section class="recharge" id="recharge" hidden aria-labelledby="signr">
@@ -1398,7 +1399,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         <button class="plaque go" id="adclaim" disabled>Wait for it…</button>
         <a class="plaque" href="./">Back to the stream</a>
       </div>
-      <nav class="foot" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+      <nav class="foot" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </section>
 
     <section class="room" id="room" hidden aria-label="Chat room">
@@ -1420,7 +1421,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
         </div>
       </div>
       <div class="head">
-        <div class="who">Room <b id="rc">KQ7F</b><i class="live" id="livetag">LIVE</i><span class="mewrap"><span id="me"></span><button type="button" class="lockbtn" id="lockbtn" hidden></button><span class="legal" hidden>· <a href="about.html" target="_blank" rel="noopener">About</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a></span></span></div>
+        <div class="who">Room <b id="rc">KQ7F</b><i class="live" id="livetag">LIVE</i><span class="mewrap"><span id="me"></span><button type="button" class="lockbtn" id="lockbtn" hidden></button><span class="legal" hidden>· <a href="about.html" target="_blank" rel="noopener">About</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></span></span></div>
         <a class="plaque host" id="hostlink" href="instant.html">Play your own</a>
         <button class="plaque tv" id="tvbtn" aria-pressed="false" aria-controls="stream" title="Show or hide the stream"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="1"/><path d="M8 21h8M12 17v4"/></svg><span class="lbl">Stream</span></button>
         <button class="plaque" id="leave">Leave</button>
@@ -1517,9 +1518,9 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             <h3><span data-px="ruby:24"></span>Rubies</h3>
             <div class="shelf rb" id="rubypacks">
               <button type="button" class="item rp ad soon" id="shopad"><span class="ii" data-px="tv:60"></span><span class="il">Watch Ad</span><span class="tag">Coming soon</span><b id="adamt" hidden>20</b></button>
-              <button type="button" class="item rp" data-usd="4.99" data-n="550"><span class="ii" data-px="ruby2:60"></span><span class="il">+550<span data-px="ruby:24"></span></span><span class="tag">$4.99</span></button>
-              <button type="button" class="item rp" data-usd="9.99" data-n="1,200"><span class="ii" data-px="ruby3:60"></span><span class="il">+1,200<span data-px="ruby:24"></span></span><span class="tag">$9.99</span></button>
-              <button type="button" class="item rp best" data-usd="19.99" data-n="2,600"><span class="rib">Best value</span><span class="ii" data-px="ruby4:72"></span><span class="il">+2,600<span data-px="ruby:24"></span></span><span class="tag">$19.99</span></button>
+              <button type="button" class="item rp" data-pack="p550" data-usd="4.99" data-n="550"><span class="ii" data-px="ruby2:60"></span><span class="il">+550<span data-px="ruby:24"></span></span><span class="tag">$4.99</span></button>
+              <button type="button" class="item rp" data-pack="p1200" data-usd="9.99" data-n="1,200"><span class="ii" data-px="ruby3:60"></span><span class="il">+1,200<span data-px="ruby:24"></span></span><span class="tag">$9.99</span></button>
+              <button type="button" class="item rp best" data-pack="p2600" data-usd="19.99" data-n="2,600"><span class="rib">Best value</span><span class="ii" data-px="ruby4:72"></span><span class="il">+2,600<span data-px="ruby:24"></span></span><span class="tag">$19.99</span></button>
             </div>
             <div class="plank" aria-hidden="true"></div>
             <h3><span data-px="lock:24"></span>Genie chests</h3>
@@ -1572,7 +1573,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             </div>
             <button type="button" class="plaque" id="setleave" hidden>Log out</button>
             <button type="button" class="plaque" id="settw" hidden>Disconnect Twitch</button>
-            <nav class="foot" aria-label="About this site"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+            <nav class="foot" aria-label="About this site"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
           </div>
         </div>
       </div>
@@ -3314,7 +3315,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); }
   $('mleave').addEventListener('click',logOut); $('setleave').addEventListener('click',logOut);
-  /* ---- ruby packs: Watch Ad first, then the packs for money (no payments yet: the buttons say so) ---- */
+  /* ---- ruby packs: Watch Ad first, then the packs for money. A pack opens Stripe's own checkout page (Stripe Managed
+     Payments, 2026-12-02): the edge function ruby-checkout makes it for the signed-in account and the page goes there.
+     The rubies are granted only by the stripe-webhook function once Stripe says it's paid; coming back here
+     (?tab=shop&ruby=paid) just watches the count, so the usual ruby animation plays when they land. ---- */
   /* Watch Ad plays on this same page (a rewarded ad wants the whole screen), never in a new tab: a phone unloads the
      stream page while you're away and all of it has to load again. And never over the stream: while the ad is up the
      room is put away and the Twitch player is taken out, so nothing covers a playing stream; when the ad is done the
@@ -3339,7 +3343,27 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(b,i){
     for(var q=0;q<=i+1;q++){ var sp=document.createElement('i'); sp.className='sp'; sp.style.left=(18+((q*37+i*23)%60))+'%'; sp.style.top=(10+((q*29+i*17)%40))+'px'; sp.style.animationDelay=(q*.7+i*.4)+'s'; b.querySelector('.ii').appendChild(sp); }
     b.addEventListener('mouseenter',function(){ smsg(b.getAttribute('data-n')+' rubies for $'+b.getAttribute('data-usd')+'.'); });
-    b.addEventListener('click',function(){ once(b,'no',450); smsg('Ruby packs open soon.'); }); });
+    b.addEventListener('click',function(){ buyPack(b); }); });
+  var buying=false;
+  function buyPack(b){
+    if(buying) return;
+    if(!ON){ once(b,'no',450); smsg('Ruby packs only work on chatdungeon.io.','bad'); return; }
+    if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy rubies.','bad'); twNudge(); return; }
+    buying=true; b.classList.add('busy'); smsg('Opening checkout…');
+    var done=function(m){ buying=false; b.classList.remove('busy'); once(b,'no',450); smsg(m,'bad'); };
+    fetch(ON.url+'/functions/v1/ruby-checkout',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:me,token:tokenFor(me),pack:b.getAttribute('data-pack'),back:location.pathname})})
+    .then(function(r){ return r.json().catch(function(){ return {}; }); })
+    .then(function(j){ if(j&&typeof j.url==='string'&&j.url.indexOf('https://checkout.stripe.com/')===0){ location.href=j.url; return; }
+      var e=j&&j.error; done(e==='twitch needed'||e==='no account'?'Sign in with Twitch to buy rubies.':'Checkout isn\'t available right now. Nothing was charged.'); })
+    .catch(function(){ done('Couldn\'t reach checkout. Nothing was charged.'); }); }
+  /* back from Stripe: ?ruby=paid (the webhook may land a moment later, so look a few times) or ?ruby=cancel */
+  (function(){ var r=''; try{ var q=new URLSearchParams(location.search); r=q.get('ruby')||''; if(r){ q.delete('ruby'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
+    if(r!=='paid'&&r!=='cancel') return;
+    if(r==='paid'){ gain.why='Thanks for your purchase!'; [2000,5000,10000,20000,40000].forEach(function(ms){ setTimeout(myPoints,ms); }); }
+    /* said once the room (and the Shop, from ?tab=shop) is up, so the Shop's own greeting doesn't write over it */
+    var n=0, iv=setInterval(function(){ if(++n>60){ clearInterval(iv); return; } if(!app.classList.contains('inroom')) return; clearInterval(iv);
+      setTimeout(function(){ smsg(r==='paid'?'Payment received. Your rubies are on the way.':'Checkout closed. Nothing was charged.'); },900); },250); })();
   /* the energy button: straight top-up (REWARDED_ADS false), or the recharge page in a new tab */
   $('adbtn').addEventListener('click',function(e){
     if(REWARDED_ADS) return;
