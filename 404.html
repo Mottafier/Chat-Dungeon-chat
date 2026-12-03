@@ -740,12 +740,18 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .paywrap{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75)}
 .paycard{position:relative;width:100%;max-width:560px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;
   background:#14100c;border:3px solid #0d0806;border-radius:4px;box-shadow:inset 0 0 0 2px var(--mortar,#2b241a),0 4px 0 #000}
-.payhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 8px 16px}
-.payhead h2{margin:0;font-family:var(--display);font-size:20px;color:var(--flame)}
-.payx{appearance:none;border:0;background:none;color:var(--parch);font:700 22px/1 var(--display);padding:4px 8px;cursor:pointer}
-.payx:hover{color:var(--flame)}
-.paybody{flex:1;min-height:200px;overflow:auto;background:#fff;margin:0 8px 8px;border-radius:2px}
-.paywait{padding:40px 16px;text-align:center;color:#555;font-size:14px}
+/* header = what is being bought: ruby, amount, then the price on the same gold tag the shop tile wears */
+.payhead{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 14px}
+.payhead h2{flex:1;min-width:0;display:flex;align-items:center;gap:8px;margin:0;font-family:var(--display);font-weight:700;font-size:20px;line-height:1;color:var(--parch);text-shadow:0 2px 0 #000;white-space:nowrap}
+.payhead h2 b{color:#ffd6dc;font-weight:700}
+#payico{display:inline-flex}
+.payusd{flex:0 0 auto;font-family:var(--display);font-size:18px;line-height:1;color:#1a1205;background:#ffc93a;border:2px solid #000;border-radius:2px;padding:4px 9px 5px;box-shadow:inset 0 -3px 0 #f08a12}
+.payx{appearance:none;flex:0 0 auto;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border:0;border-radius:3px;background:none;color:var(--parch-dim);font:700 24px/1 var(--display);cursor:pointer}
+.payx:hover,.payx:focus-visible{color:var(--flame);background:rgba(255,255,255,.06)}
+/* the body stays dark until Stripe's form is in (no white flash), then it is a framed sheet sized by the form */
+.paybody{flex:0 1 auto;min-height:0;overflow:auto;margin:0 8px 8px;border:3px solid #000;border-radius:2px;background:#0d0906}
+.paybody.on{background:#fff}
+.paywait{padding:54px 16px;text-align:center;font-family:var(--display);font-size:16px;color:var(--parch-dim)}
 .item.rp:hover,.item.rp:focus-visible{background:linear-gradient(#a32040,#3d0d19);transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffd6dc,0 5px 0 var(--line),0 0 14px rgba(232,50,74,.55)}
 .item.rp:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffd6dc,0 0 0 var(--line)}
 .item.rp.ad{background:linear-gradient(#235a2a,#0c2410);box-shadow:inset 0 0 0 2px #5fcf4a,0 3px 0 var(--line)}
@@ -1380,8 +1386,8 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
 </head>
 <body>
 <div class="paywrap" id="paywrap" hidden role="dialog" aria-modal="true" aria-labelledby="payttl">
-  <div class="paycard"><div class="payhead"><h2 id="payttl">Buy rubies</h2><button type="button" class="payx" id="payx" aria-label="Close checkout">&times;</button></div>
-    <div class="paybody"><div id="paymount"><div class="paywait">Opening checkout…</div></div></div></div>
+  <div class="paycard"><div class="payhead"><h2 id="payttl"><span id="payico"></span><b id="payn"></b> rubies</h2><span class="payusd" id="payusd"></span><button type="button" class="payx" id="payx" aria-label="Close checkout">&times;</button></div>
+    <div class="paybody" id="paybody"><div id="paymount"><div class="paywait">Opening checkout…</div></div></div></div>
 </div>
 <div class="app" id="app">
   <canvas id="wall" aria-hidden="true"></canvas>
@@ -3370,7 +3376,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       body:JSON.stringify({name:me,token:tokenFor(me),pack:b.getAttribute('data-pack'),back:location.pathname,popup:true})})
     .then(function(r){ return r.json().catch(function(){ return {}; }); })
     .then(function(j){
-      if(j&&typeof j.client_secret==='string'&&/^pk_(test|live)_\w+$/.test(j.publishable||'')){ done(); payOpen(j.client_secret,j.publishable); return; }
+      if(j&&typeof j.client_secret==='string'&&/^pk_(test|live)_\w+$/.test(j.publishable||'')){ done(); payOpen(j.client_secret,j.publishable,b); return; }
       if(j&&typeof j.url==='string'&&j.url.indexOf('https://checkout.stripe.com/')===0){ location.href=j.url; return; }   /* (no popup key set up yet: Stripe's own page) */
       var e=j&&j.error; done(e==='twitch needed'||e==='no account'?'Sign in with Twitch to buy rubies.':'Checkout isn\'t available right now. Nothing was charged.'); })
     .catch(function(){ done('Couldn\'t reach checkout. Nothing was charged.'); }); }
@@ -3381,12 +3387,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function stripeJs(){ if(window.Stripe) return Promise.resolve(); if(stripeLoad) return stripeLoad;
     stripeLoad=new Promise(function(ok,no){ var s=document.createElement('script'); s.src='https://js.stripe.com/endive/stripe.js';
       s.onload=ok; s.onerror=function(){ stripeLoad=null; no(new Error('stripe.js')); }; document.head.appendChild(s); }); return stripeLoad; }
-  function payOpen(secret,pk){
-    var w=$('paywrap'); $('paymount').innerHTML='<div class="paywait">Opening checkout…</div>'; w.hidden=false;
+  function payOpen(secret,pk,b){
+    var w=$('paywrap'); $('paymount').innerHTML='<div class="paywait">Opening checkout…</div>'; $('paybody').classList.remove('on');
+    $('payico').innerHTML=pix('ruby',24); $('payn').textContent=b.getAttribute('data-n')||''; $('payusd').textContent='$'+(b.getAttribute('data-usd')||''); w.hidden=false;
     payStream=!$('stream').hidden; if(payStream) showStream(false,true);   /* (nothing may cover the Twitch player) */
     stripeJs().then(function(){ if(w.hidden) return; var st=window.Stripe(pk), make=st.createEmbeddedCheckoutPage||st.initEmbeddedCheckout;
       return make.call(st,{fetchClientSecret:function(){ return Promise.resolve(secret); },onComplete:payDone}); })
-    .then(function(co){ if(!co) return; if(w.hidden){ payKill(co); return; } payCo=co; $('paymount').innerHTML=''; co.mount('#paymount'); })
+    .then(function(co){ if(!co) return; if(w.hidden){ payKill(co); return; } payCo=co; $('paymount').innerHTML=''; $('paybody').classList.add('on'); co.mount('#paymount'); })
     .catch(function(){ payClose(); smsg('Checkout couldn\'t load. Nothing was charged.','bad'); }); }
   function payKill(co){ try{ if(co&&co.destroy) co.destroy(); else if(co&&co.unmount) co.unmount(); }catch(e){} }
   function payClose(){ var w=$('paywrap'); if(w.hidden) return; w.hidden=true; payKill(payCo); payCo=null; $('paymount').innerHTML='';
