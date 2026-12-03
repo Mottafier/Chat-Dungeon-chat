@@ -1239,7 +1239,7 @@ main>section{position:relative;z-index:1}
       buttons.forEach(function(b){ var e=document.createElement('button'); e.type='button'; e.className='btn lg'+(b.go?' go':''); e.textContent=b.text; e.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); b.act(); }); row.appendChild(e); });
       var x=d.querySelector('.x'); if(x) x.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); });
       game.appendChild(d); }
-    /* The dungeon's first door (2026-12-02, Mott: locked until chat is connected). The game keeps it shut behind a seal
+    /* The dungeon's first door (2026-12-02, Mott: locked until chat is connected). The game keeps it chained shut
        and asks ("gate"); this page answers whether chat is connected: an early access streamer (ACC 'approved') whose
        Twitch is linked here and whose chat is open in the bar. It says so again whenever that changes, and the game
        opens the door itself. E on the locked door ("door") brings up the card that fits where the visitor stands. */
@@ -1248,7 +1248,7 @@ main>section{position:relative;z-index:1}
     window.__gate=gateTell;
     function gateCard(){ var st=ACC.status(), back={text:'Back to the game',act:grab};
       try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
-      if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the seal on the door breaks.',[{text:'Connect with Twitch',go:true,act:function(){ location.href=$('dlink').href; }},back]);
+      if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the lock on the door opens.',[{text:'Connect with Twitch',go:true,act:function(){ location.href=$('dlink').href; }},back]);
       else if(st==='pending') nudge('door','You\'re on the list','The door opens once you have early access and your chat is connected. Your access page will say when you\'re in.',[back]);
       else if(st==='other') nudge('door','This door needs a chat','Chat Dungeon is played with a live Twitch chat, and early access isn\'t open for this account right now.',[back]);
       else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Early access streamers can connect theirs.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }},back]); }
