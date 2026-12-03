@@ -735,6 +735,17 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .item.rp .tag{color:#1a1205;background:#ffc93a;border-top:2px solid #000;box-shadow:inset 0 -3px 0 #f08a12}
 .item.rp:hover .tag{background:#ffe08a}
 .item.rp.busy{opacity:.7;cursor:progress}
+/* the ruby pack checkout popup (Stripe's embedded checkout), centered over everything. The Twitch player is taken out
+   while it's open (Twitch: embeds must not be covered), as the Watch Ad page does. */
+.paywrap{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75)}
+.paycard{position:relative;width:100%;max-width:560px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;
+  background:#14100c;border:3px solid #0d0806;border-radius:4px;box-shadow:inset 0 0 0 2px var(--mortar,#2b241a),0 4px 0 #000}
+.payhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 8px 16px}
+.payhead h2{margin:0;font-family:var(--display);font-size:20px;color:var(--flame)}
+.payx{appearance:none;border:0;background:none;color:var(--parch);font:700 22px/1 var(--display);padding:4px 8px;cursor:pointer}
+.payx:hover{color:var(--flame)}
+.paybody{flex:1;min-height:200px;overflow:auto;background:#fff;margin:0 8px 8px;border-radius:2px}
+.paywait{padding:40px 16px;text-align:center;color:#555;font-size:14px}
 .item.rp:hover,.item.rp:focus-visible{background:linear-gradient(#a32040,#3d0d19);transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffd6dc,0 5px 0 var(--line),0 0 14px rgba(232,50,74,.55)}
 .item.rp:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffd6dc,0 0 0 var(--line)}
 .item.rp.ad{background:linear-gradient(#235a2a,#0c2410);box-shadow:inset 0 0 0 2px #5fcf4a,0 3px 0 var(--line)}
@@ -1368,6 +1379,10 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
      crossorigin="anonymous"></script>
 </head>
 <body>
+<div class="paywrap" id="paywrap" hidden role="dialog" aria-modal="true" aria-labelledby="payttl">
+  <div class="paycard"><div class="payhead"><h2 id="payttl">Buy rubies</h2><button type="button" class="payx" id="payx" aria-label="Close checkout">&times;</button></div>
+    <div class="paybody"><div id="paymount"><div class="paywait">Opening checkout…</div></div></div></div>
+</div>
 <div class="app" id="app">
   <canvas id="wall" aria-hidden="true"></canvas>
   <div class="col">
@@ -3350,13 +3365,36 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(!ON){ once(b,'no',450); smsg('Ruby packs only work on chatdungeon.io.','bad'); return; }
     if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy rubies.','bad'); twNudge(); return; }
     buying=true; b.classList.add('busy'); smsg('Opening checkout…');
-    var done=function(m){ buying=false; b.classList.remove('busy'); once(b,'no',450); smsg(m,'bad'); };
+    var done=function(m){ buying=false; b.classList.remove('busy'); if(m){ once(b,'no',450); smsg(m,'bad'); } };
     fetch(ON.url+'/functions/v1/ruby-checkout',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:me,token:tokenFor(me),pack:b.getAttribute('data-pack'),back:location.pathname})})
+      body:JSON.stringify({name:me,token:tokenFor(me),pack:b.getAttribute('data-pack'),back:location.pathname,popup:true})})
     .then(function(r){ return r.json().catch(function(){ return {}; }); })
-    .then(function(j){ if(j&&typeof j.url==='string'&&j.url.indexOf('https://checkout.stripe.com/')===0){ location.href=j.url; return; }
+    .then(function(j){
+      if(j&&typeof j.client_secret==='string'&&/^pk_(test|live)_\w+$/.test(j.publishable||'')){ done(); payOpen(j.client_secret,j.publishable); return; }
+      if(j&&typeof j.url==='string'&&j.url.indexOf('https://checkout.stripe.com/')===0){ location.href=j.url; return; }   /* (no popup key set up yet: Stripe's own page) */
       var e=j&&j.error; done(e==='twitch needed'||e==='no account'?'Sign in with Twitch to buy rubies.':'Checkout isn\'t available right now. Nothing was charged.'); })
     .catch(function(){ done('Couldn\'t reach checkout. Nothing was charged.'); }); }
+  /* the checkout popup: Stripe.js (always loaded from js.stripe.com, only when someone buys) mounts Stripe's embedded
+     checkout in #paymount. Cards finish inside it (onComplete); the rubies themselves come from the webhook, so the count
+     is re-read a few times and the usual ruby animation plays when they land. */
+  var payCo=null, payStream=false, stripeLoad=null;
+  function stripeJs(){ if(window.Stripe) return Promise.resolve(); if(stripeLoad) return stripeLoad;
+    stripeLoad=new Promise(function(ok,no){ var s=document.createElement('script'); s.src='https://js.stripe.com/endive/stripe.js';
+      s.onload=ok; s.onerror=function(){ stripeLoad=null; no(new Error('stripe.js')); }; document.head.appendChild(s); }); return stripeLoad; }
+  function payOpen(secret,pk){
+    var w=$('paywrap'); $('paymount').innerHTML='<div class="paywait">Opening checkout…</div>'; w.hidden=false;
+    payStream=!$('stream').hidden; if(payStream) showStream(false,true);   /* (nothing may cover the Twitch player) */
+    stripeJs().then(function(){ if(w.hidden) return; var st=window.Stripe(pk), make=st.createEmbeddedCheckoutPage||st.initEmbeddedCheckout;
+      return make.call(st,{fetchClientSecret:function(){ return Promise.resolve(secret); },onComplete:payDone}); })
+    .then(function(co){ if(!co) return; if(w.hidden){ payKill(co); return; } payCo=co; $('paymount').innerHTML=''; co.mount('#paymount'); })
+    .catch(function(){ payClose(); smsg('Checkout couldn\'t load. Nothing was charged.','bad'); }); }
+  function payKill(co){ try{ if(co&&co.destroy) co.destroy(); else if(co&&co.unmount) co.unmount(); }catch(e){} }
+  function payClose(){ var w=$('paywrap'); if(w.hidden) return; w.hidden=true; payKill(payCo); payCo=null; $('paymount').innerHTML='';
+    if(payStream){ payStream=false; showStream(wantStream(),true); } }
+  function payDone(){ payClose(); gain.why='Thanks for your purchase!'; smsg('Payment received. Your rubies are on the way.');
+    [1500,4000,8000,15000,30000].forEach(function(ms){ setTimeout(myPoints,ms); }); }
+  $('payx').addEventListener('click',payClose);
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('paywrap').hidden) payClose(); });
   /* back from Stripe: ?ruby=paid (the webhook may land a moment later, so look a few times) or ?ruby=cancel */
   (function(){ var r=''; try{ var q=new URLSearchParams(location.search); r=q.get('ruby')||''; if(r){ q.delete('ruby'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
     if(r!=='paid'&&r!=='cancel') return;
