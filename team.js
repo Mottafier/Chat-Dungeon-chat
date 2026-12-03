@@ -41,8 +41,6 @@
   /* what players read for a danger tier: the top one is stored as 'god' and shown as Legendary */
   function tierName(d){ d=String(d||'normal').toLowerCase(); return d==='god'?'Legendary':cap(d); }
   function nameOf(m){ return m.egg?'Your egg':(m.name||'It'); }
-  /* egg creatures carry a level (1-99): shown as "Lv 12 Name" */
-  function lvl(m){ return !m.egg&&m.level?'Lv '+(m.level|0)+' ':''; }
   /* a fed creature carries its bean until its next change: a small badge; hover (or tap) shows the bean and its line */
   function beanLine(look){ var B=window.CDBAG; return B&&B.line?B.line(look):''; }
   function bean(m,big){ if(!m||m.egg||!m.fed||!m.fed.look) return ''; var lk=esc(m.fed.look);
@@ -215,18 +213,18 @@
     if(!m){ cls.push('empty'); body='<span class="tplus" aria-hidden="true"><i>+</i></span>'; name='<span class="tnm top dim">Empty spot</span>'; }
     else { cls.push(tcls(m)); var nm=m.egg?'Egg':esc(camp.sw<170?X.fitName(m.name):m.name), r=m.status==='resting', out=m.status==='out', rt=RET[m.id], v=retView(m);
       if(rt&&!rt.home){ out=true; r=false; } var rbar=r&&!(rt&&rt.xp);
-      var lv=m.egg?'':'<i class="tlv" data-lv="'+m.id+'">'+(v.level?'Lv '+v.level:'XP')+'</i>';
+      var lv=m.egg?'':'<i class="tlv" data-lv="'+m.id+'">XP</i>';
       var xpr=m.egg?'':'<span class="txr">'+lv+'<span class="txp'+(v.max?' max':'')+(m.evolve_ready&&!rt?' full':'')+'"><b data-xp="'+m.id+'" style="width:'+Math.round(v.pct)+'%"></b></span></span>';
       /* name above; under the creature its heart and XP, or the rest bar while it sleeps. No status badges: ready shows nothing extra. */
       name='<span class="tnm top">'+nm+'</span>';
-      tag=m.changing?'<span class="tst evo">Changing…</span>':rbar?'<span class="txr rest">'+(v.level?lv:'')+restBar(m)+'</span>':hpTag(m,'thp')+xpr;
+      tag=m.changing?'<span class="tst evo">Changing…</span>':rbar?'<span class="txr rest">'+restBar(m)+'</span>':hpTag(m,'thp')+xpr;
       if(out){ cls.push('locked','isout','gone'); lk=m.status==='out'?outWord(m):''; body='<span class="who">'+(m.egg?egg(m.hue,2,'',2):img(m,cs,''))+'</span>'; }
       else if(m.egg){ cls.push(r?'locked':'full'); if(m.gift) cls.push('gift'); if(r) lk='Resting'; body='<span class="tshadow"></span><span class="who">'+egg(m.hue,2,'wob',2)+'</span>'; }
       else { cls.push(r?'locked':'full'); if(r){ cls.push('asleep'); lk='Resting'; } if(m.evolve_ready&&!r) cls.push('evo'); if(m.changing) cls.push('changing');
         body=bean(m)+'<span class="tshadow"></span><span class="who'+(r?'':' look')+'" style="animation-delay:-'+(k*1.3).toFixed(1)+'s">'+(r?dozy(m,cs,'','sleep'):img(m,cs,'alive'))+'</span>'+(r?'<span class="zz">z</span><span class="zz b">z</span>':''); }
       if(m.gift) body+='<button type="button" class="tpkb" data-act="gift" aria-label="Your free egg">!</button>';
       if(sel) top=sendTop(m);
-      if(!top&&!m.egg) top='<span class="thov">'+(m.changing?'Changing…':tierName(m.danger)+(m.level?' · Lv '+(m.level|0):' · Form '+((m.form|0)||1)))+'</span>';
+      if(!top&&!m.egg) top='<span class="thov">'+(m.changing?'Changing…':tierName(m.danger)+' · Form '+((m.form|0)||1))+'</span>';
       else if(!top) top='<span class="thov">Mystery egg</span>'; }
     if(m&&boxed[m.id]) cls.push('boxed'); if(m&&RET[m.id]) cls.push('ret'); if(sel) cls.push('sel'); if(m&&S.landed===m.id) cls.push('landed'); if(m&&S.lift===m.id) cls.push('lifted'); if(m&&fly[m.id]) cls.push('flying'); if(pos.e) cls.push(pos.e);
     return '<div class="'+cls.join(' ')+'" data-k="'+k+'" role="button" tabindex="0" aria-pressed="'+(sel?'true':'false')+'" aria-label="'+(m?esc(m.egg?'Egg':m.name):'Empty spot')+'" style="left:'+pos.x+'%;top:'+pos.y+'px;height:'+pos.h+'px'+(m?';--cc:'+teamCol(k):'')+'">'
@@ -278,8 +276,9 @@
   function xpBlock(m){ if(m.egg) return '';
     if(!m.xp_next) return '<div class="txprow"><span>XP</span><div class="txpbar max"><b style="width:calc(100% - 4px)"></b></div></div><div class="txpl"><span>'+(m.xp|0)+'</span><span>Final form</span></div>';
     var pct=xpPct(m);
-    if(m.level) return '<div class="txprow"><span>XP</span><div class="txpbar"><b style="width:calc('+pct.toFixed(1)+'% - 4px)"></b></div></div><div class="txpl"><span>'+(m.xp|0)+' / '+m.xp_next+'</span><span>'+(m.xp_next-(m.xp|0))+' to Lv '+((m.level|0)+1)+'</span></div>';
-    return '<div class="txprow"><span>XP</span><div class="txpbar'+(m.evolve_ready?' full':'')+'"><b style="width:calc('+pct.toFixed(1)+'% - 4px)"></b></div></div><div class="txpl"><span>'+(m.xp|0)+' / '+m.xp_next+'</span><span>'+(m.evolve_ready?'Evolves on its next send!':(m.xp_next-(m.xp|0))+' to evolve')+'</span></div>'; }
+    /* the bar runs from where its form started to its evolution: XP shown as this form's share, e.g. 820 / 1,150 */
+    var a=m.xp_from|0, got=Math.max(0,(m.xp|0)-a), need=Math.max(1,m.xp_next-a), left=m.xp_next-(m.xp|0);
+    return '<div class="txprow"><span>XP</span><div class="txpbar'+(m.evolve_ready?' full':'')+'"><b style="width:calc('+pct.toFixed(1)+'% - 4px)"></b></div></div><div class="txpl"><span>'+Math.min(got,need).toLocaleString()+' / '+need.toLocaleString()+'</span><span>'+(m.evolve_ready?'Evolves on its next send!':left<=0?'Its next form is on its way…':left.toLocaleString()+' to evolve')+'</span></div>'; }
   function report(m){ var l=m.last; if(!l||m.egg) return ''; var lines=(l.lines||[]).map(function(x){ return '<li'+(x[2]?' class="grey"':'')+'><span>'+esc(x[0])+'</span><b>+'+(x[1]|0)+'</b></li>'; }).join('');
     var tot=l.xp!=null?(l.xp|0):(l.lines||[]).reduce(function(a,x){ return a+(x[2]?0:(x[1]|0)); },0);
     return '<details class="trep"'+(S.repOpen!==false?' open':'')+'><summary>Last fight'+(l.channel?' in '+esc(l.channel)+'’s stream':'')+'<b>+'+tot+' XP</b></summary>'
@@ -288,7 +287,7 @@
     if(!l.length) return ''; return '<div class="tlive"><h4>Your other creatures can fight here</h4>'+l.map(function(r){ return '<a href="/live/'+encodeURIComponent(r.twitch)+'"><span class="dotl"></span><b>'+esc(r.twitch)+'</b><small>'+(r.spawns_hour|0)+' spawns this hour</small></a>'; }).join('')+'</div>'; }
   function getLive(){ if(!api||Date.now()-S.liveAt<60000) return; S.liveAt=Date.now(); api.live().then(function(l){ S.live=Array.isArray(l)?l:[]; drawCol(); },function(){}); }
   function smallCard(m){ var cls='mc tcard k-enemy '+(m.egg?'t-egg':'t-'+esc(m.danger||'normal'))+(S.pick===m.id?' sel':'')+(lockOf(m)?' cool':'')+(S.landed===m.id?' landed':'')+(fly[m.id]?' flying':'');
-    var inner=m.egg?'<span class="nin">Egg</span><span class="ew">'+egg(m.hue,2,'wob',2)+'</span>':'<span class="nin">'+esc(lvl(m)+X.fitName(m.name))+'</span>'+(m.status==='resting'?dozy(m,96,'cspr','cspr'):img(m,96,'cspr'));
+    var inner=m.egg?'<span class="nin">Egg</span><span class="ew">'+egg(m.hue,2,'wob',2)+'</span>':'<span class="nin">'+esc(X.fitName(m.name))+'</span>'+(m.status==='resting'?dozy(m,96,'cspr','cspr'):img(m,96,'cspr'));
     var chip=m.status==='out'?'<span class="tchip out">'+outWord(m)+'</span>':m.status==='resting'?'<span class="tchip rest" data-left="'+m.id+'" data-pre="">'+hm(left(m))+'</span>':'';
     return '<button type="button" class="'+cls+'" data-id="'+m.id+'" aria-label="'+esc(m.egg?'Egg':m.name)+'">'+inner+chip+(S.pick===m.id?HAND+'<span class="thint">drag me</span>':'')+'</button>'; }
   function forms(m){ var f=(m.forms_seen||[]).filter(function(x){ return x&&spriteOk(x.sprite); }), h='';
@@ -302,12 +301,12 @@
       :m.status==='resting'?'Sleeping it off. It can fight or swap again when the bar is full.'
       :m.egg?'Nobody knows what’s inside. '+(on?'Send it into a stream and it hatches there, live.':'Put it on your team, then send it into a stream to hatch it.')
       :m.changing?'It ate a bean and is changing… Its new form shows up here in about half a minute.'
-      :m.final&&m.level?'Final form: it won\u2019t change again, but it keeps levelling up.'
+      :m.final?'Final form: it won\u2019t change again.'
       :on?(m.evolve_ready?'It’s ready to evolve. Send it in and it changes on stream!':'Ready to go.'):'Ready. Add it to your team to send it into a stream.';
     var grow=m.tester&&!m.egg&&!m.final&&!m.changing&&!lock?'<button type="button" class="tbtn ghost sm" data-act="grow" title="Test accounts only">Grow (test)</button>':'';
     var acts=grow+(on?(lock?'':'<button type="button" class="tbtn ghost sm" data-act="off">Take off team</button>')
       :'<button type="button" class="tbtn" data-act="add">Add to team</button><span class="tdragtip">'+(phone()?'or hold and drag it up':'or drag its card onto your team')+'</span>');
-    return '<div class="tpin '+tcls(m)+(on?' onteam':'')+'"><div class="tptop">'+art+'<div class="tpi"><span class="twhere'+(on?' on':'')+'">'+(on?'On your team':'In your collection')+'</span><span class="tname">'+(m.egg?'Mystery egg':esc(lvl(m)+m.name))+'</span>'
+    return '<div class="tpin '+tcls(m)+(on?' onteam':'')+'"><div class="tptop">'+art+'<div class="tpi"><span class="twhere'+(on?' on':'')+'">'+(on?'On your team':'In your collection')+'</span><span class="tname">'+(m.egg?'Mystery egg':esc(m.name))+'</span>'
       +'<span class="trowi">'+tierTag(m)+(m.egg?'':'<span class="tform">Form '+((m.form|0)||1)+'</span>')+hpTag(m,'thp pin')+'</span>'+(m.status==='resting'&&!m.egg?restBar(m,'big'):'')+xpBlock(m)+(m.egg?'':'<div class="tstats"><span>Streams <b>'+(m.sends|0)+'</b></span><span>KOs <b>'+(m.kos|0)+'</b></span></div>')+'</div></div>'
       +forms(m)+movesBlock(m)+'<p class="tmuted">'+state+'</p>'+(acts?'<div class="tacts">'+acts+'</div>':'')+report(m)+(m.status==='resting'?liveList():'')
       +'<button type="button" class="tx" data-act="close" aria-label="Close">×</button></div>'; }
@@ -490,20 +489,20 @@
 
 
   /* ---------------------------------------------------------------- coming home: the send, played backwards
-     Whoever was out is remembered with the XP and level they left with (OUTS, kept in this browser so it still works
+     Whoever was out is remembered with the XP they left with (OUTS, kept in this browser so it still works
      after a reload). When the server says they're back, their crate comes down from above, lid shut, label on, and
      waits: "Click to open". Opening it brings up the Pets tab, the lid lifts on the sleeping creature, it hops back to
-     its spot, then the XP it earned flies out of the crate into its bar. A level gained flashes once: LEVEL UP.
-     Until its crate is opened a spot shows it as still away, with the level and XP it left with (retView). */
+     its spot, then the XP it earned flies out of the crate into its bar. Filling the bar flashes once: READY TO EVOLVE.
+     Until its crate is opened a spot shows it as still away, with the XP it left with (retView). */
   var RET={}, OUTS=(function(){ if(DEMO) return {}; try{ var o=JSON.parse(lsGet('cdOut')||'{}'), t=Date.now(), k; for(k in o) if(!o[k]||t-(o[k].t||0)>3*864e5) delete o[k]; return o; }catch(e){ return {}; } })();
   function retSave(){ if(!DEMO) lsSet('cdOut',JSON.stringify(OUTS)); }
   function retPct(x){ var a=x.xp_from|0, b=x.xp_next; if(!b) return 100; return Math.max(0,Math.min(100,100*((x.xp|0)-a)/Math.max(1,b-a))); }
   function retNote(m){ var id=m.id;
     if(m.egg||m.fresh||m.slot==null){ if(OUTS[id]&&!RET[id]){ delete OUTS[id]; retSave(); } return; }
-    if(m.status==='out'){ if(!OUTS[id]){ OUTS[id]={xp:m.xp|0,xp_from:m.xp_from|0,xp_next:m.xp_next||0,level:m.level|0,side:m.side||(S.helping[id]?'help':'attack'),t:Date.now()}; retSave(); } return; }
-    if(OUTS[id]&&!RET[id]){ var o=OUTS[id]; RET[id]={id:id,old:o,view:{level:o.level|0,pct:retPct(o),max:!o.xp_next},home:false,xp:false,stage:'new',el:null}; } }
+    if(m.status==='out'){ if(!OUTS[id]){ OUTS[id]={xp:m.xp|0,xp_from:m.xp_from|0,xp_next:m.xp_next||0,side:m.side||(S.helping[id]?'help':'attack'),t:Date.now()}; retSave(); } return; }
+    if(OUTS[id]&&!RET[id]){ var o=OUTS[id]; RET[id]={id:id,old:o,view:{pct:retPct(o),max:!o.xp_next},home:false,xp:false,stage:'new',el:null}; } }
   function retTidy(by){ for(var id in RET) if(!by[id]||by[id].slot==null) retEnd(RET[id],true); }
-  function retView(m){ var r=RET[m.id]; return r?r.view:{level:m.level|0,pct:xpPct(m),max:!m.xp_next}; }
+  function retView(m){ var r=RET[m.id]; return r?r.view:{pct:xpPct(m),max:!m.xp_next}; }
   function retEnd(r,quiet){ if(r.el&&r.el.parentNode) r.el.parentNode.removeChild(r.el); delete RET[r.id]; delete OUTS[r.id]; retSave(); if(!quiet){ lastCamp=''; draw(); } }
   /* where a crate stands: over its spot when the Pets tab is showing, else along the top of the store (or the bottom of the stream) */
   function retSpot(r){ var m=M(r.id), sp=m&&spotOf(r.id), q=sp&&sp.getBoundingClientRect();
@@ -556,25 +555,21 @@
     .then(function(){ if(RET[r.id]===r) retEnd(r); },function(){ if(RET[r.id]===r) retEnd(r); }); }
   /* the XP it earned: sparks burst out of the crate, then stream into its bar one after another */
   function retXp(r){ var m=M(r.id); if(!m) return Promise.resolve();
-    var o=r.old, v=r.view, ups=o.level&&m.level?Math.max(0,(m.level|0)-(o.level|0)):0, end=xpPct(m)/100, start=v.pct/100;
-    var same=(o.xp_next||0)===(m.xp_next||0)&&(o.xp_from|0)===(m.xp_from|0);
-    if(!ups&&!same&&end<start) start=v.pct=0;
-    var units=ups?(1-start)+(ups-1)+end:Math.max(0,end-start), gain=m.last&&m.last.xp!=null?(m.last.xp|0):Math.max(0,(m.xp|0)-(o.xp|0));
+    var o=r.old, v=r.view, end=xpPct(m)/100, start=v.pct/100;
+    /* a new form (it evolved on this send) starts a new bar */
+    if((o.xp_next||0)!==(m.xp_next||0)||(o.xp_from|0)!==(m.xp_from|0)) start=v.pct=0;
+    var units=Math.max(0,end-start), ready=!m.final&&!!m.xp_next&&end>=1&&start<1, gain=m.last&&m.last.xp!=null?(m.last.xp|0):Math.max(0,(m.xp|0)-(o.xp|0));
     if(!gain&&m.last&&m.last.lines) gain=m.last.lines.reduce(function(a,x){ return a+(x[2]?0:(x[1]|0)); },0);
-    if(units<=0.0005&&!gain){ v.level=m.level|0; v.pct=end*100; v.max=!m.xp_next; return Promise.resolve(); }
+    if(units<=0.0005&&!gain){ v.pct=end*100; v.max=!m.xp_next; return Promise.resolve(); }
     var n=still?1:Math.max(4,Math.min(14,Math.round((gain||60)/14))), cr=r.el.querySelector('.tbcrate').getBoundingClientRect(), cx=cr.left+cr.width/2, cy=cr.top+cr.height*.45, chain=Promise.resolve(), all=[];
     if(gain) retPop('+'+gain+' XP',cx,cr.top-30,'xp');
     function bar(){ return document.querySelector('[data-xp="'+r.id+'"]'); }
-    function show(){ var b=bar(), l=document.querySelector('[data-lv="'+r.id+'"]'); if(b){ b.style.width=v.pct.toFixed(1)+'%'; } if(l&&v.level) l.textContent='Lv '+v.level; }
-    function add(u){ /* one spark's worth, a level at a time */
-      return new Promise(function(done){ (function go(){
-        var room=1-v.pct/100;
-        if(ups>0&&u>=room-1e-6){ u-=room; v.pct=100; show(); ups--;
-          setTimeout(function(){ v.level=(v.level|0)+1; v.pct=0; retLevelUp(r); var b=bar(); if(b){ b.style.transition='none'; show(); void b.offsetWidth; b.style.transition=''; } else show(); setTimeout(go,still?0:420); },still?0:240); return; }
-        v.pct=Math.min(ups>0?100:end*100,v.pct+u*100); show(); done(); })(); }); }
+    function show(){ var b=bar(); if(b) b.style.width=v.pct.toFixed(1)+'%'; }
+    function add(u){ v.pct=Math.min(end*100,v.pct+u*100); show(); return Promise.resolve(); }
     for(var i=0;i<n;i++) (function(i){ all.push(retSpark(cx,cy,bar,i*75).then(function(){ var b=bar(), t=b&&b.parentNode; anim(t,[{filter:'brightness(2.2)'},{filter:'none'}],{duration:220});
       chain=chain.then(function(){ return add(units/n); }); return chain; })); })(i);
-    return Promise.all(all).then(function(){ return chain; }).then(function(){ v.level=(m.level|0)||v.level; v.pct=end*100; v.max=!m.xp_next; show(); }); }
+    return Promise.all(all).then(function(){ return chain; }).then(function(){ v.pct=end*100; v.max=!m.xp_next; show();
+      if(ready) return boxWait(still?0:240).then(function(){ retReady(r); }); }); }
   function retSpark(x,y,bar,delay){ var d=document.createElement('i'); d.className='txporb'; d.style.left=x+'px'; d.style.top=y+'px'; document.body.appendChild(d);
     var ox=(Math.random()-.5)*110, oy=-30-Math.random()*60;
     return anim(d,[{transform:'translate(0,0) scale(.3)',opacity:0},{transform:'translate('+ox*.7+'px,'+oy*.8+'px) scale(1.2)',opacity:1,offset:.6},{transform:'translate('+ox+'px,'+oy+'px) scale(1)',opacity:1}],{duration:300,delay:delay,easing:'ease-out',fill:'both'})
@@ -586,12 +581,12 @@
     return anim(d,big?[{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:'translate(-50%,-60%) scale(1.25)',opacity:1,offset:.18},{transform:'translate(-50%,-60%) scale(1)',opacity:1,offset:.3},{transform:'translate(-50%,-75%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-130%) scale(1)',opacity:0}]
       :[{transform:'translate(-50%,-30%) scale(.5)',opacity:0},{transform:'translate(-50%,-100%) scale(1.1)',opacity:1,offset:.25},{transform:'translate(-50%,-140%) scale(1)',opacity:1,offset:.7},{transform:'translate(-50%,-190%) scale(1)',opacity:0}],{duration:big?1500:1700,easing:'ease-out',fill:'both'})
       .then(function(){ if(d.parentNode) d.parentNode.removeChild(d); }); }
-  /* one flash, the words, a hop */
-  function retLevelUp(r){ var sp=spotOf(r.id), q=sp&&sp.getBoundingClientRect(); if(!q||!q.width) return; var w=sp.querySelector('.who'), wr=w&&w.getBoundingClientRect();
+  /* its bar filled: one flash, the words, a hop */
+  function retReady(r){ var sp=spotOf(r.id), q=sp&&sp.getBoundingClientRect(); if(!q||!q.width) return; var w=sp.querySelector('.who'), wr=w&&w.getBoundingClientRect();
     var f=document.createElement('i'); f.className='tlvflash'; sp.appendChild(f); anim(f,[{opacity:.95},{opacity:0}],{duration:520,easing:'ease-out',fill:'forwards'}).then(function(){ if(f.parentNode) f.parentNode.removeChild(f); });
     anim(w,[{transform:'none'},{transform:'translateY(-12px) scale(.94,1.1)',offset:.4},{transform:'scale(1.12,.86)',offset:.75},{transform:'none'}],{duration:420,easing:'ease-out'});
     var l=sp.querySelector('.tlv'); anim(l,[{transform:'scale(1)'},{transform:'scale(1.7)',color:'#fff'},{transform:'scale(1)'}],{duration:420,easing:'ease-out'});
-    retPop('LEVEL UP',q.left+q.width/2,wr&&wr.width?wr.top+wr.height*.35:q.top+q.height*.45,'lv'); }
+    retPop('READY TO EVOLVE',q.left+q.width/2,wr&&wr.width?wr.top+wr.height*.35:q.top+q.height*.45,'lv'); }
 
   /* ---------------------------------------------------------------- joining the team: drag a card onto a spot, or Add to team.
      Add to team goes straight in when there's an empty spot; with a full team you pick who it swaps with. */
@@ -958,6 +953,6 @@
   /* ---------------------------------------------------------------- start */
   var demo=null;
   window.CDTEAM={S:S,draw:draw,stateIn:stateIn,poll:poll,api:api,setDemo:function(d){ demo=d; }};
-  if(DEMO){ var s=document.createElement('script'); s.src=BASE+'team-demo.js?v='+VER+'.11'; s.onload=function(){ if(window.CDTEAM_DEMO){ demo=window.CDTEAM_DEMO(stateIn,X); } }; document.head.appendChild(s); }
+  if(DEMO){ var s=document.createElement('script'); s.src=BASE+'team-demo.js?v='+VER+'.12'; s.onload=function(){ if(window.CDTEAM_DEMO){ demo=window.CDTEAM_DEMO(stateIn,X); } }; document.head.appendChild(s); }
   else { var wait=function(){ if(me()) poll(); else setTimeout(wait,1500); }; setTimeout(wait,800); }
 })();
