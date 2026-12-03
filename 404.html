@@ -3343,9 +3343,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(b,i){
     for(var q=0;q<=i+1;q++){ var sp=document.createElement('i'); sp.className='sp'; sp.style.left=(18+((q*37+i*23)%60))+'%'; sp.style.top=(10+((q*29+i*17)%40))+'px'; sp.style.animationDelay=(q*.7+i*.4)+'s'; b.querySelector('.ii').appendChild(sp); }
     b.addEventListener('mouseenter',function(){ smsg(b.getAttribute('data-n')+' rubies for $'+b.getAttribute('data-usd')+'.'); });
-    b.addEventListener('click',function(){ buyPack(b); }); });
+    b.addEventListener('click',function(){ buyRubyPack(b); }); });
   var buying=false;
-  function buyPack(b){
+  function buyRubyPack(b){
     if(buying) return;
     if(!ON){ once(b,'no',450); smsg('Ruby packs only work on chatdungeon.io.','bad'); return; }
     if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy rubies.','bad'); twNudge(); return; }
