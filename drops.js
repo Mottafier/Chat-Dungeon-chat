@@ -172,7 +172,7 @@
     function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
     h+='<h3 class="dp-h k-'+k[1]+'"><span>'+X.pix(k[1],24)+'Send one in</span></h3><div class="dp-row">';
     o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.sprite!=null||c.by!=null;
-      h+='<button type="button" class="dp-c k-'+k[1]+'" data-i="'+i+'" style="--i:'+i+'">'
+      h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+'" data-i="'+i+'" style="--i:'+i+'">'
         +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
         +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
                :'<span class="dp-cap thing"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
@@ -193,18 +193,27 @@
       img.removeAttribute('width'); img.removeAttribute('height'); img.src=c2.toDataURL(); }catch(e){} }
     if(img.dataset.trim) return; img.dataset.trim='1'; if(img.complete&&img.naturalWidth) go(); else img.addEventListener('load',go,{once:true}); }
 
+  /* the one that is picked squeezes in from both sides until it is as wide as it is tall: a square crate for the lid to
+     slam on. Its neighbours don't move (the room it gives up becomes margin), and the words are let go of first. */
+  function crate(c){ var w=c.offsetWidth, h=c.offsetHeight, cap=c.querySelector('.dp-cap'), row=c.parentNode, m; if(!(w>h+8)) return; c.style.height=h+'px';
+    if(cap){ cap.style.flex='0 0 '+cap.offsetWidth+'px'; }
+    var across=getComputedStyle(row).flexDirection==='row'; c.style.width=w+'px'; if(across){ c.style.flex='0 0 auto'; c.style.marginLeft=c.style.marginRight='0px'; }
+    void c.offsetWidth; c.classList.add('crate'); m=(w-h)/2; c.style.width=h+'px'; c.style.paddingRight='4px'; if(across){ c.style.marginLeft=m+'px'; c.style.marginRight=m+'px'; } }
+  function uncrate(c){ var cap=c.querySelector('.dp-cap'); c.classList.remove('crate'); ['width','height','flex','marginLeft','marginRight','paddingRight'].forEach(function(k){ c.style[k]=''; }); if(cap) cap.style.flex=''; }
+
   /* ================================================================ the pick: the lid slams on it and it ships */
   function choose(i){ var p=S.pick; if(!p||S.busy) return; var o=S.cards[p.a], cs=[].slice.call(el.pick.querySelectorAll('.dp-c')), c=cs[i]; if(!c||!o) return;
     S.busy=true; el.root.classList.add('sent'); c.classList.add('on');
     var call=api.pick(p.a,p.id,i), lid=c.querySelector('.dp-lid'), lab=c.querySelector('.dp-label');
+    crate(c);
     cs.forEach(function(x,k){ if(k!==i) anim(x,[{transform:'none',opacity:1},{transform:'translateY(26px) rotate('+(k<i?-4:4)+'deg)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}); });
     anim(el.pick.querySelector('.dp-h'),[{opacity:1},{opacity:0}],{duration:200,fill:'forwards'});
-    var shut=anim(lid,[{transform:'scaleY(0)'},{transform:'scaleY(1.04)',offset:.75},{transform:'scaleY(1)'}],{duration:230,delay:160,easing:'cubic-bezier(.4,0,.9,.5)',fill:'forwards'})
+    var shut=anim(lid,[{transform:'scaleY(0)'},{transform:'scaleY(1.04)',offset:.75},{transform:'scaleY(1)'}],{duration:230,delay:240,easing:'cubic-bezier(.4,0,.9,.5)',fill:'forwards'})
       .then(function(){ c.classList.add('shut'); anim(c,[{transform:'translateY(6px) scale(1.04,.94)'},{transform:'translateY(-3px)'},{transform:'none'}],{duration:210,easing:'ease-out'});
         return anim(lab,[{transform:'rotate(-4deg) scale(1.7)',opacity:0},{transform:'rotate(-4deg) scale(.94)',opacity:1,offset:.7},{transform:'rotate(-4deg)',opacity:1}],{duration:200,delay:110,fill:'both'}); });
     Promise.all([call.then(function(r){ return {ok:r}; },function(e){ return {err:e}; }),shut]).then(function(v){ var r=v[0];
       if(r.err){ /* it couldn't go: the lid comes back off and the three are still there */
-        var e=String(r.err&&r.err.message||''); c.classList.remove('shut','on'); el.root.classList.remove('sent');
+        var e=String(r.err&&r.err.message||''); c.classList.remove('shut','on'); uncrate(c); el.root.classList.remove('sent');
         anim(lid,[{transform:'scaleY(1)'},{transform:'scaleY(0)'}],{duration:180,fill:'forwards'}); cs.forEach(function(x,k){ if(k!==i) anim(x,[{transform:'translateY(26px)',opacity:0},{transform:'none',opacity:1}],{duration:240,fill:'forwards'}); });
         anim(el.pick.querySelector('.dp-h'),[{opacity:0},{opacity:1}],{duration:200,fill:'forwards'}); X.once(c,'no',450);
         X.pmsg(e==='room closed'?'The streamer\'s game isn\'t running right now. Your three will wait for you.':(X.spendErr?X.spendErr(r.err):e),'bad'); S.busy=false;

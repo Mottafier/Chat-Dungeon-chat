@@ -78,6 +78,16 @@ html:not(.dropson) #drops{display:none!important}
 .dp-c.no{animation:shake .4s}
 .drops.sent .dp-c{pointer-events:none}
 .dp-c.on{z-index:3;box-shadow:inset 0 0 0 2px var(--k),0 3px 0 #000}
+/* picked: it squeezes into a square crate (drops.js sets the sizes) */
+.dp-c.crate{transition:width .22s cubic-bezier(.5,0,.3,1.4),margin .22s cubic-bezier(.5,0,.3,1.4),padding .22s;gap:0}
+.dp-c.crate .dp-cap{opacity:0;transition:opacity .09s}
+.dp-c.crate .dp-label{min-width:0;max-width:calc(100% - 12px);gap:1px 5px;padding:7px 6px 5px}.dp-c.crate .dp-label b{font-size:14px}.dp-c.crate .dp-li .px{width:22px;height:22px}
+.dp-c.crate .dp-art{animation:dp-squeeze .3s ease-out}
+@keyframes dp-squeeze{35%{transform:scale(.8,1.1)}70%{transform:scale(1.06,.96)}}
+/* things (items, guns, events) have few words: their cards don't need the whole width */
+.dp-row{justify-content:center}
+.dp-c{flex:0 1 340px}
+.dp-c.thing{flex:0 1 250px}
 /* the lid: planks from the front, with the shipping label */
 .dp-lid{position:absolute;inset:-2px;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 0;transform:scaleY(0);border:2px solid #0b0706;
   background:repeating-linear-gradient(#9a7648 0 3px,#86643e 3px 15px,#7e5e3a 15px 30px,#3a2a18 30px 33px);box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 4px #5c4428,inset 0 0 0 5px #1a120a}
@@ -97,13 +107,14 @@ html:not(.dropson) #drops{display:none!important}
   .drops.fixed .dp-art{aspect-ratio:auto;width:42%}
   .drops.fixed .dp-cap b{font-size:11px}
   .drops.fixed .dp-cap span{font-size:12px;line-height:1.2;-webkit-line-clamp:4}
-  .drops.fixed .dp-cap.thing b{font-size:16px}
+  .drops.fixed .dp-cap.thing b{font-size:14px}
   .drops.fixed .dp-cap.thing span{font-size:11.5px;-webkit-line-clamp:3}
 }
 @media (max-width:999px){
   .drops.picking:not(.fixed):not(.rewv *){min-height:320px}
   .drops:not(.fixed):not(.rewv *) .dp-row{flex-direction:column;gap:6px}
-  .drops:not(.fixed):not(.rewv *) .dp-c{gap:14px}
+  .drops:not(.fixed):not(.rewv *) .dp-c{gap:14px;flex:1 1 0;align-self:center;width:min(100%,440px)}
+  .drops:not(.fixed):not(.rewv *) .dp-c.thing{flex:1 1 0;align-self:center;width:min(100%,300px)}
   .drops:not(.fixed):not(.rewv *) .dp-cap span{-webkit-line-clamp:2;font-size:15px}
 }
 
@@ -113,7 +124,8 @@ html:not(.dropson) #drops{display:none!important}
 .sview.rewv .dj{padding:14px 4px 9px;border:2px solid #000;border-bottom:3px solid var(--k);box-shadow:none}
 .sview.rewv .drops.picking{min-height:404px}
 .sview.rewv .dp-row{flex-direction:column;gap:8px}
-.sview.rewv .dp-c{flex:1 1 0;gap:14px;padding:5px 14px 5px 6px}
+.sview.rewv .dp-c{flex:1 1 0;gap:14px;padding:5px 14px 5px 6px;align-self:center;width:min(100%,440px)}
+.sview.rewv .dp-c.thing{align-self:center;width:min(100%,300px)}
 .sview.rewv .dp-cap b{font-size:13px}.sview.rewv .dp-cap span{font-size:15px}.sview.rewv .dp-cap.thing b{font-size:24px}.sview.rewv .dp-cap.thing span{font-size:14px}
 @media (prefers-reduced-motion:reduce){ .dj,.dj *,.dp-c,.dp-c *{animation:none!important;transition:none!important} }
 
