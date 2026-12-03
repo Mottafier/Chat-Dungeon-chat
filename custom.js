@@ -52,7 +52,13 @@
   /* ---------------------------------------------------------------- frames
      ring(L,x,y,G,T) gives the colour of rim pixel L (0,1,2), or null to leave it to the glow. deco() stamps the ornaments. */
   var FRAMES={
-    plain:{name:'Bold',free:true,
+    /* "Default": the game's own chat card (deep purple, lilac rim and glow: the game's ChatTheme.Default), the one every
+       chatter has until they pick something. With nothing else on it the page and the game draw the old card itself; with
+       a background or an effect it is this pixel frame: the purple card and its lilac rim stay, the pattern and the effect
+       come in your colour. card/glow override the colour's own card and glow. */
+    'default':{name:'Default',free:true,card:[33,15,64],glow:[191,140,255],
+      ring:function(L){ return L===0?[191,140,255]:L===1?[146,104,208]:[96,62,150]; }},
+    plain:{name:'Glow',free:true,
       ring:function(L,x,y,G,T){ return L===0?T.lo:T.c; }},
     iron:{name:'Iron',
       ring:function(L,x,y,G){ return L===2?C('#14161a'):L===1?(lit(x,y,G)?C('#b4bbc4'):C('#4f555e')):C('#7d848e'); },
@@ -103,8 +109,8 @@
   /* ---------------------------------------------------------------- the card itself */
   function paint(B,G,st,T){ var F=FRAMES[st.frame]||FRAMES.plain, bg=BGS[st.bg]||BGS.plain, x, y, L, c, k;
     for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,G); if(L>4) continue;
-      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k?mix(T.card,T.c,k*.62):T.card,.95); }
-      else if(L>=3) B.put(x,y,T.c,L===3?.5:.2);
+      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k?mix(F.card||T.card,T.c,k*.62):F.card||T.card,.95); }
+      else if(L>=3) B.put(x,y,F.glow||T.c,L===3?.5:.2);
       else { c=F.ring(L,x,y,G,T); if(c) B.put(x,y,c); } }
     if(F.deco) F.deco(B,G,T); }
 
@@ -175,18 +181,19 @@
     else if(d) d.remove(); }
   new MutationObserver(function(){ if(!view.hidden){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} } dotSync(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
   var LINES=['a goose with a gun','a wizard made of soup','ten thousand bees','a very polite dragon','the moon, but angry'];
-  /* "Default" is the game's own chat card, the one every chatter has until they pick something: not a pixel box at all,
-     so it lives here and not in the ENGINE. On it nothing else shows (no colour, background or effect): picking any of
-     those moves you to Bold, and picking Default clears them. */
+  /* Every pick changes only its own thing (Mott 2026-12-03: picking the Default frame used to wipe your background and
+     effect). Default with nothing else on it is the old card itself (CSS, .cz-classic); with a background or an effect
+     it is the ENGINE's 'default' pixel frame: purple card and lilac light, pattern and effect in your colour. The one
+     pick that still moves a frame: a colour on the bare old card, which has no colour to show, puts you on Glow. */
   var CLASSIC={card:[33,15,64],rim:[191,140,255],glow:[191,140,255],name:'#d9b8ff'};
-  var TFRAMES={'default':{name:'Default',free:true}}; Object.keys(FRAMES).forEach(function(k){ TFRAMES[k]=FRAMES[k]; });
+  var TFRAMES=FRAMES;
   var GROUPS=[['frame','Frame',TFRAMES],['bg','Background',BGS],['effect','Effect',FX]];
   var S={on:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
   function me(){ return X.me||''; }
   function startColor(name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return BASICS[n%BASICS.length]; }
   function owns(g,id){ var set=g==='frame'?TFRAMES:g==='bg'?BGS:FX; return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
   function look(){ var L={frame:S.tryOn.frame||S.frame,bg:S.tryOn.bg||S.bg,effect:S.tryOn.effect||S.effect};
-    L.classic=L.frame==='default'&&L.bg==='plain'&&L.effect==='none'; if(L.frame==='default'&&!L.classic) L.box='plain'; else L.box=L.frame; return L; }
+    L.classic=L.frame==='default'&&L.bg==='plain'&&L.effect==='none'; L.box=L.frame; return L; }
 
   var demo={color:'',frame:'default',bg:'plain',effect:'none'};
   var api={
@@ -231,14 +238,11 @@
   function click(e){ var c=e.target.closest('.cz-c'), t=e.target.closest('.cz-t');
     if(c){ setColor(c.getAttribute('data-c')); return; }
     if(t){ var g=t.parentNode.getAttribute('data-g'), id=t.getAttribute('data-id');
-      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id;
-          if(g==='frame'&&id==='default'){ S.bg='plain'; S.effect='none'; S.tryOn={}; } else offDefault(g==='frame'?'':id);
-          save(); } }
+      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id; save(); } }
       else { S.tryOn[g]=id; X.once(t.querySelector('.cz-k'),'cz-shake',400); }
       marks(); pop(); return; }
     if(e.target.closest('.cz-box')){ S.line=(S.line+1)%LINES.length; words(); pop(); } }
-  function offDefault(id){ if(S.frame==='default'&&id!=='plain'&&id!=='none') S.frame='plain'; }
-  function setColor(hx){ if(S.color===hx&&S.frame!=='default') return; S.color=hx; offDefault(''); minis.forEach(function(m){ m.dirty=true; }); marks(); pop(); save(); }
+  function setColor(hx){ var L=look(); if(S.color===hx&&!L.classic) return; S.color=hx; if(L.classic&&!S.tryOn.frame) S.frame='plain'; minis.forEach(function(m){ m.dirty=true; }); marks(); pop(); save(); }
   function pop(){ sample.dirty=true; if(!still) X.once(el.box,'cz-pop',320); }
   var saveT=0;
   function save(){ clearTimeout(saveT); saveT=setTimeout(function(){ if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
@@ -271,15 +275,15 @@
   var raf=0, t0=0;
   function run(){ if(raf||view.hidden||!S.built) return; raf=requestAnimationFrame(frame); }
   function leave(){ if(raf){ cancelAnimationFrame(raf); raf=0; } if(Object.keys(S.tryOn).length){ S.tryOn={}; marks(); } }
-  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, L=look(), target=L.classic?CLASSIC.glow:rgb(S.color), moving=false, i;
+  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, L=look(), dflt=L.frame==='default', target=dflt?CLASSIC.glow:rgb(S.color), moving=false, i;
     if(!S.shown) S.shown=target.slice();
     for(i=0;i<3;i++){ var dlt=target[i]-S.shown[i]; if(Math.abs(dlt)>1){ S.shown[i]+=dlt*(still?1:.22); moving=true; } else S.shown[i]=target[i]; }
     var mine=rgb(S.color); if(!S.shownT) S.shownT=mine.slice();
     for(i=0;i<3;i++){ var d2=mine[i]-S.shownT[i]; if(Math.abs(d2)>1){ S.shownT[i]+=d2*(still?1:.22); moving=true; } else S.shownT[i]=mine[i]; }
-    var T=tones(S.shown), TT=tones(S.shownT);   /* T: the sample and the wall's light (red on Default); TT: the tiles, always your colour */
-    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,{frame:L.box,bg:L.bg},L.classic?TT:T); sample.back.show(); sample.dirty=false; }
-      el.name.style.color=L.classic?CLASSIC.name:hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
-    if(sample.G){ var F=sample.fx.B; F.clear(); if(!L.classic) (FX[L.effect]||FX.none).draw(F,sample.G,T,t); sample.fx.show(); }
+    var T=tones(S.shown), TT=tones(S.shownT);   /* T: the sample's glow and the wall's light (lilac on Default); TT: always your colour */
+    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,{frame:L.box,bg:L.bg},dflt?TT:T); sample.back.show(); sample.dirty=false; }
+      el.name.style.color=dflt?CLASSIC.name:hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
+    if(sample.G){ var F=sample.fx.B; F.clear(); if(!L.classic) (FX[L.effect]||FX.none).draw(F,sample.G,dflt?TT:T,t); sample.fx.show(); }
     if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
     minis.forEach(function(m){ var B=m.back, x, y, k;
       if(moving||m.dirty){ B.clear();
