@@ -26,7 +26,7 @@
   function account(){ return typeof X.account==='function'?X.account():!!X.account; }
   var BASE=(function(){ var s=document.currentScript&&document.currentScript.src; return s?s.replace(/team\.js.*$/,''):'/'; })();
   var VER=(function(){ var s=document.currentScript&&document.currentScript.src, m=s&&s.match(/[?&]v=([\w.-]+)/); return m?m[1]:'1'; })();
-  (function(){ var l=document.createElement('link'); l.rel='stylesheet'; l.href=BASE+'team.css?v='+VER+'.5'; document.head.appendChild(l); })();
+  (function(){ var l=document.createElement('link'); l.rel='stylesheet'; l.href=BASE+'team.css?v='+VER+'.6'; document.head.appendChild(l); })();
 
   /* ---------------------------------------------------------------- state */
   var S={on:false,known:false,slots:5,cooldown:14400,members:[],byId:{},making:null,at:0,got:0,
@@ -38,8 +38,11 @@
   function onPad(k){ for(var i=0;i<S.members.length;i++) if(S.members[i].slot===k) return S.members[i]; return null; }
   function teamCount(){ return S.members.filter(function(m){ return m.slot!=null; }).length; }
   function cap(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
-  /* what players read for a danger tier: the top one is stored as 'god' and shown as Legendary */
-  function tierName(d){ d=String(d||'normal').toLowerCase(); return d==='god'?'Legendary':cap(d); }
+  /* players never see tier names: a pet's toughness is stars, harmless none, weak 1 .. god (Legendary) 5 */
+  var STARS={harmless:0,weak:1,minor:1,normal:2,tough:3,deadly:4,god:5,legendary:5};
+  function starN(d){ var n=STARS[String(d||'').toLowerCase()]; return n==null?2:n; }
+  function stars(d){ return new Array(starN(d)+1).join('\u2605'); }
+  function starsWord(d){ var n=starN(d); return n===1?'1 star':n+' stars'; }
   function nameOf(m){ return m.egg?'Your egg':(m.name||'It'); }
   /* a fed creature carries its bean until its next change: a small badge; hover (or tap) shows the bean and its line */
   function beanLine(look){ var B=window.CDBAG; return B&&B.line?B.line(look):''; }
@@ -224,7 +227,7 @@
         body=bean(m)+'<span class="tshadow"></span><span class="who'+(r?'':' look')+'" style="animation-delay:-'+(k*1.3).toFixed(1)+'s">'+(r?dozy(m,cs,'','sleep'):img(m,cs,'alive'))+'</span>'+(r?'<span class="zz">z</span><span class="zz b">z</span>':''); }
       if(m.gift) body+='<button type="button" class="tpkb" data-act="gift" aria-label="Your free egg">!</button>';
       if(sel) top=sendTop(m);
-      if(!top&&!m.egg) top='<span class="thov">'+(m.changing?'Changing…':tierName(m.danger)+' · Form '+((m.form|0)||1))+'</span>';
+      if(!top&&!m.egg) top='<span class="thov">'+(m.changing?'Changing…':(starN(m.danger)?stars(m.danger)+' · ':'')+'Form '+((m.form|0)||1))+'</span>';
       else if(!top) top='<span class="thov">Mystery egg</span>'; }
     if(m&&boxed[m.id]) cls.push('boxed'); if(m&&RET[m.id]) cls.push('ret'); if(sel) cls.push('sel'); if(m&&S.landed===m.id) cls.push('landed'); if(m&&S.lift===m.id) cls.push('lifted'); if(m&&fly[m.id]) cls.push('flying'); if(pos.e) cls.push(pos.e);
     return '<div class="'+cls.join(' ')+'" data-k="'+k+'" role="button" tabindex="0" aria-pressed="'+(sel?'true':'false')+'" aria-label="'+(m?esc(m.egg?'Egg':m.name):'Empty spot')+'" style="left:'+pos.x+'%;top:'+pos.y+'px;height:'+pos.h+'px'+(m?';--cc:'+teamCol(k):'')+'">'
@@ -272,7 +275,8 @@
   function mount(){ var ph=phone(), host=ph?$('tcolhost'):colv; if(host&&colEl.parentNode!==host) host.appendChild(colEl);
     tabCol.hidden=!S.on||ph; document.documentElement.classList.toggle('tphone',ph&&S.on); relabel();
     if(ph&&S.on&&sideNow()==='collection'){ X.sideTab('rewards'); X.pTab('team'); } }
-  function tierTag(m){ return m.egg?'<span class="ttier t-egg">Egg</span>':'<span class="ttier tt-'+esc(m.danger||'normal')+'">'+tierName(m.danger)+'</span>'; }
+  function tierTag(m){ if(m.egg) return '<span class="ttier t-egg">Egg</span>'; var n=starN(m.danger);
+    return n?'<span class="tstars" title="'+starsWord(m.danger)+'" aria-label="'+starsWord(m.danger)+'">'+stars(m.danger)+'</span>':''; }
   function xpBlock(m){ if(m.egg) return '';
     if(!m.xp_next) return '<div class="txprow"><span>XP</span><div class="txpbar max"><b style="width:calc(100% - 4px)"></b></div></div><div class="txpl"><span>'+(m.xp|0)+'</span><span>Final form</span></div>';
     var pct=xpPct(m);
@@ -765,7 +769,7 @@
   /* ---------------------------------------------------------------- evolving: shown on the site while the stream shows it */
   function evolved(m,from){ S.played[m.id]=1; var k=m.slot, w=k!=null&&campEl&&campEl.querySelector('.tspot[data-k="'+k+'"] .who');
     if(w){ w.classList.add('evolving'); setTimeout(function(){ w.classList.remove('evolving'); w.classList.add('arrive'); },1300); }
-    toast(nameOf(m)+' evolved! Form '+(m.form|0)+(m.danger?', now '+tierName(m.danger):'')+'.'); if(ptNow()!=='team') tabDot(true); }
+    toast(nameOf(m)+' evolved! Form '+(m.form|0)+(m.danger?', now '+starsWord(m.danger):'')+'.'); if(ptNow()!=='team') tabDot(true); }
 
   /* ---------------------------------------------------------------- a small toast of its own (bottom of the screen) */
   var tEl=document.createElement('div'), tT=0; tEl.className='ttoast'; tEl.setAttribute('role','status'); tEl.setAttribute('aria-live','polite'); document.body.appendChild(tEl);
