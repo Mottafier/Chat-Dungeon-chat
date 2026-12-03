@@ -243,6 +243,7 @@
 .trowi{display:flex;align-items:center;gap:8px}
 .tform{font:400 15px var(--display);color:var(--parch-dim)}
 .ttier{font:400 14px/1.2 var(--display);padding:1px 6px;color:#130d07;box-shadow:0 0 0 2px #000}
+.tstars{font:400 16px/1 sans-serif;letter-spacing:1px;color:#ffd23a;text-shadow:0 2px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
 .tt-harmless{background:#9aa39a}.tt-weak{background:#7fbf6a}.tt-normal{background:#e2b04a}.tt-tough{background:#f08a12}.tt-deadly{background:#e8324a;color:#fff}.tt-god{background:#c9a8ff}.t-egg.ttier{background:#ffb23a}
 .tmuted{margin:0;color:var(--parch-dim);font-size:13px;line-height:1.4}
 .tmuted b{color:var(--parch)}
