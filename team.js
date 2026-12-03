@@ -33,7 +33,7 @@
          pick:null,      /* the creature that's picked: a team member (Send button over it) or a Collection card. Its full page shows in the Collection */
          spot:null,      /* an empty team spot that's picked (Add to team fills it) */
          placing:null,   /* a card being put on the team (dragged, or "Add to team" with a full team, then tap who it swaps with) */
-         free:null, fails:0, shownNew:{}, seenForm:{}, seenEgg:{}, played:{}, titleMax:16, outSince:{}, helping:{}, noSide:false, revealing:null, live:null, liveAt:0, busy:false, dead:0};
+         free:null, fails:0, shownNew:{}, seenForm:{}, seenEgg:{}, played:{}, titleMax:16/*the name cap until the database sends title_max (private.name_cap())*/, outSince:{}, helping:{}, noSide:false, revealing:null, live:null, liveAt:0, busy:false, dead:0};
   function M(id){ return S.byId[id]||null; }
   function onPad(k){ for(var i=0;i<S.members.length;i++) if(S.members[i].slot===k) return S.members[i]; return null; }
   function teamCount(){ return S.members.filter(function(m){ return m.slot!=null; }).length; }
