@@ -232,7 +232,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 body.playing .rhide{display:flex}
 /* Early access (2026-12-02, Mott: chat linking only for approved streamers; later that day: the game's first door stays
    locked until chat is connected, so everyone else sees the first room and the cards that ask): the empty chat's button, a
-   one-time card at the first fight room and a card when a run ends. The game only says what happened (a "cdgame" event:
+   card at the locked first door and a card when a run ends. The game only says what happened (a "cdgame" event:
    fight / death / win); everything shown is here, so the wording is easy to change. */
 .dask{flex:0 0 auto;width:100%}
 .dask[disabled]{filter:none;opacity:1;background:var(--slab-hi);color:var(--good);border-color:var(--mortar);font-weight:500;cursor:default}
@@ -439,7 +439,7 @@ main>section{position:relative;z-index:1}
         <div class="dghost" id="dghost" aria-hidden="true"></div>
         <div class="dhere">Your chat goes here</div>
         <button class="btn go lg dask" id="dask" type="button">Request early access</button>
-        <p class="dasknote" id="dasknote">Early access streamers get their chat making the enemies.</p>
+        <p class="dasknote" id="dasknote">The dungeon door opens once your chat is connected. Early access streamers can connect theirs.</p>
         <a class="twbtn" hidden id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
       </div>
       <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
@@ -1051,7 +1051,7 @@ main>section{position:relative;z-index:1}
      (access.html: sign in with Twitch, ask, wait). The button opens that page in a new tab, so a run in progress is never
      lost; this page reads the answer back with the same Twitch sign-in (cdTwTok, shared by every tab of the site).
      Its states: '' not asked, 'pending', 'approved', 'other' (turned down or switched off: no nudges). The game tells the
-     page about the first fight room and the run's end (a "cdgame" event); what each nudge says is in the play block. ---------- */
+     page about the run's end (a "cdgame" event); what each nudge says is in the play block. ---------- */
   var ACC=(function(){ var st='', K_FIGHT='cdNudgeFight';
     function tok(){ var t=load('cdTwTok'); return /^[A-Za-z0-9]+$/.test(t)?t:''; }
     function draw(){ var b=$('dask'), n=$('dasknote'), tw=$('dlink');
@@ -1070,7 +1070,7 @@ main>section{position:relative;z-index:1}
     check();
     return { open:open, status:function(){ return st; }, want:function(){ return st===''; }, fightSeen:function(){ return !!load(K_FIGHT); }, markFight:function(){ try{ localStorage.setItem(K_FIGHT,'1'); }catch(e){} } };
   })();
-  $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. When a streamer with early access plays, this is where their chat types the enemies.';
+  $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. When a streamer with early access plays, their chat’s ideas show up here and spawn in as enemies.';
   (function(){ var W=[[52,150],[70,96],[44,190],[62,120],[80,170],[48,84],[66,140],[56,200],[74,110],[50,160],[60,130],[46,180]], h=''; W.forEach(function(w){ h+='<span><i style="width:'+w[0]+'px"></i><i style="width:'+w[1]+'px"></i></span>'; }); $('dghost').innerHTML=h; })();
   $('find').addEventListener('input',drawStrip);
   $('find').addEventListener('keydown',function(e){ if(e.key!=='Enter') return; e.preventDefault();
@@ -1230,7 +1230,7 @@ main>section{position:relative;z-index:1}
     /* once playing, leaving the page asks first (a stray Ctrl+W) */
     window.addEventListener('beforeunload',function(e){ if(!inst||!document.body.classList.contains('ingame')) return; e.preventDefault(); e.returnValue=''; return ''; });
 
-    /* the early access nudges (ACC above): a one-time card as the first fight room starts, and one when a run ends */
+    /* the early access nudges (ACC above): a one-time card after a few minutes of play, and one when a run ends */
     function nudge(kind,title,line,buttons){ var old=$('nudge'); if(old) old.remove();
       var d=document.createElement('div'); d.className='nudge'+(kind==='end'?' end':''); d.id='nudge';
       d.innerHTML='<div class="card" role="dialog" aria-label="'+esc(title)+'">'+(kind==='end'?'<button class="x" type="button" aria-label="Close">&times;</button>':'')+
@@ -1256,12 +1256,8 @@ main>section{position:relative;z-index:1}
       if(w==='gate'){ gateTell(); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
       if(state!=='play'||!ACC.want()) return;
-      if(w==='fight'&&!ACC.fightSeen()){ ACC.markFight();
-        try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
-        nudge('fight','Your chat could be choosing this enemy','Fight rooms hold enemies other streams\' chats made. With early access, your own chat types them live while you play.',
-          [{text:'Request access',go:true,act:function(){ ACC.open(); }},{text:'Keep playing',act:grab}]); }
-      else if(w==='death'||w==='win')
-        setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','Streamers with early access have their chat make every enemy.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
+      if(w==='death'||w==='win')
+        setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','With early access, your chat’s ideas spawn in as enemies while you play.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
     });
 
     if(demo){ show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); return; }
