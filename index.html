@@ -230,8 +230,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .rhide{position:absolute;right:100%;top:12px;width:28px;height:36px;display:none;align-items:center;justify-content:center;padding:0;font-size:18px;line-height:1;color:var(--parch-dim);background:#16101f;border:3px solid #000;border-right:0;border-radius:4px 0 0 4px;cursor:pointer}
 .rhide:hover{color:var(--parch)}
 body.playing .rhide{display:flex}
-/* Early access (2026-12-02, Mott: anyone plays, chat linking only for approved streamers): the empty chat's button, a
-   one-time card after 3 minutes of play and a card when a run ends. The game only says what happened (a "cdgame" event:
+/* Early access (2026-12-02, Mott: chat linking only for approved streamers; later that day: the game's first door stays
+   locked until chat is connected, so everyone else sees the first room and the cards that ask): the empty chat's button, a
+   card at the locked first door and a card when a run ends. The game only says what happened (a "cdgame" event:
    fight / death / win); everything shown is here, so the wording is easy to change. */
 .dask{flex:0 0 auto;width:100%}
 .dask[disabled]{filter:none;opacity:1;background:var(--slab-hi);color:var(--good);border-color:var(--mortar);font-weight:500;cursor:default}
@@ -438,10 +439,10 @@ main>section{position:relative;z-index:1}
         <div class="dghost" id="dghost" aria-hidden="true"></div>
         <div class="dhere">Your chat goes here</div>
         <button class="btn go lg dask" id="dask" type="button">Request early access</button>
-        <p class="dasknote" id="dasknote">With early access, your chat’s ideas spawn in as enemies.</p>
+        <p class="dasknote" id="dasknote">The dungeon door opens once your chat is connected. Early access streamers can connect theirs.</p>
         <a class="twbtn" hidden id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
       </div>
-      <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+      <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </aside>
   </section>
 
@@ -469,7 +470,7 @@ main>section{position:relative;z-index:1}
     </div>
   </section>
 </main>
-<nav class="foot2" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+<nav class="foot2" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
 
 <script>
 (function(){
@@ -1023,25 +1024,25 @@ main>section{position:relative;z-index:1}
   /* While the game plays in the page. Linked to Twitch (a signed-in name that isn't a guest): the bar shows that channel's
      chat, read-only, straight from Twitch's chat socket as an anonymous viewer; lines are only drawn, nothing looks at what
      they say. Not linked: the empty chat with the Connect button. The arrow tucks the bar away and gives the game the width. */
-  var chatWs=null, chatFor='';
+  var chatWs=null, chatFor='', chatUp=false;   /* chatUp: the chat socket is open (the game's first door waits for it, see the play block) */
   function twitchName(){ var n=String(load('cdTokName')||''); return n&&load('cdTok')&&!load('cdGuest')&&/^[A-Za-z0-9_]{3,25}$/.test(n)?n.toLowerCase():''; }
   function chatOpen(ch){ if(chatWs||!window.WebSocket) return; var box=$('dlive'), ws;
     if(chatFor!==ch){ chatFor=ch; box.innerHTML='<div class="dl sys">Welcome to the chat room!</div>'; }
     try{ ws=chatWs=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ return; }
-    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); };
+    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); };
     ws.onmessage=function(ev){ String(ev.data).split('\r\n').forEach(function(l){
       if(l.indexOf('PING')===0){ ws.send('PONG :tmi.twitch.tv'); return; }
       var m=/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/.exec(l), tags={}; if(!m) return;
       String(m[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) tags[kv.slice(0,i)]=kv.slice(i+1); });
       chatLine(box,tags['display-name']||m[2],m[3].replace(/^\u0001ACTION |\u0001$/g,''),m[2]==='chatdungeonio'?'bot':'',tags.color); }); };
-    ws.onclose=function(){ if(chatWs===ws) chatWs=null; if(document.body.classList.contains('playing')&&twitchName()===ch) setTimeout(function(){ if(document.body.classList.contains('playing')) chatOpen(ch); },5000); };
+    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); } if(document.body.classList.contains('playing')&&twitchName()===ch) setTimeout(function(){ if(document.body.classList.contains('playing')) chatOpen(ch); },5000); };
   }
   function railMode(){ var b=document.body, on=b.classList.contains('playing'), ch=on?twitchName():'', rl=$('rail'), he=$('enter');
     if(!on) b.classList.remove('nochat');
     b.classList.toggle('linked',!!ch); $('dhead').textContent=on?'Stream chat':'Chats come to life';
     $('rhide').innerHTML=b.classList.contains('nochat')?'&lsaquo;':'&rsaquo;'; $('rhide').setAttribute('aria-label',b.classList.contains('nochat')?'Show chat':'Hide chat'); $('rhide').title=b.classList.contains('nochat')?'Show chat':'Hide chat';
     if(he&&rl) he.style.setProperty('--rw',(b.classList.contains('nochat')?0:rl.offsetWidth)+'px');
-    if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; try{ w.close(); }catch(e){} }
+    if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} if(window.__gate) window.__gate(); }
     $('dlink').href=live(home())+'?tab=account';
     setTimeout(function(){ if(window.__fitRoom) window.__fitRoom(); },470); }
   $('rhide').addEventListener('click',function(){ document.body.classList.toggle('nochat'); railMode(); });
@@ -1057,7 +1058,8 @@ main>section{position:relative;z-index:1}
       b.hidden=st==='approved'; tw.hidden=st!=='approved';
       b.disabled=st==='pending';
       b.textContent=st==='pending'?'Requested, we\'ll let you know':'Request early access';
-      n.textContent=st==='pending'?'Your access page will say when you\'re in.':st==='approved'?'You\'re in! Link your Twitch to bring your chat.':'With early access, your chat’s ideas spawn in as enemies.'; }
+      n.textContent=st==='pending'?'Your access page will say when you\'re in.':st==='approved'?'You\'re in! Connect your Twitch to open the dungeon door.':'The dungeon door opens once your chat is connected. Early access streamers can connect theirs.';
+      if(window.__gate) window.__gate(); }
     function check(){ var t=tok(); if(!t){ st=''; draw(); return; }
       rpc('access_status',{q_twitch_token:t}).then(function(r){ var x=r&&r[0]; st=!x||!x.status?'':x.status==='pending'||x.status==='approved'?x.status:'other'; draw(); },function(){}); }
     function open(){ try{ var w=window.open('access.html','_blank'); if(w) w.opener=null; else location.href='access.html'; }catch(e){ location.href='access.html'; } }
@@ -1066,7 +1068,7 @@ main>section{position:relative;z-index:1}
     window.addEventListener('focus',check);
     setInterval(function(){ if(!document.hidden&&tok()&&st!=='approved') check(); },60000);
     check();
-    return { open:open, want:function(){ return st===''; }, fightSeen:function(){ return !!load(K_FIGHT); }, markFight:function(){ try{ localStorage.setItem(K_FIGHT,'1'); }catch(e){} } };
+    return { open:open, status:function(){ return st; }, want:function(){ return st===''; }, fightSeen:function(){ return !!load(K_FIGHT); }, markFight:function(){ try{ localStorage.setItem(K_FIGHT,'1'); }catch(e){} } };
   })();
   $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. When a streamer with early access plays, their chat’s ideas show up here and spawn in as enemies.';
   (function(){ var W=[[52,150],[70,96],[44,190],[62,120],[80,170],[48,84],[66,140],[56,200],[74,110],[50,160],[60,130],[46,180]], h=''; W.forEach(function(w){ h+='<span><i style="width:'+w[0]+'px"></i><i style="width:'+w[1]+'px"></i></span>'; }); $('dghost').innerHTML=h; })();
@@ -1237,14 +1239,23 @@ main>section{position:relative;z-index:1}
       buttons.forEach(function(b){ var e=document.createElement('button'); e.type='button'; e.className='btn lg'+(b.go?' go':''); e.textContent=b.text; e.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); b.act(); }); row.appendChild(e); });
       var x=d.querySelector('.x'); if(x) x.addEventListener('click',function(ev){ ev.stopPropagation(); d.remove(); });
       game.appendChild(d); }
-    /* once, after PLAY_NUDGE_S seconds of actual play (the mouse taken by the game), a card pitching chat in the run */
-    var PLAY_NUDGE_S=180, played=0;
-    setInterval(function(){ if(state!=='play'||document.pointerLockElement!==cv||ACC.fightSeen()||!ACC.want()) return;
-      if(++played<PLAY_NUDGE_S) return; ACC.markFight();
+    /* The dungeon's first door (2026-12-02, Mott: locked until chat is connected). The game keeps it chained shut
+       and asks ("gate"); this page answers whether chat is connected: an early access streamer (ACC 'approved') whose
+       Twitch is linked here and whose chat is open in the bar. It says so again whenever that changes, and the game
+       opens the door itself. E on the locked door ("door") brings up the card that fits where the visitor stands. */
+    function gateOn(){ return ACC.status()==='approved'&&!!twitchName()&&chatUp; }
+    function gateTell(){ if(!inst) return; try{ inst.SendMessage('ChatGate','Linked',gateOn()?'1':'0'); }catch(e){} }
+    window.__gate=gateTell;
+    function gateCard(){ var st=ACC.status(), back={text:'Back to the game',act:grab};
       try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
-      nudge('play','Your chat could be in this run','With early access, your Twitch chat types ideas and they spawn in as enemies, live, while you play.',
-        [{text:'Request access',go:true,act:function(){ ACC.open(); }},{text:'Keep playing',act:grab}]); },1000);
-    window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what; if(state!=='play'||!ACC.want()) return;
+      if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the lock on the door opens.',[{text:'Connect with Twitch',go:true,act:function(){ location.href=$('dlink').href; }},back]);
+      else if(st==='pending') nudge('door','You\'re on the list','The door opens once you have early access and your chat is connected. Your access page will say when you\'re in.',[back]);
+      else if(st==='other') nudge('door','This door needs a chat','Chat Dungeon is played with a live Twitch chat, and early access isn\'t open for this account right now.',[back]);
+      else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Early access streamers can connect theirs.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }},back]); }
+    window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
+      if(w==='gate'){ gateTell(); return; }
+      if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
+      if(state!=='play'||!ACC.want()) return;
       if(w==='death'||w==='win')
         setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','With early access, your chat’s ideas spawn in as enemies while you play.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
     });
@@ -1256,7 +1267,7 @@ main>section{position:relative;z-index:1}
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
-        createUnityInstance(cv,cfg,prog).then(function(u){ inst=u; window.unityInstance=u; prog(1); show('ready'); }).catch(fail); };
+        createUnityInstance(cv,cfg,prog).then(function(u){ inst=u; window.unityInstance=u; prog(1); show('ready'); gateTell(); }).catch(fail); };
       document.head.appendChild(sc);
     }).catch(function(){ show('soon'); });
   })();
