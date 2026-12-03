@@ -1058,7 +1058,7 @@ main>section{position:relative;z-index:1}
       b.hidden=st==='approved'; tw.hidden=st!=='approved';
       b.disabled=st==='pending';
       b.textContent=st==='pending'?'Requested, we\'ll let you know':'Request early access';
-      n.textContent=st==='pending'?'Your access page will say when you\'re in.':st==='approved'?'You\'re in! Connect your Twitch to open the dungeon door.':'The dungeon door opens once your chat is connected. Early access streamers can connect theirs.';
+      n.textContent=st==='pending'?'Your access page will say when you\'re in.':st==='approved'?'You\'re in! Connect your Twitch to unlock the dungeon door.':'The dungeon door unlocks once your chat is connected. Early access streamers can connect theirs.';
       if(window.__gate) window.__gate(); }
     function check(){ var t=tok(); if(!t){ st=''; draw(); return; }
       rpc('access_status',{q_twitch_token:t}).then(function(r){ var x=r&&r[0]; st=!x||!x.status?'':x.status==='pending'||x.status==='approved'?x.status:'other'; draw(); },function(){}); }
@@ -1249,7 +1249,7 @@ main>section{position:relative;z-index:1}
     function gateCard(){ var st=ACC.status(), back={text:'Back to the game',act:grab};
       try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
       if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the lock on the door opens.',[{text:'Connect with Twitch',go:true,act:function(){ location.href=$('dlink').href; }},back]);
-      else if(st==='pending') nudge('door','You\'re on the list','The door opens once you have early access and your chat is connected. Your access page will say when you\'re in.',[back]);
+      else if(st==='pending') nudge('door','You\'re on the list','The door unlocks once you have early access and your chat is connected. Your access page will say when you\'re in.',[back]);
       else if(st==='other') nudge('door','This door needs a chat','Chat Dungeon is played with a live Twitch chat, and early access isn\'t open for this account right now.',[back]);
       else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Early access streamers can connect theirs.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }},back]); }
     window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
