@@ -1286,6 +1286,7 @@ main>section{position:relative;z-index:1}
       else if(st==='other') nudge('door','This door needs a chat','Chat Dungeon is played with a live Twitch chat, and early access isn\'t open for this account right now.',[back]);
       else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Early access streamers can connect theirs.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }},back]); }
     window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
+      if(w==='ready'){ gameDrawn=true; if(inst) letIn(); return; }
       if(w==='gate'){ gateTell(); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
       if(state!=='play'||!ACC.want()) return;
@@ -1294,13 +1295,56 @@ main>section{position:relative;z-index:1}
     });
 
     if(demo){ show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); return; }
+    /* The game's files are gzip, and GitHub Pages can't say so (no Content-Encoding), so Unity's loader waited for each
+       whole file and then unzipped it in JavaScript. Its fetches of them now come back unzipped by the browser's own
+       gzip as they download (2026-12-04). The bar counts the zipped bytes as they arrive, the most of the wait, then
+       the last tenth is the game starting. A 304 from the game's own cache, or a host that unzips it itself, passes
+       through untouched; a browser without DecompressionStream gets Unity's own unzip as before. */
+    var dl={}, unityP=0, dlTick=0;
+    function dlFrac(){ var got=0,all=0,n=0; for(var k in dl){ got+=dl[k].got; all+=dl[k].all; n++; } return n&&all?Math.min(1,got/all):-1; }
+    function showProg(){ var d=dlFrac(); prog(.95*(d<0?unityP:Math.max(.9*d,unityP>=1?1:0))); }
+    /* "Click to play" waits for the game's "ready" (2026-12-04): its first frames make the browser build every shader
+       they draw with, on the page's one thread, which froze the page for seconds right after the button showed and
+       made the click stutter. The game says "ready" once its frames run smoothly; the bar holds at 95% till then. A
+       game that never says it (an older build) is let in 40 s after it started. */
+    var gameDrawn=false, letInAt=0;
+    function letIn(){ if(state!=='load') return; clearTimeout(letInAt); prog(1); show('ready'); gateTell(); }
+    /* The game's sounds and music (play.json's "prefetch": its sound effects, then its music) are its own fetches as it
+       starts. A worker downloads them the moment the page's own files are in, while the game is still building its
+       floor (the page's thread is busy then; a worker's download isn't held up by it), and the game's fetch of each is
+       handed those bytes, never a second download. Never before: they'd slow the files it waits on. */
+    var pre=null, preStarted=false, preGot={};
+    function preKey(u){ try{ return new URL(u,location.href).href.replace(/[?#].*$/,''); }catch(e){ return ''; } }
+    function prefetch(){ if(preStarted||!pre||!pre.length||!window.Worker||!rawFetch) return; preStarted=true;
+      var wk; try{ wk=new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){var l=e.data;(function n(){var u=l.shift();if(!u)return;fetch(u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){postMessage({u:u,b:b},[b]);},function(){postMessage({u:u,b:null});}).then(n);})();};'],{type:'text/javascript'}))); }catch(e){ return; }
+      pre.forEach(function(u){ var k=preKey(u), it=preGot[k]={}; it.p=new Promise(function(res){ it.res=res; }); });
+      wk.onmessage=function(e){ var it=preGot[preKey(e.data.u)]; if(it) it.res(e.data.b); };
+      wk.postMessage(pre.map(function(u){ return new URL(u,location.href).href; })); }
+    /* the game's fetch of a prefetched file: the worker's bytes, or its own download if the worker's failed */
+    function fromPrefetch(url,args,self){ var k=preKey(url), it=preGot[k];
+      if(!preStarted&&pre) pre=pre.filter(function(u){ return preKey(u)!==k; }); /* (the game asked first: it's the game's) */
+      if(!it) return null; delete preGot[k];
+      return it.p.then(function(b){ if(!b) return rawFetch.apply(self,args);
+        return new Response(b,{status:200,statusText:'OK',headers:{'Content-Type':'application/octet-stream','Content-Length':String(b.byteLength)}}); }); }
+    if(window.DecompressionStream&&window.TransformStream&&window.fetch){ var rawFetch=window.fetch;
+      window.fetch=function(input){ var url=typeof input==='string'?input:(input&&input.url)||'';
+        var got=fromPrefetch(url,arguments,this); if(got) return got;
+        if(!/\/Build\/[^?#]*\.unityweb([?#]|$)/.test(url)) return rawFetch.apply(this,arguments);
+        return rawFetch.apply(this,arguments).then(function(r){
+          if(r.status!==200||!r.body||r.headers.get('Content-Encoding')) return r;
+          var it=dl[url]={got:0,all:+r.headers.get('Content-Length')||0}, h=new Headers(r.headers); h.delete('Content-Length');
+          var count=new TransformStream({transform:function(c,ctl){ it.got+=c.byteLength; ctl.enqueue(c); },
+            flush:function(){ it.done=true; for(var k in dl) if(!dl[k].done) return; if(Object.keys(dl).length>=3) prefetch(); /* (the framework, the code and the data) */ }});
+          return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip')),{status:200,statusText:r.statusText,headers:h});
+        }); }; }
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
-      show('load'); prog(0);
+      pre=cfg.prefetch||null;
+      show('load'); prog(0); dlTick=setInterval(showProg,100);
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
-        createUnityInstance(cv,cfg,prog).then(function(u){ inst=u; window.unityInstance=u; prog(1); show('ready'); gateTell(); }).catch(fail); };
+        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,40000); }).catch(fail); };
       document.head.appendChild(sc);
     }).catch(function(){ show('soon'); });
   })();
