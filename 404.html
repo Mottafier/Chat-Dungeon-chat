@@ -1501,7 +1501,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
               </div>
               <div class="pacts" id="pacts">
                 <button type="button" class="act" data-act="random_enemy" data-desc="Send an enemy into the dungeon"><span class="ai" data-px="enemy:40"></span><span class="an">Enemy</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_enemy">20</i></span><span class="ad">Send an enemy into the dungeon</span></button>
-                <button type="button" class="act" data-act="random_item" data-desc="Send the player an item"><span class="ai" data-px="item:40"></span><span class="an">Item</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_item">20</i></span><span class="ad">Send the player an item</span></button>
+                <button type="button" class="act" data-act="random_item" data-desc="Send the player a gift"><span class="ai" data-px="item:40"></span><span class="an">Gift</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_item">20</i></span><span class="ad">Send the player a gift</span></button>
                 <button type="button" class="act" data-act="random_gun" data-desc="Send the player a gun"><span class="ai" data-px="gun:40"></span><span class="an">Gun</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_gun">40</i></span><span class="ad">Send the player a gun</span></button>
                 <button type="button" class="act" data-act="custom_enemy" data-desc="Create a custom enemy that will appear in game instantly"><span class="ai" data-px="custom:40"></span><span class="an">Custom Enemy</span><span class="ap"><span data-px="suns:24"></span><i data-price="custom_enemy">60</i></span><span class="ad">Create a custom enemy that will appear in game instantly</span></button>
                 <button type="button" class="act" data-act="random_event" data-desc="Anything you say will happen"><span class="ai" data-px="event:40"></span><span class="an">Event</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_event">100</i></span><span class="ad">Anything you say will happen</span></button>
@@ -2869,7 +2869,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function powerOver(){ return pts.cap>0&&pts.account&&pts.n>pts.cap; }
   function powerFull(){ return pts.cap>0&&pts.account&&pts.n>=pts.cap; }
   function streamName(){ var s=pts.stream||''; return s&&s.indexOf('room:')!==0?s:(channel||''); }
-  var NAMES={random_enemy:'Enemy',random_item:'Item',random_gun:'Gun',custom_enemy:'Custom Enemy',random_event:'Event',genie:'Become a Genie'};
+  var NAMES={random_enemy:'Enemy',random_item:'Gift',random_gun:'Gun',custom_enemy:'Custom Enemy',random_event:'Event',genie:'Become a Genie'};
   [].forEach.call(document.querySelectorAll('[data-px]'),function(e){ var a=e.getAttribute('data-px').split(':'); e.innerHTML=pix(a[0],+a[1]); });
   /* the line under the buttons: what you're pointing at, else the last thing that happened, else a hint */
   var pCur=null, pCurT=0, pHover='', pIdle='';
@@ -3124,7 +3124,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      when the room is spending fast) and it's the same jar for everyone, so the page asks every few seconds
      (meter_status) while the jars are on show. That same call is the heartbeat for the Power viewers earn just by
      watching. A database from before the meters: the old buy-it-now buttons stay. ---- */
-  var MT=['random_enemy','random_item','random_gun','random_event'], MT_NAME={random_enemy:'Enemy',random_item:'Item',random_gun:'Gun',random_event:'Event'};
+  var MT=['random_enemy','random_item','random_gun','random_event'], MT_NAME={random_enemy:'Enemy',random_item:'Gift',random_gun:'Gun',random_event:'Event'};
   var meters={ok:false,chip:5,poll:3,passive:5,m:{},seen:{},primed:false,t:0,cool:0,busy:false,tries:0};
   function isMeter(a){ return meters.ok&&MT.indexOf(a)>=0; }
   function jarDom(b){ if(b._jar) return b._jar; var W='<svg viewBox="0 0 240 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5 Q15 0 30 5 T60 5 T90 5 T120 5 T150 5 T180 5 T210 5 T240 5 V10 H0Z"/></svg>';
@@ -3503,7 +3503,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=12"></script>
 <script defer src="/quests.js?v=7"></script>
-<script defer src="/drops.js?v=6"></script>
+<script defer src="/drops.js?v=7"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();
