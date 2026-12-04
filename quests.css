@@ -96,3 +96,37 @@
 
 /* a guest: Sign in with Twitch above the challenges */
 .qz-tw{display:flex;width:100%;min-height:42px;margin:0;box-sizing:border-box}
+
+/* ---- an egg reward (2026-12-04): "You got an Egg!" in the middle of the screen, like the big ruby popup, asking what
+   it should hatch into. Only the answer claims the quest. ---- */
+.qe-veil{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(4,4,8,.6);opacity:0;transition:opacity .22s ease}
+.qe-veil.in{opacity:1}
+.qe-fx{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.qe-fx>*{position:absolute;left:0;top:0}
+.qe-fx .rg-rays{background:repeating-conic-gradient(rgba(255,214,110,.5) 0 9deg,rgba(255,214,110,0) 9deg 30deg)}
+.qe-fx .rg-glow{background:radial-gradient(closest-side,rgba(10,6,2,.85),rgba(70,44,6,.5) 45%,rgba(0,0,0,0) 72%)}
+.qe-box{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(380px,100%);transform:scale(.6);transition:transform .35s cubic-bezier(.2,1.5,.4,1)}
+.qe-veil.in .qe-box{transform:none}
+.qe-veil.gone .qe-box{transform:scale(.9);transition:transform .3s ease-in}
+.qe-egg{line-height:0;filter:drop-shadow(0 0 16px rgba(255,214,110,.85));animation:qe-rise .6s cubic-bezier(.2,1.5,.4,1) backwards}
+.qe-egg svg{display:block}
+.qe-veil.busy .qe-egg svg{animation:twob .5s ease-in-out infinite}
+.qe-veil.gone .qe-egg{visibility:hidden}
+@keyframes qe-rise{from{transform:translateY(40px) scale(.3);opacity:0}}
+.qe-h{font-family:var(--display);font-weight:700;font-size:52px;line-height:1;color:#fff;white-space:nowrap;
+  text-shadow:4px 0 #000,-4px 0 #000,0 4px #000,0 -4px #000,4px 4px #000,-4px 4px #000,4px -4px #000,-4px -4px #000,0 8px 0 #b37a12,0 11px 0 #000}
+.qe-f{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
+.qe-f label{font:400 22px/1.1 var(--display);color:#ffe9a6;text-align:center;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000}
+.qe-row{display:flex;gap:9px}
+.qe-row.no{animation:shake .4s}
+.qe-row input{flex:1 1 auto;min-width:0;height:46px;padding:0 12px;font:400 22px var(--display);color:#fff3dc;background:#0b0706;border:3px solid #000;box-shadow:inset 0 0 0 2px #8a5a2b;border-radius:0;box-sizing:border-box}
+.qe-row input:focus{outline:0;box-shadow:inset 0 0 0 2px #ffc93a,0 0 14px rgba(255,190,60,.45)}
+.qe-go{flex:none;min-width:70px;height:46px;font:400 22px var(--display);color:#1a1205;background:#ffc93a;border:3px solid #000;box-shadow:inset 0 -3px 0 #f08a12;cursor:pointer}
+.qe-go:hover{background:#ffe08a}
+.qe-go:disabled{cursor:wait;filter:saturate(.6) brightness(.85)}
+.qe-err{margin:0;min-height:1.2em;font:400 17px/1.2 var(--display);color:#ff8a9a;text-align:center;text-shadow:0 2px 0 #000}
+.qe-err:empty{visibility:hidden}
+.qe-x{position:absolute;right:-6px;top:-6px;width:34px;height:34px;padding:0;cursor:pointer;font:700 20px/1 var(--display);color:#c9cdd8;background:#14151a;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a3d48}
+.qe-x:hover{color:#fff}
+@media (max-width:420px){ .qe-h{font-size:40px} }
+@media (prefers-reduced-motion:reduce){ .qe-egg,.qe-veil.busy .qe-egg svg{animation:none} .qe-box,.qe-veil{transition:none} }
