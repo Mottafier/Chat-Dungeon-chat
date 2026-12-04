@@ -524,3 +524,26 @@
 .trest.hatch b{background:#e0a21c;box-shadow:inset 0 2px 0 #ffd76a}
 .tchip.rest.hatch{background:#e0a21c;color:#1a1205}
 .tst.rest.hatch{background:#5a3d08;color:#ffe08a}
+
+/* ---- the Bag as a wall of crates (Mott 2026-12-04: "store the creatures in the crates we used to store beans in"):
+   each creature stands on the floor of its own crate (the same wood as the shipping crate), its name on a tag above ---- */
+.mc.tcard.crate{--s:96px;width:104px;height:126px;border-radius:0;background:none;box-shadow:none}
+.mc.tcard.crate .nin{left:6px;right:6px;top:0;height:19px;line-height:18px;border-radius:0;box-shadow:0 0 0 2px #0b0706,inset 0 -2px 0 rgba(0,0,0,.25)}
+.tcr{position:absolute;left:4px;right:4px;top:24px;height:96px;box-sizing:border-box;padding:4px;border:2px solid #0b0706;
+  background:var(--crate,linear-gradient(#34261a,#2a1e14)) content-box,#5c4428;background-size:84px 84px;background-repeat:no-repeat;image-rendering:pixelated;
+  box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 3px #5c4428,inset 0 0 0 4px #1a120a,0 3px 0 #000;transition:box-shadow .2s}
+.tcrin{position:absolute;left:6px;right:6px;top:6px;bottom:8px;display:flex;align-items:flex-end;justify-content:center;line-height:0}
+.mc.tcard.crate .tcrin .cspr,.mc.tcard.crate .tcrin .tspr{position:static;width:72px;height:72px}
+.mc.tcard.crate .tcrin .ew{position:static;display:block;line-height:0}
+.mc.tcard.crate .tcrin .ew svg{width:48px;height:auto}
+.mc.tcard.crate.sel{transform:translateY(-3px);box-shadow:none}
+.mc.tcard.crate.sel .tcr{box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 3px #5c4428,inset 0 0 0 4px #1a120a,0 0 0 3px var(--flame),0 0 0 5px #000,0 0 18px rgba(255,200,60,.8)}
+.mc.tcard.crate:hover .tcr{box-shadow:inset 0 0 0 1px #9a7a4a,inset 0 0 0 3px #6e5232,inset 0 0 0 4px #1a120a,0 3px 0 #000}
+.mc.tcard.crate .tchip{right:8px;bottom:8px}
+.tphone .mc.tcard.crate{width:100%;max-width:104px}
+
+/* side tabs: the open tab shows its name, the rest are icons (Mott 2026-11-25; moved here from bag.css when the old
+   beans-only Bag was removed, 2026-12-04) */
+#side .stabs button[data-side]{flex:0 0 36px;padding:0;font-size:0;gap:0}
+#side .stabs button[data-side][aria-selected="true"]{flex:1 1 0;padding:0 2px;font-size:14px;gap:4px}
+@media (max-width:640px){ #side .stabs button[data-side][aria-selected="true"]{font-size:13.5px} }
