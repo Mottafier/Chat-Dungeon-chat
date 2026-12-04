@@ -752,6 +752,20 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .paybody{flex:0 1 auto;min-height:0;overflow:auto;margin:0 8px 8px;border:3px solid #000;border-radius:2px;background:#0d0906}
 .paybody.on{background:#15100b}
 .paywait{padding:54px 16px;text-align:center;font-family:var(--display);font-size:16px;color:var(--parch-dim)}
+/* paid, waiting for Stripe's word to reach the database: the ruby bobs over a soft glow, three gold blocks tick under it */
+.paysoon{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;padding:44px 16px 40px}
+.paysoon .ps-glow{position:absolute;left:50%;top:34px;width:150px;height:150px;margin-left:-75px;border-radius:50%;background:radial-gradient(circle,rgba(255,60,90,.35),rgba(255,60,90,0) 70%);animation:psglow 1.6s ease-in-out infinite}
+.paysoon .ps-gem{position:relative;width:112px;height:112px;animation:psbob 1.2s steps(6) infinite;filter:drop-shadow(0 0 10px rgba(255,60,90,.6))}
+.paysoon .ps-gem svg{display:block;width:100%;height:100%}
+.paysoon .ps-dots{display:flex;gap:8px}
+.paysoon .ps-dots i{width:8px;height:8px;background:var(--flame);box-shadow:0 2px 0 #000;animation:psdot 1.2s steps(2) infinite}
+.paysoon .ps-dots i:nth-child(2){animation-delay:.2s}
+.paysoon .ps-dots i:nth-child(3){animation-delay:.4s}
+@keyframes psbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes psglow{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes psdot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.paywrap:not([hidden])~.rgain{z-index:410}   /* the gain can start a beat before the popup closes (the stream is off then) */
+@media (prefers-reduced-motion:reduce){.paysoon .ps-gem,.paysoon .ps-glow,.paysoon .ps-dots i{animation:none}}
 .item.rp:hover,.item.rp:focus-visible{background:linear-gradient(#a32040,#3d0d19);transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffd6dc,0 5px 0 var(--line),0 0 14px rgba(232,50,74,.55)}
 .item.rp:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffd6dc,0 0 0 var(--line)}
 .item.rp.ad{background:linear-gradient(#235a2a,#0c2410);box-shadow:inset 0 0 0 2px #5fcf4a,0 3px 0 var(--line)}
@@ -3410,14 +3424,28 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function payKill(co){ try{ if(co&&co.destroy) co.destroy(); else if(co&&co.unmount) co.unmount(); }catch(e){} }
   function payClose(){ var w=$('paywrap'); if(w.hidden) return; w.hidden=true; payKill(payCo); payCo=null; $('paymount').innerHTML='';
     if(payStream){ payStream=false; showStream(wantStream(),true); } }
-  function payDone(){ payClose(); gain.why='Thanks for your purchase!'; smsg('Payment received. Your rubies are on the way.');
-    [1500,4000,8000,15000,30000].forEach(function(ms){ setTimeout(myPoints,ms); }); }
+  /* Paid: Stripe tells our webhook, which adds the rubies, usually within seconds. Until they're in, the popup stays up with
+     the ruby waiting (no Stripe form, no words); the moment the balance rises it closes and the big ruby gain plays. Asks
+     every 1.2 s for a minute (then slower), so the rubies show the moment they land. Closing it early is fine: the asking
+     goes on and the gain still plays. */
+  var rubyWaitT=0;
+  function rubyWait(onLand){ var base=pts.known?pts.rubies:null, t0=Date.now(), asked=0; clearInterval(rubyWaitT);
+    rubyWaitT=setInterval(function(){ var now=Date.now(), age=now-t0;   /* looks 5 times a second, so the popup is gone the moment they land */
+      if(base!=null&&pts.known&&pts.rubies>base){ clearInterval(rubyWaitT); if(onLand) onLand(); return; }
+      if(base==null&&pts.known) base=pts.rubies;
+      if(age>180000){ clearInterval(rubyWaitT); return; }
+      if(now-asked>=(age<60000?1200:5000)){ asked=now; myPoints(); } },200); }
+  function payDone(){ gain.why='Thanks for your purchase!'; smsg('Thanks for your purchase!'); var w=$('paywrap');
+    payKill(payCo); payCo=null; $('paybody').classList.remove('on');
+    $('paymount').innerHTML='<div class="paysoon" role="status" aria-label="Payment received, adding your rubies"><i class="ps-glow"></i><span class="ps-gem">'+pix('rubybig',112)+'</span><span class="ps-dots"><i></i><i></i><i></i></span></div>';
+    var slow=setTimeout(function(){ if(!w.hidden){ payClose(); smsg('Payment received. Your rubies are on the way.'); } },60000);
+    rubyWait(function(){ clearTimeout(slow); if(!w.hidden) payClose(); }); }
   $('payx').addEventListener('click',payClose);
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('paywrap').hidden) payClose(); });
   /* back from Stripe: ?ruby=paid (the webhook may land a moment later, so look a few times) or ?ruby=cancel */
   (function(){ var r=''; try{ var q=new URLSearchParams(location.search); r=q.get('ruby')||''; if(r){ q.delete('ruby'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
     if(r!=='paid'&&r!=='cancel') return;
-    if(r==='paid'){ gain.why='Thanks for your purchase!'; [2000,5000,10000,20000,40000].forEach(function(ms){ setTimeout(myPoints,ms); }); }
+    if(r==='paid'){ gain.why='Thanks for your purchase!'; setTimeout(function(){ rubyWait(null); },1500); }
     /* said once the room (and the Shop, from ?tab=shop) is up, so the Shop's own greeting doesn't write over it */
     var n=0, iv=setInterval(function(){ if(++n>60){ clearInterval(iv); return; } if(!app.classList.contains('inroom')) return; clearInterval(iv);
       setTimeout(function(){ smsg(r==='paid'?'Payment received. Your rubies are on the way.':'Checkout closed. Nothing was charged.'); },900); },250); })();
