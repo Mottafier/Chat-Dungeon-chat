@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <script>
+/* touch screens (tablets, phones) never load the game: they can't play it with a mouse and keyboard, and the build is too
+   heavy for them. A touch-first screen, or an iPad (which calls itself a Mac), gets html.touch (Mott, 2026-12-03). */
+(function(){ try{ var mm=function(q){ return window.matchMedia&&matchMedia(q).matches; }, ua=navigator.userAgent||'', tp=navigator.maxTouchPoints||0;
+  if(mm('(pointer:coarse)')||(mm('(hover:none)')&&tp>0)||/Android|iPad|iPhone|iPod|Mobile|Silk|Kindle/i.test(ua)||(/Macintosh/.test(ua)&&tp>1)) document.documentElement.classList.add('touch'); }catch(e){} })();
+</script>
+<script>
 /* back from Twitch's login (Connect Twitch on a stream page): Twitch always returns to the site's root, so this page keeps
    the chat token (same checks as the stream page) and sends you back to the stream page you came from */
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
@@ -348,7 +354,7 @@ main>section{position:relative;z-index:1}
 @media (max-width:1180px){ .F .grid{grid-template-columns:repeat(3,minmax(0,1fr))} .F .spot{grid-template-columns:minmax(0,1fr) 300px} }
 @media (max-width:960px){ .F .grid,.F .best{grid-template-columns:repeat(2,minmax(0,1fr))} .F .spot{grid-template-columns:1fr} .tb nav a{font-size:14px;padding:6px 9px}  }
 /* phones (and anything that can't run the game): join box first, then the hub in one column */
-@media (max-width:760px),(pointer:coarse) and (max-width:1024px){
+@media (max-width:760px){
   .hero{display:none}
   .F,.foot2,.tb nav{display:flex}
   .joinhero{display:flex}
@@ -382,6 +388,31 @@ main>section{position:relative;z-index:1}
   .F .card .hv{display:none}
   .F .best{grid-template-columns:repeat(2,minmax(0,1fr))}
   .F .bc .ic{width:80px;height:80px}.F .bc .ic .sprite{width:64px;height:64px}
+}
+/* tablets and other touch screens wider than a phone (Mott, 2026-12-03): no game, so no loading bar, no "Click to play"
+   and no chat bar. The room picture with the pistol stays, and the live dungeons sit in the middle of it, big enough to tap.
+   The room code box and the site links follow below. */
+.tnote{display:none;margin:0;font-size:14px;color:var(--parch-dim);text-shadow:0 2px 0 #000;text-align:center}
+@media (min-width:761px){
+  html.touch .rail,html.touch .play{display:none}
+  html.touch .game{right:0}
+  html.touch .strip{top:24%;bottom:14%;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px 20px 22px;
+    background:radial-gradient(ellipse 58% 62% at 50% 48%,rgba(8,5,12,.82),rgba(8,5,12,.55) 55%,rgba(8,5,12,0) 100%)}   /* (dark only round the dungeons: the pistol stays in sight) */
+  html.touch .strip::after{display:none}
+  @media (orientation:landscape){ html.touch .strip{top:43%;bottom:9%;gap:12px;padding-top:24px} html.touch .st{width:clamp(170px,22vw,250px)} }   /* (under the room's own sign) */
+  html.touch .slead{width:auto;flex-direction:row;align-items:center;gap:16px;padding:0}
+  html.touch .strip .signboard{align-self:center;font-size:clamp(22px,2.6vw,30px);padding:11px 16px 9px}
+  html.touch .find{width:min(300px,34vw);height:46px}
+  html.touch .find input{font-size:18px}
+  html.touch .stiles{flex:0 1 auto;min-height:0;width:100%;max-width:1100px;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:18px;overflow-x:hidden;overflow-y:auto;padding:6px 4px 8px}
+  html.touch .st{width:clamp(190px,26vw,280px)}
+  html.touch .st .nm{font-size:17px}
+  html.touch .st .pic .livedot{font-size:13px}
+  html.touch .snote{padding-bottom:0;font-size:18px}
+  html.touch .tnote{display:block}
+  html.touch .joinhero{display:flex;align-items:center;text-align:center;padding:26px 16px}
+  html.touch .joinhero .codein{width:min(420px,100%)}
+  html.touch .foot2{display:flex}
 }
 @media (max-width:1100px){ .tb nav a .long{display:none} .tb nav a .short{display:inline} .pill.deck .lbl,.pill.acct .lbl{display:none} }
 @media (max-width:480px){ #ppill{display:none!important} .tb .logo{display:none} .tb{padding:0 10px} }
@@ -424,6 +455,7 @@ main>section{position:relative;z-index:1}
           <label class="find"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="#c9a9a0" stroke-width="2.4" d="M7.5 2.2a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm4 9.3 4.6 4.6"/></svg><input id="find" type="search" placeholder="Find a streamer" aria-label="Find a streamer" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"></label>
         </div>
         <div class="stiles" id="stiles"></div>
+        <p class="tnote">To play, open chatdungeon.io on a computer.</p>
       </div>
     </div>
     <aside class="rail" id="rail" aria-label="Chat">
@@ -1002,7 +1034,7 @@ main>section{position:relative;z-index:1}
     function set(w,at){ var a=[],i; for(i=0;i<3;i++) a.push(FILL[f++%FILL.length]); if(at>=0) a.splice(at,0,[w.by,w.say]); return a; }
     function round(){
       timers=[];
-      if(document.hidden||document.body.classList.contains('playing')){ T(round,3000); return; }
+      if(document.hidden||document.body.classList.contains('playing')||!chat.offsetParent){ T(round,3000); return; }
       var me=mine, w=me?{by:'you',name:me.text}:WIN[r%WIN.length], at=me?0:(r*2+1)%4, lines=set(w,me?-1:at), els=me?[me.el]:[], hops=me?9:10, t, k; mine=null; if(!me) r++;
       dim(me&&me.el);
       if(!me) line('ChatDungeonio','Type an enemy! 10 seconds',true);
@@ -1168,8 +1200,9 @@ main>section{position:relative;z-index:1}
     var still=window.matchMedia('(prefers-reduced-motion:reduce)').matches, H=null, fw=0, fh=0, mx=0, my=0, tx=0, ty=0, ready=0;
     function webp(){ try{ return document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp')===0; }catch(e){ return false; } }
     /* (on the home page the gun hand is lifted a little so it shows above the dungeons along the bottom; its cut edge is
-       under their darkness. Playing, it sits where the game draws it.) */
-    function fit(){ if(!H) return; var b=room.getBoundingClientRect(), fwH=H.frame.w, fhH=H.frame.h, lift=document.body.classList.contains('playing')?0:b.height*.085;
+       under their darkness. Playing, it sits where the game draws it. On touch screens the dungeons sit in the middle, so the
+       gun drops a little to show below them.) */
+    function fit(){ if(!H) return; var b=room.getBoundingClientRect(), fwH=H.frame.w, fhH=H.frame.h, lift=document.body.classList.contains('playing')?0:document.documentElement.classList.contains('touch')?-b.height*(b.width>b.height?.13:.06):b.height*.085;
       fw=Math.max(b.width,b.height*fwH/fhH); fh=fw*fhH/fwH; var s=H.room.scale||1.06;
       sc.style.width=fw+'px'; sc.style.height=fh+'px'; sc.style.left=((b.width-fw)/2)+'px'; sc.style.top=((b.height-fh)*.5)+'px';
       ri.style.width=(fw*s)+'px'; ri.style.height=(fh*s)+'px'; ri.style.left=(-(s-1)/2*fw)+'px'; ri.style.top=(-(s-1)/2*fh)+'px';
@@ -1206,7 +1239,7 @@ main>section{position:relative;z-index:1}
      walks through the same steps with no game. The mouse: the game's own Plugins/WebGL/MouseLock.jslib takes it back in a
      click on the game; this page tells the game when the browser let it go (Esc), so it pauses. ---------- */
   (function(){ var game=$('game'), ld=$('plLoad'), go=$('plGo'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search), hadLock=false;
-    if(!game||window.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1024px)').matches) return;   /* (phones can't run it) */
+    if(!game||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;   /* (touch screens never load it: html.touch, top of the page) */
     function show(st){ state=st; ld.hidden=st!=='load'; go.hidden=st!=='ready'; soon.hidden=st!=='soon'; err.hidden=st!=='err'; game.classList.toggle('ready',st==='ready'); }
     function prog(p){ p=Math.max(0,Math.min(1,p)); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
