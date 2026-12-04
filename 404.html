@@ -39,7 +39,7 @@ if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
   var u=fresh?'':demo?null:localStorage.getItem('cdUnl'), known=demo||!!(localStorage.getItem('cdTok')||localStorage.getItem('cdName'));
   if(u==null&&known) return;
   var have=(u||'').split(','); d.classList.add('cdpath');
-  ['pets','power','shop','col'].forEach(function(k){ if(have.indexOf(k)<0||(k!=='pets'&&have.indexOf('pets')<0)) d.classList.add('lk-'+k); }); }catch(e){} })();
+  ['pets','power','shop','col'].forEach(function(k){ if(have.indexOf(k)<0||(k==='col'&&have.indexOf('pets')<0)) d.classList.add('lk-'+k); }); }catch(e){} })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&text=0123456789%2B%2D%24%2C.%2F%25&display=swap">
 <style>
@@ -1321,11 +1321,12 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 :has(> #pteam:not([hidden])) + .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 /* ---- tabs unlock one at a time for a new visitor (2026-11-26). First visit = the stream and the chat, nothing else.
    The lk-* classes are set before the first paint (the small script in the head) and kept up to date by team.js:
-   Pets (the store, with only the Pets tab) > Power (the Power bar, Instants) > Shop (and rubies) > Collection.
-   Players from before this see everything. ---- */
+   Power (the store with the Power bar and Instants) > Pets (with the first egg, from the Dropship I quest; 2026-12-04)
+   > Shop (and rubies) > Collection. The store shows once either is open. Players from before this see everything. ---- */
 .room.online .points{transition:opacity .5s ease,transform .55s cubic-bezier(.2,.9,.3,1),visibility 0s}
-html.lk-pets .room.online .points{visibility:hidden;opacity:0;transform:translateY(14px);pointer-events:none;transition:none}
-html.lk-pets .stabs [data-side=rewards]{display:none!important}
+html.lk-pets.lk-power .room.online .points{visibility:hidden;opacity:0;transform:translateY(14px);pointer-events:none;transition:none}
+html.lk-pets.lk-power .stabs [data-side=rewards]{display:none!important}
+html.lk-pets #ptabs [data-pt=team]{display:none!important}
 /* phones: Drops (the instant buttons) and Pets are two side tabs of their own; the little tab row inside the store is not needed there */
 .stabs [data-side=pets]{display:none}
 @media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=pets]{display:flex} }
@@ -3498,10 +3499,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=18"></script>
+<script defer src="/team.js?v=19"></script>
 <script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=12"></script>
-<script defer src="/quests.js?v=6"></script>
+<script defer src="/quests.js?v=7"></script>
 <script defer src="/drops.js?v=6"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;

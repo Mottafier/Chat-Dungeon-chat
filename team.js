@@ -1,9 +1,10 @@
 /* Chat Dungeon: the Pets tab (the team strip: a store tab, replaces Deck) and the Collection (side tab beside Chat on a PC; under the strip on a phone).
-   Also here (2026-11-26): the free egg and the tabs that unlock one at a time.
+   Also here: the first egg arriving (from the Dropship I quest) and the tabs that unlock one at a time.
    Loaded by the streamer page (404.html), which hands over its helpers as window.CDX. Nothing shows until the
    database says team mode is on (team_state.on), or the page is opened with ?team=demo (pretend data, no calls).
    Database: team_state, team_set, team_send, team_name, claim_card (clears an egg's make), live_dungeons,
-   free_egg_claim (switched off in the database since 2026-12-01), unlock_seen, shop_egg_buy (the first egg, bought in the Shop). */
+   unlock_seen. The first egg comes from the Dropship I quest (quests.js asks what it hatches into, then hands it over
+   here: CDX.eggArrived). */
 (function(){
   'use strict';
   var SRC=document.currentScript&&document.currentScript.src||'/team.js';
@@ -61,8 +62,13 @@
   function hpTag(m,cls){ return !m.egg&&(m.hp_max|0)>0?'<span class="'+cls+'">'+HEART+'<b>'+(m.hp_max|0)+'</b></span>':''; }
   function dozy(m,n,cls,fallback){ return spriteOk(m.sleep)?'<img class="tspr dozy'+(cls?' '+cls:'')+'" alt="" width="'+n+'" height="'+n+'" src="data:image/png;base64,'+m.sleep+'">':img(m,n,fallback); }
   /* how long a rest is depends on the creature's tier now: each one carries its own length (rest_total) */
-  function restPct(m){ return Math.max(0,Math.min(100,100*(1-left(m)/Math.max(1,(m.rest_total|0)||S.cooldown)))); }
-  function restBar(m,cls){ return '<span class="trest'+(cls?' '+cls:'')+'"><b data-fill="'+m.id+'" style="width:'+restPct(m).toFixed(1)+'%"></b><i data-left="'+m.id+'" data-pre="">'+hm(left(m))+'</i></span>'; }
+  function restPct(m){ return Math.max(0,Math.min(100,100*(1-left(m)/Math.max(1,(hatching(m)?(m.hatch_total|0)||300:(m.rest_total|0)||S.cooldown))))); }
+  /* the same bar counts down a new egg's hatching (Mott 2026-12-04: "ready to hatch in 5m"): it's on the team at once, it
+     just can't be sent until the bar is full (and its first form is made: "Almost ready") */
+  function hatching(m){ return m.status==='hatching'; }
+  function leftText(m,pre){ return hatching(m)&&left(m)===0?'Almost ready':(pre||'')+hm(left(m)); }
+  function restBar(m,cls){ var h=hatching(m), pre=h&&/\bbig\b/.test(cls||'')?'Ready to hatch in ':'';
+    return '<span class="trest'+(h?' hatch':'')+(cls?' '+cls:'')+'"><b data-fill="'+m.id+'" style="width:'+restPct(m).toFixed(1)+'%"></b><i data-left="'+m.id+'" data-pre="'+pre+'">'+leftText(m,pre)+'</i></span>'; }
   function left(m){ return Math.max(0,Math.round(((m.until||0)-Date.now())/1000)); }
 
   /* a pixel egg, coloured by the egg's hue (the hue says nothing about what's inside) */
@@ -102,17 +108,13 @@
     clear:function(id){ return X.rpc('claim_card',X.withTok({q_name:me(),q_card:id})); },
     live:function(){ return X.rpc('live_dungeons',{}); },
     grow:function(id){ return X.rpc('test_grow',X.withTok({q_name:me(),q_card:id})); },
-    /* the free egg (one per account), a tab seen by time */
-    claim:function(t){ return X.rpc('free_egg_claim',X.withTok({q_name:me(),q_text:t})); },
-    seen:function(k){ return X.rpc('unlock_seen',X.withTok({q_name:me(),q_what:k})); },
-    /* the first egg, bought in the Shop */
-    buyEgg:function(t){ return X.rpc('shop_egg_buy',X.withTok({q_name:me(),q_text:t})); }
+    /* a tab seen by time */
+    seen:function(k){ return X.rpc('unlock_seen',X.withTok({q_name:me(),q_what:k})); }
   };
   var ERR={'busy':'It can’t move while it’s fighting or resting.','bad slot':'That spot doesn’t exist.','no card':'That creature isn’t yours.',
     'room closed':'The stream is offline, so nothing can go in right now.','out':'It’s already in the fight.','resting':'It’s still resting.',
     'not on team':'Put it on your team first, then send it.','too busy':'The stream is very busy. Try again in a moment.','slow down':'Slow down a little, then try again.','team off':'Teams aren’t switched on yet.','not ready':'That egg is still being made.','no account':'Make an account first.','not hatched':'It hasn’t hatched yet.','bad name':'That name isn’t allowed. Try another.','no side':'Sending in as a friend isn’t switched on yet.','too many helpers':'There are enough friends in there right now. Try again soon.',
-    'not allowed':'Those words aren’t allowed. Try something else.','claimed':'You already opened your free egg.','too many':'Too many free eggs went out on your network today. Try again tomorrow.',
-    'have one':'You already have an egg.','not enough rubies':'Not enough rubies for that.'};
+    'not allowed':'Those words aren’t allowed. Try something else.','hatching':'It isn’t ready to hatch yet. Wait for the bar to fill.'};
   function errText(e){ var m=String(e&&e.message||''); return ERR[m]||(!m||e instanceof TypeError?'Couldn’t reach the server. Try again.':'Server said: '+m.slice(0,100)); }
 
   function stateIn(j){ if(!j||typeof j!=='object'||!j.members) return false; var now=Date.now(), was=S.on;
@@ -125,7 +127,7 @@
       if(!m.egg&&S.seenEgg[m.id]&&!m.fresh) events.push(['hatched',m]);
       if(!m.egg) S.seenForm[m.id]=m.form|0; S.seenEgg[m.id]=m.egg;
       retNote(m); by[m.id]=m; return m; });
-    S.byId=by; giftMember(); S.making=j.making||null; if(j.title_max) S.titleMax=j.title_max|0; S.free=j.free_egg||null; S.shopEgg=j.shop_egg||null;
+    S.byId=by; S.making=j.making||null; if(j.title_max) S.titleMax=j.title_max|0;
     if(S.pick!=null&&!by[S.pick]) S.pick=null;
     retTidy(by);
     if(S.on!==was) modeChanged();
@@ -133,7 +135,6 @@
     draw(); events.forEach(function(e){ if(e[0]==='evolve') evolved(e[1],e[2]); });
     var fresh=S.members.filter(function(m){ return m.fresh&&!m.egg&&!S.shownNew[m.id]; })[0];
     if(fresh&&S.revealing!==fresh.id){ S.shownNew[fresh.id]=1; hatchShow(fresh); }
-    giftSync(); eggShopSync();
     return true; }
 
   /* an egg whose first form is still being designed is listed under `making`, not with the members: it stands on its
@@ -170,10 +171,11 @@
     if(X.layout) X.layout(); }
   function shown(){ return (!pane.hidden&&!!pane.offsetParent)||(!colv.hidden&&!!colv.offsetParent); }
   X.onTab=function(t){ if(t==='spawn'&&lk('power')&&S.on&&!lk('pets')&&X.cards&&X.cards.ok){ X.pTab('team'); return; }
-    ptCur=t; pane.hidden=t!=='team'; if(t==='team'){ tabDot(false); draw(); if(S.on) soon(150); giftAsk(); } else clearDot(document.querySelector('#ptabs [data-pt="'+t+'"]')); };
+    if(t==='team'&&lk('pets')&&S.on&&!lk('power')){ X.pTab('spawn'); return; }
+    ptCur=t; pane.hidden=t!=='team'; if(t==='team'){ tabDot(false); draw(); if(S.on) soon(150); } else clearDot(document.querySelector('#ptabs [data-pt="'+t+'"]')); };
   X.onSide=function(t){ sideCur=t; clearDot(document.querySelector('.stabs [data-side="'+t+'"]'));
     if(t==='collection'){ drawCol(); if(S.on) soon(150); } else if(S.placing!=null&&!drag&&!phone()&&t!=='rewards') stopPlacing();
-    if(t==='rewards'&&lk('power')&&S.on&&ptNow()!=='team') X.pTab('team'); if(t==='rewards') setTimeout(giftAsk,50); };
+    if(t==='rewards'&&lk('power')&&S.on&&ptNow()!=='team') X.pTab('team'); };
   X.teamOn=function(){ return S.on; };
 
   /* ---------------------------------------------------------------- an egg that was ordered before the Make tab went away: it lands by itself */
@@ -193,17 +195,18 @@
   function tcls(m){ return m.egg?'t-egg':'t-'+(TIER[m.danger]?m.danger:'normal'); }
   function helping(m){ return !m.egg&&(m.side?m.side==='help':!!S.helping[m.id]); }
   function outWord(m){ return helping(m)?'Helping':'Fighting'; }
-  function lockOf(m){ return m&&(m.status==='out'||m.status==='resting'||!!m.gift); }
+  function lockOf(m){ return m&&(m.status==='out'||m.status==='resting'); }
   function stLine(m){ if(!m) return '<span class="tst none">Add someone</span>';
     if(m.status==='out') return m.egg?'<span class="tst out">Hatching…</span>':'<span class="tst out">'+outWord(m)+' <b data-out="'+m.id+'" data-pre="">'+ms((Date.now()-(S.outSince[m.id]||Date.now()))/1000)+'</b></span>';
     if(m.status==='resting') return '<span class="tst rest">Resting <b data-left="'+m.id+'" data-pre="">'+hm(left(m))+'</b></span>';
+    if(hatching(m)) return '<span class="tst rest hatch">Hatches <b data-left="'+m.id+'" data-pre="in ">'+leftText(m,'in ')+'</b></span>';
     if(m.egg) return '<span class="tst egg">Ready to hatch</span>';
     if(m.changing) return '<span class="tst evo">Changing…</span>';
     if(m.evolve_ready) return '<span class="tst evo">Ready to evolve!</span>';
     return '<span class="tst ok">Ready</span>'; }
   function xpPct(m){ var a=m.xp_from|0, b=m.xp_next; if(!b) return 100; return Math.max(0,Math.min(100,100*((m.xp|0)-a)/Math.max(1,b-a))); }
   /* a grey note over the one you picked when it can't go right now (when it can, it gets the shipping crate instead) */
-  function sendTop(m){ if(m.status==='out'||m.status==='resting') return '';
+  function sendTop(m){ if(m.status==='out'||m.status==='resting'||hatching(m)) return '';
     if(m.making) return '<span class="tsend gray">Almost ready…</span>';
     if(!roomOpen()) return '<span class="tsend gray">Stream is offline</span>';
     return ''; }
@@ -215,17 +218,16 @@
   function spotHtml(k,pos){ var m=onPad(k), cls=['tspot'], body='', lk='', tag='', top='', name='', sel=m?S.pick===m.id:S.spot===k, cs=camp.cs;
     if(!m){ cls.push('empty'); body='<span class="tplus" aria-hidden="true"><i>+</i></span>'; name='<span class="tnm top dim">Empty spot</span>'; }
     else { cls.push(tcls(m)); var nm=m.egg?'Egg':esc(camp.sw<170?X.fitName(m.name):m.name), r=m.status==='resting', out=m.status==='out', rt=RET[m.id], v=retView(m);
-      if(rt&&!rt.home){ out=true; r=false; } var rbar=r&&!(rt&&rt.xp);
+      if(rt&&!rt.home){ out=true; r=false; } var rbar=(r&&!(rt&&rt.xp))||(hatching(m)&&!out);
       var lv=m.egg?'':'<i class="tlv" data-lv="'+m.id+'">XP</i>';
       var xpr=m.egg?'':'<span class="txr">'+lv+'<span class="txp'+(v.max?' max':'')+(m.evolve_ready&&!rt?' full':'')+'"><b data-xp="'+m.id+'" style="width:'+Math.round(v.pct)+'%"></b></span></span>';
       /* name above; under the creature its heart and XP, or the rest bar while it sleeps. No status badges: ready shows nothing extra. */
       name='<span class="tnm top">'+nm+'</span>';
       tag=m.changing?'<span class="tst evo">Changing…</span>':rbar?'<span class="txr rest">'+restBar(m)+'</span>':hpTag(m,'thp')+xpr;
       if(out){ cls.push('locked','isout','gone'); lk=m.status==='out'?outWord(m):''; body='<span class="who">'+(m.egg?egg(m.hue,2,'',2):img(m,cs,''))+'</span>'; }
-      else if(m.egg){ cls.push(r?'locked':'full'); if(m.gift) cls.push('gift'); if(r) lk='Resting'; body='<span class="tshadow"></span><span class="who">'+egg(m.hue,2,'wob',2)+'</span>'; }
+      else if(m.egg){ cls.push(r?'locked':'full'); if(r) lk='Resting'; body='<span class="tshadow"></span><span class="who">'+egg(m.hue,2,'wob',2)+'</span>'; }
       else { cls.push(r?'locked':'full'); if(r){ cls.push('asleep'); lk='Resting'; } if(m.evolve_ready&&!r) cls.push('evo'); if(m.changing) cls.push('changing');
         body=bean(m)+'<span class="tshadow"></span><span class="who'+(r?'':' look')+'" style="animation-delay:-'+(k*1.3).toFixed(1)+'s">'+(r?dozy(m,cs,'','sleep'):img(m,cs,'alive'))+'</span>'+(r?'<span class="zz">z</span><span class="zz b">z</span>':''); }
-      if(m.gift) body+='<button type="button" class="tpkb" data-act="gift" aria-label="Your free egg">!</button>';
       if(sel) top=sendTop(m);
       if(!top&&!m.egg) top='<span class="thov">'+(m.changing?'Changing…':(starN(m.danger)?stars(m.danger)+' · ':'')+'Form '+((m.form|0)||1))+'</span>';
       else if(!top) top='<span class="thov">Mystery egg</span>'; }
@@ -244,7 +246,7 @@
   function buildPane(){ if(campEl) return;
     pane.innerHTML='<div class="tstage"><div class="tcamp th-cols" id="tcamp">'
       +'<div class="ttitle"><span class="tt1"></span></div><div class="tspots"></div></div>'
-      +'<div class="trv" id="trv" hidden></div><div class="trv tgv" id="tgv" hidden></div></div><div class="tcolhost" id="tcolhost"></div>';
+      +'<div class="trv" id="trv" hidden></div></div><div class="tcolhost" id="tcolhost"></div>';
     campEl=$('tcamp'); }
   function drawTeam(){ if(!S.on) return; buildPane(); mount();
     /* on a PC the store under the stream has a fixed height: the camp fills all of it, one row of five.
@@ -292,7 +294,7 @@
   function getLive(){ if(!api||Date.now()-S.liveAt<60000) return; S.liveAt=Date.now(); api.live().then(function(l){ S.live=Array.isArray(l)?l:[]; drawCol(); },function(){}); }
   function smallCard(m){ var cls='mc tcard k-enemy '+(m.egg?'t-egg':'t-'+esc(m.danger||'normal'))+(S.pick===m.id?' sel':'')+(lockOf(m)?' cool':'')+(S.landed===m.id?' landed':'')+(fly[m.id]?' flying':'');
     var inner=m.egg?'<span class="nin">Egg</span><span class="ew">'+egg(m.hue,2,'wob',2)+'</span>':'<span class="nin">'+esc(X.fitName(m.name))+'</span>'+(m.status==='resting'?dozy(m,96,'cspr','cspr'):img(m,96,'cspr'));
-    var chip=m.status==='out'?'<span class="tchip out">'+outWord(m)+'</span>':m.status==='resting'?'<span class="tchip rest" data-left="'+m.id+'" data-pre="">'+hm(left(m))+'</span>':'';
+    var chip=m.status==='out'?'<span class="tchip out">'+outWord(m)+'</span>':m.status==='resting'?'<span class="tchip rest" data-left="'+m.id+'" data-pre="">'+hm(left(m))+'</span>':hatching(m)?'<span class="tchip rest hatch" data-left="'+m.id+'" data-pre="">'+leftText(m)+'</span>':'';
     return '<button type="button" class="'+cls+'" data-id="'+m.id+'" aria-label="'+esc(m.egg?'Egg':m.name)+'">'+inner+chip+(S.pick===m.id?HAND+'<span class="thint">drag me</span>':'')+'</button>'; }
   function forms(m){ var f=(m.forms_seen||[]).filter(function(x){ return x&&spriteOk(x.sprite); }), h='';
     if(m.egg||(!f.length&&!m.xp_next)) return '';
@@ -303,6 +305,7 @@
     var art='<div class="tart'+(m.status==='resting'?' dozing':'')+(m.changing?' changing':'')+'">'+bean(m,true)+'<span class="tglow"></span>'+(m.egg?egg(m.hue,2,'wob',2):m.status==='resting'?dozy(m,96,'','alive'):img(m,96,'alive'))+'</div>';
     var state=m.status==='out'?(m.egg?'It’s in '+esc(m.out_where||where)+'’s dungeon. It hatches about 10 seconds after it lands, or sooner if the streamer hits it.':outWord(m)+' in '+esc(m.out_where||where)+'’s stream right now.')
       :m.status==='resting'?'Sleeping it off. It can fight or swap again when the bar is full.'
+      :hatching(m)?'Nobody knows what’s inside. '+(on?'It can go into a stream once the bar is full, and it hatches there, live.':'Put it on your team. Once the bar is full, send it into a stream to hatch it.')
       :m.egg?'Nobody knows what’s inside. '+(on?'Send it into a stream and it hatches there, live.':'Put it on your team, then send it into a stream to hatch it.')
       :m.changing?'It ate a bean and is changing… Its new form shows up here in about half a minute.'
       :m.final?'Final form: it won\u2019t change again.'
@@ -311,7 +314,7 @@
     var acts=grow+(on?(lock?'':'<button type="button" class="tbtn ghost sm" data-act="off">Take off team</button>')
       :'<button type="button" class="tbtn" data-act="add">Add to team</button><span class="tdragtip">'+(phone()?'or hold and drag it up':'or drag its card onto your team')+'</span>');
     return '<div class="tpin '+tcls(m)+(on?' onteam':'')+'"><div class="tptop">'+art+'<div class="tpi"><span class="twhere'+(on?' on':'')+'">'+(on?'On your team':'In your collection')+'</span><span class="tname">'+(m.egg?'Mystery egg':esc(m.name))+'</span>'
-      +'<span class="trowi">'+tierTag(m)+(m.egg?'':'<span class="tform">Form '+((m.form|0)||1)+'</span>')+hpTag(m,'thp pin')+'</span>'+(m.status==='resting'&&!m.egg?restBar(m,'big'):'')+xpBlock(m)+(m.egg?'':'<div class="tstats"><span>Streams <b>'+(m.sends|0)+'</b></span><span>KOs <b>'+(m.kos|0)+'</b></span></div>')+'</div></div>'
+      +'<span class="trowi">'+tierTag(m)+(m.egg?'':'<span class="tform">Form '+((m.form|0)||1)+'</span>')+hpTag(m,'thp pin')+'</span>'+(m.status==='resting'&&!m.egg||hatching(m)?restBar(m,'big'):'')+xpBlock(m)+(m.egg?'':'<div class="tstats"><span>Streams <b>'+(m.sends|0)+'</b></span><span>KOs <b>'+(m.kos|0)+'</b></span></div>')+'</div></div>'
       +forms(m)+movesBlock(m)+'<p class="tmuted">'+state+'</p>'+(acts?'<div class="tacts">'+acts+'</div>':'')+report(m)+(m.status==='resting'?liveList():'')
       +'<button type="button" class="tx" data-act="close" aria-label="Close">×</button></div>'; }
   function spotHint(){ if(!S.members.some(function(m){ return m.slot==null; })) return '';   /* (nobody is waiting: the empty spot says enough) */
@@ -338,10 +341,11 @@
 
   /* ---------------------------------------------------------------- the 1 s tick: timers count down without redrawing everything */
   setInterval(function(){ if(!S.on||document.hidden) return; var now=Date.now();
-    $$('[data-left]').forEach(function(el){ var m=M(+el.getAttribute('data-left')); if(!m) return; var pre=el.getAttribute('data-pre'); el.textContent=(pre==null?'Resting ':pre)+hm(left(m)); });
+    $$('[data-left]').forEach(function(el){ var m=M(+el.getAttribute('data-left')); if(!m) return; var pre=el.getAttribute('data-pre'); el.textContent=pre==null?'Resting '+hm(left(m)):leftText(m,pre); });
     $$('[data-fill]').forEach(function(el){ var m=M(+el.getAttribute('data-fill')); if(m) el.style.width=restPct(m).toFixed(1)+'%'; });
     $$('[data-out]').forEach(function(el){ var m=M(+el.getAttribute('data-out')); if(!m||m.egg) return; var pre=el.getAttribute('data-pre'); el.textContent=(pre==null?'Fighting ':pre)+ms((now-(S.outSince[m.id]||now))/1000); });
     if(S.members.some(function(m){ return m.status==='resting'&&left(m)===0; })) soon(1500);
+    if(S.members.some(function(m){ return hatching(m)&&left(m)===0; })) soon(4000);
     if(S.members.some(function(m){ return m.changing; })) soon(4000); },1000);
 
   /* ---------------------------------------------------------------- clicks (the camp, and the Collection wherever it sits) */
@@ -359,14 +363,11 @@
       else if(act==='add') addToTeam(S.pick);
       else if(act==='off') bench(S.pick);
       else if(act==='grow') grow(S.pick);
-      else if(act==='gift') giftOpen(); else if(act==='giftclose') giftClose();
       return; }
     var c=e.target.closest('.tcard');
-    if(c&&+c.getAttribute('data-id')===GIFT){ giftOpen(); return; }
     if(c){ var id=+c.getAttribute('data-id'); if(S.placing!=null) stopPlacing(); S.pick=S.pick===id?null:id; draw(); return; }
     var p=e.target.closest('.tspot');
     if(p){ var k=+p.getAttribute('data-k'), m=onPad(k);
-      if(m&&m.gift&&S.placing==null){ giftOpen(); return; }
       if(S.placing!=null&&!drag){ tryDrop(k); return; }
       if(m){ S.pick=m.id; S.spot=null; } else { S.spot=k; var cur=S.pick!=null&&M(S.pick); if(cur&&cur.slot!=null) S.pick=null; }
       showInfo(); draw(); return; }
@@ -380,8 +381,6 @@
   /* (a click on the stream or the Twitch chat lands in their frame and never reaches the page: the page only sees itself lose focus) */
   window.addEventListener('blur',function(){ setTimeout(function(){ var f=document.activeElement; if(f&&f.tagName==='IFRAME') letGo(); },0); });
   pane.addEventListener('keydown',function(e){ var p=e.target.closest&&e.target.closest('.tspot'); if(p&&e.target===p&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); p.click(); } });
-  pane.addEventListener('submit',function(e){ e.preventDefault(); if(e.target.closest('#tgv')) giftSend(); });
-  pane.addEventListener('input',function(e){ if(e.target.id==='tgword'){ var er=$('tgerr'); if(er) er.textContent=''; } });
 
   /* ---------------------------------------------------------------- the shipping crate
      Whoever is picked and able to go jumps into a crate (the Bag's crate, a size up) that drops in over their spot, with
@@ -416,7 +415,7 @@
     [1,25].forEach(function(nx){ [4,13,22].forEach(function(ny){ px(nx,ny,'#2a1e14'); }); });
     document.documentElement.style.setProperty('--lid','url('+c.toDataURL()+')');
   }catch(e){} }; })();
-  function canBox(m){ return !!m&&!RET[m.id]&&m.slot!=null&&m.status!=='out'&&m.status!=='resting'&&!m.making&&!m.gift&&roomOpen()&&S.placing==null; }
+  function canBox(m){ return !!m&&!RET[m.id]&&m.slot!=null&&m.status!=='out'&&m.status!=='resting'&&!m.making&&m.status!=='hatching'&&roomOpen()&&S.placing==null; }
   function boxKey(m){ return [m.id,m.egg?1:0,S.noSide?1:0,m.evolve_ready?1:0].join('.'); }
   /* before the spots are drawn: whose picture should be out of its spot */
   function boxWant(){ var m=S.pick!=null&&M(S.pick); if(box&&box.busy) return;
@@ -596,7 +595,7 @@
      Add to team goes straight in when there's an empty spot; with a full team you pick who it swaps with. */
   function goTeam(){ var ph=phone(); if(ph&&sideNow()!=='rewards') X.sideTab('rewards'); if(ptNow()!=='team') X.pTab('team');
     if(campEl&&!ph){ var r=campEl.getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) campEl.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'}); } }
-  function busyWhy(m,join){ return m.gift?'Tell your egg what to hatch into first.':m.status==='out'?nameOf(m)+' is fighting. '+(join?'It can join when it’s back.':'Wait until it’s back to swap it.'):nameOf(m)+' is resting. '+(join?'It can join in ':'You can swap it in ')+hm(left(m))+'.'; }
+  function busyWhy(m,join){ return m.status==='out'?nameOf(m)+' is fighting. '+(join?'It can join when it’s back.':'Wait until it’s back to swap it.'):nameOf(m)+' is resting. '+(join?'It can join in ':'You can swap it in ')+hm(left(m))+'.'; }
   function addToTeam(id){ var m=M(id); if(!m||m.slot!=null) return;
     if(lockOf(m)){ toast(busyWhy(m,true),true); return; }
     var k=-1; if(S.spot!=null&&!onPad(S.spot)) k=S.spot; else for(var i=0;i<S.slots;i++) if(!onPad(i)){ k=i; break; }
@@ -722,8 +721,8 @@
     requestAnimationFrame(function(){ var r=d.el.isConnected&&d.el.offsetParent?d.el.getBoundingClientRect():d.home; d.g.classList.add('back'); d.g.classList.remove('over'); d.g.style.transform='translate('+(d.team?r.left+r.width/2-52:r.left)+'px,'+(d.team?r.top+r.height/2-60:r.top)+'px)'; });
     setTimeout(function(){ done(); colEl.querySelector('#tgrid')._h=''; lastCamp=''; draw(); },320); }
   /* what can be picked up under this point: a Collection card, or a team member standing on its spot */
-  function grab(t){ if(!t||!t.closest||S.placing!=null&&!drag) return null; var el=t.closest('#tgrid .tcard'); if(el) return +el.getAttribute('data-id')===GIFT?null:{id:+el.getAttribute('data-id'),el:el};
-    if(t.closest('[data-act]')) return null; el=t.closest('#tcamp .tspot'); var m=el&&onPad(+el.getAttribute('data-k')); return m&&!m.gift?{id:m.id,el:el}:null; }
+  function grab(t){ if(!t||!t.closest||S.placing!=null&&!drag) return null; var el=t.closest('#tgrid .tcard'); if(el) return {id:+el.getAttribute('data-id'),el:el};
+    if(t.closest('[data-act]')) return null; el=t.closest('#tcamp .tspot'); var m=el&&onPad(+el.getAttribute('data-k')); return m?{id:m.id,el:el}:null; }
   /* mouse and pen: drag after a small move */
   document.addEventListener('pointerdown',function(e){ if(e.pointerType==='touch'||e.button!==0||!S.on) return; var g=grab(e.target); if(!g) return;
     press={id:g.id,el:g.el,x:e.clientX,y:e.clientY}; });
@@ -755,7 +754,7 @@
   function tabDot(on){ var d=$('tmdot'); if(d) d.hidden=!on; }
   /* (a creature's name comes from the designer and changes when it evolves: players don't name or rename it) */
   var rvT=0;
-  function hatchShow(m){ S.revealing=m.id; if(G.open) giftClose(); var o=$('trv'); if(!o) { drawTeam(); o=$('trv'); } if(!o) return;
+  function hatchShow(m){ S.revealing=m.id; var o=$('trv'); if(!o) { drawTeam(); o=$('trv'); } if(!o) return;
     o.innerHTML='<div class="trvbox trvnew" data-act="keep" role="button" tabindex="0"><span class="rays" aria-hidden="true"></span><div class="mc tbig k-enemy t-'+esc(m.danger||'normal')+'"><span class="nin">'+esc(X.fitName(m.name))+'</span>'+img(m,96,'cspr')+'</div>'
       +'<div class="trvt"><p class="trvh">Your egg hatched!</p><p class="trvn">'+esc(m.name)+'</p></div></div>';
     o.hidden=false; pane.classList.add('rvon'); clearTimeout(rvT); rvT=setTimeout(function(){ if(S.revealing===m.id) nameDone(); },6000);
@@ -780,8 +779,8 @@
   window.addEventListener('resize',function(){ setTimeout(resized,120); });
 
   /* ---------------------------------------------------------------- tabs unlock one at a time (new visitors only)
-     A first visit shows the stream and the chat. Then: Pets when the free egg is named, Power when a creature first comes
-     home (or 5 minutes on the site), Shop at the first rubies (or 20 minutes), Collection at the first evolution or a second
+     A first visit shows the stream and the chat. Then (2026-12-04): Power after a minute on the site (or when a creature
+     first comes home), Pets with the first egg (the Dropship I quest), Shop at the first rubies (or 20 minutes), Collection at the first evolution or a second
      creature (or the 2nd visit). The server says what's unlocked (team_state.unlocks); the times are counted here and
      told to the server (unlock_seen). What's unlocked is also kept in this browser (cdUnl) so a reload shows the right
      tabs at once: the small script in the page's head reads it before anything is drawn. Players from before this (and
@@ -795,12 +794,14 @@
     else { U.path=true; String(u||'').split(',').forEach(function(k){ if(KEYS.indexOf(k)>=0) U.have[k]=1; }); if(u==null&&!DEMO) lsSet('cdUnl',''); }
     U.site=NEWDEMO?0:(+lsGet('cdSite')||0); var last=+lsGet('cdSeenAt')||0, v=+lsGet('cdVisits')||0, now=Date.now();
     if(!DEMO){ if(!last||now-last>1800000){ v++; lsSet('cdVisits',String(v)); } lsSet('cdSeenAt',String(now)); } U.visits=Math.max(1,v); uPaint(); })();
-  function lk(k){ return !U.open&&(!U.have[k]||(k!=='pets'&&!U.have.pets)); }
+  /* (2026-12-04: Power comes first, so a new player can do Dropship I and earn the first egg; Pets opens with that egg.
+     Only the Collection waits for Pets.) */
+  function lk(k){ return !U.open&&(!U.have[k]||(k==='col'&&!U.have.pets)); }
   function uPaint(){ KEYS.forEach(function(k){ root.classList.toggle('lk-'+k,lk(k)); }); root.classList.toggle('cdpath',U.path&&!U.open); }
   function uSave(){ if(!DEMO&&!U.open) lsSet('cdUnl',KEYS.filter(function(k){ return U.have[k]; }).join(',')); }
   /* everything, at once and without a show: team mode is off, or the database doesn't know about unlocks */
   function uAll(){ if(U.open) return; U.open=true; U.queue=[]; uPaint(); relabel(); if(X.layout) X.layout(); }
-  function uWant(k){ if(U.open||U.have[k]||U.queue.indexOf(k)>=0) return; if(k!=='pets'&&!U.have.pets&&U.queue.indexOf('pets')<0) return; U.queue.push(k); uRun(); }
+  function uWant(k){ if(U.open||U.have[k]||U.queue.indexOf(k)>=0) return; if(k==='col'&&!U.have.pets&&U.queue.indexOf('pets')<0) return; U.queue.push(k); uRun(); }
   function uRun(){ if(U.busy||!U.queue.length) return; U.busy=true; var k=U.queue.shift(); U.have[k]=1; uSave(); reveal(k); setTimeout(function(){ U.busy=false; uRun(); },1500); }
   /* a tab (or a bar) grows into its row from nothing, pushing its neighbours along */
   function growIn(el,down){ if(!el||still||!el.animate||!el.offsetParent) return; var r=el.getBoundingClientRect(), cs=getComputedStyle(el), ov=el.style.overflow; if(!r.width||!r.height) return;
@@ -817,8 +818,8 @@
     if(!still&&tabRew.offsetParent&&tabRew.animate) tabRew.animate([{opacity:.3},{opacity:1}],{duration:300}); }
   function reveal(k){ var q=function(s){ return document.querySelector(s); };
     root.classList.remove('lk-'+k); uPaint();
-    if(k==='pets'){ relabel(); if(X.cards&&X.cards.ok&&S.on&&lk('power')&&ptNow()!=='team') X.pTab('team'); growIn(tabRew); }
-    else if(k==='power'){ relabel(); var tb=q('#ptabs [data-pt="spawn"]'); growIn(tb); growIn(q('.dpbar'),true); growIn($('pchip')); growIn($('dbtn')); if(ptNow()!=='spawn') addDot(tb); if(phone()&&sideNow()!=='rewards') addDot(tabRew,true); }
+    if(k==='pets'){ relabel(); if(lk('power')){ if(X.cards&&X.cards.ok&&S.on&&ptNow()!=='team') X.pTab('team'); growIn(tabRew); } else { growIn(tabTeam); growIn(q('.stabs [data-side="pets"]')); } }
+    else if(k==='power'){ relabel(); if(lk('pets')) growIn(tabRew); var tb=q('#ptabs [data-pt="spawn"]'); growIn(tb); growIn(q('.dpbar'),true); growIn($('pchip')); growIn($('dbtn')); if(ptNow()!=='spawn') addDot(tb); if(phone()&&sideNow()!=='rewards') addDot(tabRew,true); }
     else if(k==='shop'){ var sb=q('.stabs [data-side="shop"]'); growIn(sb); growIn($('rbtn')); growIn($('pbuy')); if(sideNow()!=='shop') addDot(sb,true); }
     else if(k==='col'){ mount(); growIn(tabCol); if(sideNow()!=='collection') addDot(tabCol,true); var h=$('tcolhost'); if(h&&h.offsetParent&&h.animate&&!still) h.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.9,.3,1)'}); drawCol(); }
     if(X.layout) X.layout(); lastCamp=''; setTimeout(draw,80); }
@@ -827,128 +828,30 @@
   /* what the server says, then what this page can see for itself (so a tab is never stuck behind a slow poll) */
   function uSync(j){ if(!S.on||!j||!j.unlocks||typeof j.unlocks!=='object'){ uAll(); return; }
     var u=j.unlocks; if(u.pets) uWant('pets'); if(u.power) uWant('power'); if(u.shop) uWant('shop'); if(u.collection) uWant('col'); uLocal(); }
-  function uLocal(){ if(U.open||!S.on||!U.have.pets) return; var ms=S.members, pts=X.pts||{};
-    if(!U.have.power){ if(U.site>=300){ tell('power'); uWant('power'); } else if(ms.some(function(m){ return !m.egg&&(m.sends|0)>=1&&m.status!=='out'; })) uWant('power'); }
+  function uLocal(){ if(U.open||!S.on) return; var ms=S.members, pts=X.pts||{};
+    if(!U.have.power){ if(U.site>=60){ tell('power'); uWant('power'); } else if(ms.some(function(m){ return !m.egg&&(m.sends|0)>=1&&m.status!=='out'; })) uWant('power'); }
     if(!U.have.shop){ if(U.site>=1200){ tell('shop'); uWant('shop'); } else if((pts.rubies|0)>0) uWant('shop'); }
-    if(!U.have.col){ if(U.visits>=2){ tell('collection'); uWant('col'); } else if(ms.filter(function(m){ return !m.gift; }).length>=2||ms.some(function(m){ return (m.form|0)>1; })) uWant('col'); } }
+    if(!U.have.col&&U.have.pets){ if(U.visits>=2){ tell('collection'); uWant('col'); } else if(ms.length>=2||ms.some(function(m){ return (m.form|0)>1; })) uWant('col'); } }
   /* time on the site: counted while the page is on show */
-  setInterval(function(){ if(document.hidden) return; U.site++; if(U.site%5===0&&!DEMO){ lsSet('cdSite',String(U.site)); lsSet('cdSeenAt',String(Date.now())); } if(U.site%5===0) uLocal(); giftSync();
+  setInterval(function(){ if(document.hidden) return; U.site++; if(U.site%5===0&&!DEMO){ lsSet('cdSite',String(U.site)); lsSet('cdSeenAt',String(Date.now())); } if(U.site%5===0) uLocal();
     if(S.on&&!lk('pets')&&lk('power')&&ptNow()==='spawn'&&X.cards&&X.cards.ok) X.pTab('team'); },1000);
 
-  /* ---------------------------------------------------------------- the free egg: it just turns up in the Pets tab
-     About a minute into a first visit the Pets tab appears with an egg already standing on the first spot (a player
-     from before finds theirs on a free spot, or in the Collection when the team is full). The egg asks one thing:
-     "What should it hatch into?" (20 letters). Until it's answered the egg is only on this page (id -1); once it is,
-     the real egg takes its place. No present, no tab of its own, nothing over the stream. */
-  var GIFT_AT=(function(){ var m=DEMO&&location.search.match(/[?&]gift=(\d+)/); return m?+m[1]:60; })(), WORD_MAX=20, GIFT=-1;
-  var G={on:false,open:false,busy:false,asked:false};
-  function giftCan(){ return !!(S.on&&S.free&&S.free.available&&!S.free.claimed); }
-  /* the unnamed egg stands with the others: the first empty spot, else the Collection */
-  function giftMember(){ if(!G.on||S.byId[GIFT]) return; var k=null, i; for(i=0;i<S.slots;i++) if(!onPad(i)){ k=i; break; }
-    var m={id:GIFT,slot:k,egg:true,gift:true,hue:38,status:'home',until:0}; S.members.push(m); S.byId[GIFT]=m; }
-  function giftDrop(){ S.members=S.members.filter(function(m){ return m.id!==GIFT; }); delete S.byId[GIFT]; }
-  function giftSync(){ if(G.busy) return;
-    if(!giftCan()){ if(G.on){ G.on=false; giftDrop(); giftClose(); redraw(); } return; }
-    if(!G.on){ if(U.path&&U.site<GIFT_AT&&!U.have.pets) return; G.on=true; if(U.path&&!U.have.pets){ tell('pets'); uWant('pets'); } giftMember(); S.landed=GIFT; setTimeout(function(){ if(S.landed===GIFT) S.landed=null; },1200); redraw(); }
-    giftAsk(); }
-  /* a new visitor is asked as soon as the Pets tab is on show; anyone else clicks the egg when they like */
-  function giftAsk(){ if(!G.on||G.open||G.asked||!U.path) return;
-    if(paneSeen()){ G.asked=true; setTimeout(giftOpen,still?0:700); }
-    else { if(ptNow()!=='team'&&!lk('power')) tabDot(true); if(phone()&&sideNow()!=='rewards'){ var pb=document.querySelector('.stabs [data-side="pets"]'); addDot(pb&&pb.offsetParent?pb:tabRew,true); } } }
-  function giftOpen(){ if(!G.on||G.open||S.revealing!=null||drag) return; var m=M(GIFT); if(!m) return;
-    if(phone()&&sideNow()!=='rewards') X.sideTab('rewards'); if(ptNow()!=='team') X.pTab('team');
-    var o=$('tgv'); if(!o){ drawTeam(); o=$('tgv'); } if(!o) return; G.open=true; G.asked=true;
-    var others=S.members.some(function(x){ return x.id!==GIFT; });
-    o.innerHTML='<div class="trvbox tgbox"><span class="rays" aria-hidden="true"></span><span class="tgegg" id="tgegg">'+egg(38,2,'wob',2)+'</span>'
-      +'<form class="tgf" autocomplete="off"><p class="trvh">You got a free egg!</p><label for="tgword">What should it hatch into?</label>'
-      +'<div class="tgrow"><input id="tgword" maxlength="'+WORD_MAX+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit" class="tbtn sm" id="tggo">OK</button></div>'
-      +'<p class="trverr" id="tgerr" role="status"></p></form>'+(others?'<button type="button" class="tx" data-act="giftclose" aria-label="Close">×</button>':'')+'</div>';
-    o.hidden=false; pane.classList.add('rvon');
-    if(!phone()) setTimeout(function(){ var i=$('tgword'); if(i&&G.open) try{ i.focus({preventScroll:true}); }catch(e){} },still?0:450); }
-  function giftClose(){ var o=$('tgv'); G.open=false; if(o&&!o.hidden){ o.hidden=true; o.innerHTML=''; pane.classList.remove('rvon'); if(campEl) once2(campEl,'tback'); lastCamp=''; draw(); } }
-  function giftSend(){ var inp=$('tgword'), b=$('tggo'), er=$('tgerr'); if(!inp||G.busy) return;
-    var t=inp.value.replace(/\s+/g,' ').trim().slice(0,WORD_MAX);
-    if(!t){ shake(inp.parentNode); inp.focus(); return; }
-    if(!DEMO&&!account()){ X.needAccount(giftSend); return; }
-    G.busy=true; b.disabled=true; inp.readOnly=true; er.textContent=''; pane.classList.add('tgbusy');
-    var had={}; S.members.forEach(function(m){ had[m.id]=1; });
-    (api?api.claim(t):demo.claim(t)).then(function(j){ var st=j&&j.state&&j.state.members?j.state:j, id=j&&j.card!=null?+j.card:null;
-      if(!st||!st.members) throw new Error('');
-      eggsIn(st);
-      if(id==null){ var nw=st.members.filter(function(m){ return !had[+m.id]; }); nw.sort(function(a,b){ return (b.making?1:0)-(a.making?1:0)||b.id-a.id; }); id=nw.length?+nw[0].id:null; }
-      /* the real egg takes the place of the one that was asked about: a hop, its own colour, and it's picked */
-      G.busy=false; G.on=false; S.free={available:false,claimed:true}; pane.classList.remove('tgbusy'); giftDrop(); uWant('pets'); stateIn(st);
-      if(id!=null&&M(id)){ S.pick=M(id).slot!=null?id:null; S.spot=null; S.landed=id; setTimeout(function(){ if(S.landed===id) S.landed=null; },1200); }
-      giftClose(); redraw(); soon(1500);
-    }).catch(function(e){ G.busy=false; b.disabled=false; inp.readOnly=false; pane.classList.remove('tgbusy'); var m=String(e&&e.message||'');
-      er.textContent=errText(e); shake(inp.parentNode); if(m==='claimed'){ soon(200); } else if(m==='no account'){ X.needAccount(giftSend); } else inp.focus(); }); }
-  function once2(el,cls){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); },700); }
+  var WORD_MAX=20;
+  X.eggSvg=function(scale){ return egg(38,scale||6,'wob',2); };
+  X.eggWordMax=function(){ return WORD_MAX; };
 
-  /* ---------------------------------------------------------------- the first egg is bought in the Shop (Mott 2026-12-01)
-     There's no free egg any more. Until an account has had an egg, its Shop has an egg at the very top for 50 rubies
-     (team_state's shop_egg {show, price}); nothing points at it: players find it themselves. Tapping it asks "What should
-     it hatch into?" (20 letters) right under it, in the Shop; buying it takes the rubies, the egg flies to the Pets tab
-     and stands on the first free spot, and the egg's shelf folds away for good. A database without shop_egg shows nothing. */
-  var E={el:null,open:false,busy:false};
-  /* a quest's egg reward makes it free (price 0): the tag says Free, with no ruby */
-  function eggPrice(){ return S.shopEgg&&S.shopEgg.price!=null?Math.max(0,S.shopEgg.price|0):50; }
-  function eggShows(){ return !!(S.on&&S.shopEgg&&S.shopEgg.show); }
-  function eggShopSync(){ var shop=document.querySelector('.sview.shopv'); if(!shop) return;
-    if(!eggShows()){ if(E.el&&!E.busy){ E.el.remove(); E.el=null; E.open=false; } return; }
-    if(!E.el){ var h3=shop.querySelector('h3'); E.el=document.createElement('div'); E.el.className='tshopegg';
-      E.el.innerHTML='<h3><span class="tegg">'+egg(38,1)+'</span>Egg</h3>'
-        +'<div class="shelf"><span></span><button type="button" class="item tsegg" id="tsegg"><span class="ii">'+egg(38,3,'wob')+'</span><span class="tag">'+X.pix('ruby',24)+'<b id="tsegp"></b></span></button><span></span></div>'
-        +'<form class="tsegf" id="tsegf" autocomplete="off" hidden><label for="tsegw">What should it hatch into?</label>'
-        +'<div class="tgrow"><input id="tsegw" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit" class="tsegbuy" id="tsegbuy">'+X.pix('ruby',24)+'<b></b></button></div>'
-        +'<p class="trverr" id="tsegerr" role="status"></p></form>'
-        +'<div class="plank" aria-hidden="true"></div>';
-      shop.insertBefore(E.el,h3||null);
-      var b=$('tsegg');
-      b.addEventListener('click',eggTap);
-      b.addEventListener('mouseenter',function(){ if(!E.open) say('An egg! What it hatches into is up to you.'); });
-      $('tsegf').addEventListener('submit',function(e){ e.preventDefault(); eggBuy(); }); }
-    var pr=eggPrice(), fr=pr===0; $('tsegp').textContent=fr?'Free':pr; $('tsegbuy').querySelector('b').textContent=fr?'Free':pr; $('tsegw').maxLength=WORD_MAX;
-    $('tsegg').classList.toggle('free',fr); $('tsegbuy').classList.toggle('free',fr);
-    $('tsegg').classList.toggle('poor',(X.pts&&X.pts.rubies|0)<eggPrice()); }
-  function say(t,cls){ if(typeof X.smsg==='function') X.smsg(t,cls); }
-  /* buying needs Twitch (a guest can look): the keeper says so and the Sign in with Twitch button bounces */
-  function twitchFirst(b){ if(DEMO||typeof X.twitchNeeded!=='function'||!X.twitchNeeded()) return false;
-    if(b) X.once(b,'no',450); say('Sign in with Twitch to buy.','bad'); if(X.twNudge) X.twNudge(); return true; }
-  function eggTap(){ var b=$('tsegg'); if(E.busy) return;
-    if(twitchFirst(b)) return;
-    if(!DEMO&&!account()){ X.needAccount(eggTap); return; }
-    var have=X.pts?X.pts.rubies|0:0, cost=eggPrice();
-    if(!DEMO&&have<cost){ X.once(b,'no',450); say('You need '+(cost-have)+' more rubies.','bad'); return; }
-    if(E.open){ var i0=$('tsegw'); if(i0) i0.focus(); return; }
-    var f=$('tsegf'); E.open=true; f.hidden=false; b.classList.add('on'); say('What should it hatch into? Anything you like.');
-    if(!still&&f.animate){ var hh=f.offsetHeight; f.style.overflow='hidden'; var a=f.animate([{height:'0px',opacity:0},{height:hh+'px',opacity:1}],{duration:380,easing:'cubic-bezier(.2,.9,.3,1)'}); a.onfinish=a.oncancel=function(){ f.style.overflow=''; }; }
-    setTimeout(function(){ var i=$('tsegw'); if(i&&E.open) try{ i.focus({preventScroll:true}); }catch(e){} },still?0:300); }
-  function eggBuy(){ var inp=$('tsegw'), bb=$('tsegbuy'), er=$('tsegerr'); if(!inp||E.busy) return;
-    var t=inp.value.replace(/\s+/g,' ').trim().slice(0,WORD_MAX);
-    if(!t){ shake(inp.parentNode); inp.focus(); return; }
-    if(twitchFirst($('tsegg'))) return;
-    if(!DEMO&&!account()){ X.needAccount(eggBuy); return; }
-    E.busy=true; bb.disabled=true; inp.readOnly=true; er.textContent='';
-    var had={}; S.members.forEach(function(m){ had[m.id]=1; });
-    (api?api.buyEgg(t):demo.buyEgg(t)).then(function(j){ var st=j&&j.members?j:null, id=j&&j.card!=null?+j.card:null;
-      if(!st) throw new Error('');
-      if(j.rubies!=null&&typeof X.setRubies==='function') X.setRubies(j.rubies|0);
-      var from=$('tsegg'), petTab=phone()?(document.querySelector('.stabs [data-side="pets"]')||tabRew):document.querySelector('#ptabs [data-pt="team"]');
-      uWant('pets'); stateIn(st); eggFold(); E.busy=false;
-      if(id!=null&&M(id)){ S.pick=M(id).slot!=null?id:null; S.spot=null; S.landed=id; setTimeout(function(){ if(S.landed===id) S.landed=null; },1200); }
-      redraw(); soon(1500);
-      say('Your egg is in your '+PETS+' tab. Send it into a stream to hatch it!','ok');
-      var to=petTab&&petTab.offsetParent?petTab:(document.querySelector('#ptabs [data-pt="team"]')||tabRew), landed=function(){ if(ptNow()!=='team') tabDot(true); if(phone()&&sideNow()!=='rewards') addDot(to,true); };
-      if(X.fly&&from) X.fly(egg(38,1),from.querySelector('.ii')||from,to,1,landed); else landed();
-    }).catch(function(e){ E.busy=false; bb.disabled=false; inp.readOnly=false; var m=String(e&&e.message||'');
-      er.textContent=errText(e); shake(inp.parentNode);
-      if(m==='have one'){ soon(200); } else if(m==='no account'){ X.needAccount(eggBuy); } else if(m==='not enough rubies'){ if(X.myPoints) X.myPoints(); } else inp.focus(); }); }
-  /* the egg's shelf folds away once it's bought (smoothly: nothing below it jumps) */
-  function eggFold(){ var el=E.el; if(!el) return; E.el=null; E.open=false;
-    if(still||!el.animate||!el.offsetParent){ el.remove(); return; }
-    var h=el.offsetHeight; el.style.overflow='hidden';
-    var a=el.animate([{height:h+'px',opacity:1},{height:h+'px',opacity:0,offset:.35},{height:'0px',opacity:0}],{duration:700,delay:450,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    a.onfinish=a.oncancel=function(){ el.remove(); }; }
+  /* ---------------------------------------------------------------- the first egg (Mott 2026-12-04): it comes from the Dropship I quest
+     quests.js asks "What should it hatch into?" in the middle of the screen; the quest is only claimed once that's answered
+     (quest_claim_egg). The answer's team_state comes here: the Pets tab opens, the egg flies from the popup to it (or to
+     the Collection when the team is full) and stands on its spot at once, hatching: a bar counts down until it can be sent. */
+  X.eggArrived=function(st,id,from){ if(!st||!st.members) return; id=id!=null?+id:null;
+    uWant('pets'); stateIn(st); var m=id!=null?M(id):null;
+    if(m){ S.pick=m.slot!=null?id:null; S.spot=null; S.landed=id; setTimeout(function(){ if(S.landed===id) S.landed=null; },1500); }
+    redraw(); soon(1500);
+    var onTeam=!m||m.slot!=null, to=onTeam?(phone()?(document.querySelector('.stabs [data-side="pets"]')||tabRew):document.querySelector('#ptabs [data-pt="team"]')):(tabCol&&tabCol.offsetParent?tabCol:null);
+    if(!to||!to.offsetParent) to=document.querySelector('#ptabs [data-pt="team"]')||tabRew;
+    var landed=function(){ if(onTeam){ if(ptNow()!=='team') tabDot(true); if(phone()&&sideNow()!=='rewards') addDot(to,true); } else if(sideNow()!=='collection') addDot(to,true); };
+    if(X.fly&&from&&to&&to.offsetParent) X.fly(egg(38,2),from,to,1,landed); else landed(); };
 
   /* ---------------------------------------------------------------- what a creature can do (shown on its Collection page; it changes by itself when the creature evolves) */
   function movesBlock(m){ if(m.egg) return ''; var mv=m.moves||[], ab=m.abilities||[], sg=m.signature; if(!mv.length&&!ab.length&&!sg) return '';

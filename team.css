@@ -433,37 +433,11 @@
 @keyframes tnewdot{50%{transform:scale(1.35)}}
 .tcamp.tback{animation:tfadein .3s ease}
 
-/* ---- the free egg: it stands in the Pets tab and asks what it should hatch into (no present, no tab of its own) ---- */
-.tspot.gift .who{filter:drop-shadow(0 0 10px rgba(255,214,110,.85))}
-.tspot.gift .tglow{opacity:1}
-.tgv .tgbox{flex-direction:row;align-items:center;gap:16px;width:min(520px,100%);padding:12px 18px;text-align:left}
-.tgegg{flex:none;line-height:0;animation:tgrise .6s cubic-bezier(.2,1.5,.4,1) backwards}
-.tgegg svg{display:block}
-@keyframes tgrise{from{transform:translateY(30px) scale(.3);opacity:0}}
-.tgf{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
-.tgf .trvh{white-space:nowrap}
-.tgf label{font:400 19px/1.1 var(--display);color:var(--parch);text-shadow:0 2px 0 #000}
-.tgrow{display:flex;gap:9px;align-items:center}
-.tgrow input{flex:1 1 auto;min-width:0;height:40px;min-height:0;padding:0 10px;font:400 20px var(--display);color:#fff3dc;background:#0b0706;border:3px solid #000;box-shadow:inset 0 0 0 2px #8a5a2b;border-radius:0;transition:box-shadow .15s}
-.tgrow input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--flame),0 0 14px rgba(255,190,60,.45)}
-.tgrow .tbtn{flex:none;min-height:40px;min-width:60px}
-.tgrow.shake{animation:tshake .35s}
-.tgf .trverr{min-height:0}.tgf .trverr:empty{display:none}
-.tgbox .tx{right:2px;top:2px}
-.pteam.tgbusy .tgegg svg{animation:twob .5s ease-in-out infinite}
-.pteam:not(.fixed) .tgv .tgbox{flex-direction:column;text-align:center;gap:8px}
-.pteam:not(.fixed) .tgv .tgf{align-items:stretch;width:100%}
 /* a new creature is shown with the name the designer gave it: a click (or a few seconds) and it's back to the strip */
 .trvnew{cursor:pointer;flex-direction:row;gap:16px;width:auto;max-width:100%;padding:10px 22px}
 .trvnew .trvt{display:flex;flex-direction:column;gap:6px;text-align:left}
 .trvn{margin:0;font:400 24px/1 var(--display);color:#fff;text-shadow:0 2px 0 #000}
 
-/* ---- the "!" on the free egg ---- */
-.tpkb{position:absolute;z-index:6;left:calc(50% + var(--cs)*.28);bottom:calc(var(--lh) + var(--cs)*.72);width:26px;height:26px;padding:0;border:0;border-radius:50%;cursor:pointer;
-  font:400 22px/26px var(--display);color:#130d07;background:#ffd23a;box-shadow:inset 0 -3px 0 #c98a12,0 0 0 3px #000,0 0 12px rgba(255,210,90,.8);animation:tpkbob 1.1s ease-in-out infinite}
-.tpkb:hover{filter:brightness(1.15)}
-@keyframes tpkbob{0%,100%{translate:0 0}50%{translate:0 -5px}}
-.tspot.isout .tpkb,.tspot.flying .tpkb{display:none}
 
 /* ---- what a creature can do, on its page in the Collection ---- */
 .tmoves{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
@@ -546,25 +520,7 @@
 .tlvflash{position:absolute;inset:0;z-index:5;background:#fff;pointer-events:none}
 @media (prefers-reduced-motion:reduce){ .tbox.ret.ready .tbcrate,.tbox.ret.ready .tbopen{animation:none} .tspot .txp b{transition:none} }
 
-/* ---- the first egg, bought in the Shop (2026-12-01): its own shelf at the very top of the Shop, the same yellow ruby
-   price as every other buy button; tapping it opens "What should it hatch into?" under it ---- */
-.tshopegg{flex:0 0 auto;display:flex;flex-direction:column}
-.tshopegg h3 .tegg{display:flex}
-.tshopegg h3 .tegg svg{width:18px;height:22px;display:block}
-.tsegg{background:linear-gradient(#7a4d10,#3a2206);box-shadow:inset 0 0 0 2px #c48a2a,0 3px 0 var(--line)}
-.tsegg .ii{min-height:72px;background:radial-gradient(circle at 50% 62%,rgba(255,232,170,.35),transparent 62%)}
-button.tsegg:hover,button.tsegg:focus-visible,.tsegg.on{background:linear-gradient(#9a6416,#4a2c08);box-shadow:inset 0 0 0 2px #ffe08a,0 5px 0 var(--line),0 0 12px rgba(255,201,58,.4)}
-.tsegg .tag{color:#1a1205;background:#ffc93a;border-top:2px solid #000;box-shadow:inset 0 -3px 0 #f08a12}
-.tsegg:hover .tag{background:#ffe08a}
-.tsegg.poor .tag{color:#9c1c2e}
-.tsegg .tag b{font-weight:inherit}
-.tsegf{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.tsegf label{font:400 18px/1.1 var(--display);color:var(--parch);text-shadow:0 2px 0 #000;text-align:center}
-.tsegbuy{flex:none;display:flex;align-items:center;gap:3px;height:40px;padding:0 10px;font:400 18px var(--display);color:#1a1205;background:#ffc93a;border:3px solid #000;box-shadow:inset 0 -3px 0 #f08a12;cursor:pointer}
-.tsegbuy b{font-weight:inherit}
-.tsegbuy:hover{background:#ffe08a}
-.tsegbuy:active{transform:translateY(2px)}
-.tsegbuy:disabled{cursor:wait;filter:saturate(.6) brightness(.85)}
-.tsegf .trverr{text-align:center}
-/* a free egg (a quest's egg reward): the tag says Free, with no ruby */
-.tsegg.free .tag>:not(b),.tsegbuy.free>:not(b){display:none}
+/* ---- a new egg hatching (2026-12-04): on the team at once, a gold bar counts down until it can be sent ---- */
+.trest.hatch b{background:#e0a21c;box-shadow:inset 0 2px 0 #ffd76a}
+.tchip.rest.hatch{background:#e0a21c;color:#1a1205}
+.tst.rest.hatch{background:#5a3d08;color:#ffe08a}
