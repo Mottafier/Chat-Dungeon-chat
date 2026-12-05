@@ -22,7 +22,7 @@
   var X=root.CDX, DEMO=/[?&]drops=demo\b/.test(location.search);
   var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   var pacts=document.getElementById('pacts'), pstore=document.getElementById('pstore'); if(!pacts||!pstore) return;
-  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Gift'],['random_event','event','Event']];
+  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Gift']];
   var S={on:false,chip:5,m:{},offers:{},cards:{},q:{},out:null,pick:null,busy:false,z:3,shown:{}};
   var el={root:null,jars:null,pick:null,j:{}};
   function esc(t){ return X.esc(t); }
@@ -239,7 +239,7 @@
     offer:function(a){ if(DEMO) return demo.offer(a); return X.rpc('drop_offer',X.withTok({q_code:X.room,q_name:X.me,q_action:a})); },
     pick:function(a,id,i){ if(DEMO) return demo.pick(a,id,i); return X.rpc('drop_pick',X.withTok({q_code:X.room,q_name:X.me,q_action:a,q_offer:id,q_pick:i})); }
   };
-  var demo={m:{random_enemy:{pool:15,goal:30},random_item:{pool:0,goal:20},random_event:{pool:40,goal:100}},offers:{},id:1,data:null,
+  var demo={m:{random_enemy:{pool:15,goal:30},random_item:{pool:0,goal:20}},offers:{},id:1,data:null,
     json:function(extra){ var j={solo:true,chip:5,poll:3,passive:20,cap:1000,live:true,meters:JSON.parse(JSON.stringify(demo.m)),offers:{},points:X.pts.n,spawns:[]}, a; for(a in demo.offers) j.offers[a]=demo.offers[a].id; if(extra) for(a in extra) j[a]=extra[a]; return j; },
     make:function(a){ var D=demo.data||{}, list=(D[a]||[]).slice(), out=[], i; for(i=0;i<3&&list.length;i++) out.push(list.splice(Math.floor(Math.random()*list.length),1)[0]); return {action:a,id:demo.id++,cards:out}; },
     chip:function(a,n){ return new Promise(function(res){ setTimeout(function(){ var m=demo.m[a], took=Math.min(n,Math.ceil((m.goal-m.pool)/5)); m.pool+=took*5; var ex={took:took,points:X.pts.n+(n-took)*5+waiting()*5};

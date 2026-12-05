@@ -120,8 +120,7 @@ html:not(.dropson) #drops{display:none!important}
 
 /* ---- phones: the Drops tab has the whole panel ---- */
 .sview.rewv .drops{flex:0 0 auto;--z:3}
-.sview.rewv .dj-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.sview.rewv .dj-tag{flex-direction:column;gap:4px}
+.sview.rewv .dj-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .sview.rewv .dj{padding:14px 4px 9px;border:2px solid #000;border-bottom:3px solid var(--k);box-shadow:none}
 .sview.rewv .drops.picking{min-height:404px}
 .sview.rewv .dp-row{flex-direction:column;gap:8px}
