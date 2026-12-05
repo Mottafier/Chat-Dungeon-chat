@@ -8,7 +8,7 @@
    Database (all answers are meter_status's json):
      meter_status / meter_chip -> {solo:true, chip, meters:{<action>:{pool,goal}}, offers:{<action>:<offer id>}, points, ...}
                                   meter_chip adds offer:{action,id,cards:[...]} when the click filled the jar
-     drop_offer(q_code,q_name,q_token,q_action) -> {action,id,cards:[{sprite,text,by} | {name,text,icon}]}
+     drop_offer(q_code,q_name,q_token,q_action) -> {action,id,cards:[{sprite,text,by} | {name,text,icon,sprite?}]}
      drop_pick(q_code,q_name,q_token,q_action,q_offer,q_pick) -> meter_status's json + request (the row to follow)
    A card never carries its tier. */
 (function(root){
@@ -171,9 +171,9 @@
 
     function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
     h+='<h3 class="dp-h k-'+k[1]+'"><span>'+X.pix(k[1],24)+'Send one in</span></h3><div class="dp-row">';
-    o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.sprite!=null||c.by!=null;
+    o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.by!=null||(c.sprite!=null&&c.name==null), pic=c.sprite!=null&&!enemy; /* (a Gift card may carry its item's sprite too: drawn like an enemy's art, captioned like a thing) */
       h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+'" data-i="'+i+'" style="--i:'+i+'">'
-        +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
+        +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):pic?X.cardArt({sprite:c.sprite,name:c.name},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
         +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
                :'<span class="dp-cap thing"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
         +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.pts&&X.pts.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
