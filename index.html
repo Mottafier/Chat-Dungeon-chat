@@ -1339,12 +1339,12 @@ main>section{position:relative;z-index:1}
         }); }; }
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
-      pre=cfg.prefetch||null;
+      pre=null; /* (2026-12-05: the worker's handover hung the game's sound fetch on a second visit, the bar held at 95%; the game fetches them itself) */
       show('load'); prog(0); dlTick=setInterval(showProg,100);
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
-        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,40000); }).catch(fail); };
+        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(fail); };
       document.head.appendChild(sc);
     }).catch(function(){ show('soon'); });
   })();
