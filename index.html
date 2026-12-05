@@ -1241,7 +1241,8 @@ main>section{position:relative;z-index:1}
   (function(){ var game=$('game'), ld=$('plLoad'), go=$('plGo'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search), hadLock=false;
     if(!game||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;   /* (touch screens never load it: html.touch, top of the page) */
     function show(st){ state=st; ld.hidden=st!=='load'; go.hidden=st!=='ready'; soon.hidden=st!=='soon'; err.hidden=st!=='err'; game.classList.toggle('ready',st==='ready'); }
-    function prog(p){ p=Math.max(0,Math.min(1,p)); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
+    var progAt=0; /* the bar only ever moves forward (2026-12-05: it started high, drained, then filled) */
+    function prog(p,reset){ p=Math.max(0,Math.min(1,p)); if(reset) progAt=p; else p=progAt=Math.max(progAt,p); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
     /* take the mouse inside this click; a paused game closes its pause menu once it has it (as its own Resume does) */
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
@@ -1301,7 +1302,7 @@ main>section{position:relative;z-index:1}
        the last tenth is the game starting. A 304 from the game's own cache, or a host that unzips it itself, passes
        through untouched; a browser without DecompressionStream gets Unity's own unzip as before. */
     var dl={}, unityP=0, dlTick=0;
-    function dlFrac(){ var got=0,all=0,n=0; for(var k in dl){ got+=dl[k].got; all+=dl[k].all; n++; } return n&&all?Math.min(1,got/all):-1; }
+    function dlFrac(){ var got=0,all=0,n=0; for(var k in dl){ got+=dl[k].got; all+=dl[k].all; n++; } return n>=3&&all?Math.min(1,got/all):-1; } /* (counted only once the framework, the code and the data have all started: a small file alone read as nearly done) */
     function showProg(){ var d=dlFrac(); prog(.95*(d<0?unityP:Math.max(.9*d,unityP>=1?1:0))); }
     /* "Click to play" waits for the game's "ready" (2026-12-04): its first frames make the browser build every shader
        they draw with, on the page's one thread, which froze the page for seconds right after the button showed and
@@ -1340,7 +1341,7 @@ main>section{position:relative;z-index:1}
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
       pre=null; /* (2026-12-05: the worker's handover hung the game's sound fetch on a second visit, the bar held at 95%; the game fetches them itself) */
-      show('load'); prog(0); dlTick=setInterval(showProg,100);
+      show('load'); prog(0,true); dlTick=setInterval(showProg,100);
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
