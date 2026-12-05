@@ -1,8 +1,8 @@
 {
-  "loaderUrl": "play/Build/WebPlay.loader.js?v=e2da7f10e7",
-  "dataUrl": "play/Build/WebPlay.data.unityweb?v=4d767f9938",
-  "frameworkUrl": "play/Build/WebPlay.framework.js.unityweb?v=1a385bb4f3",
-  "codeUrl": "play/Build/WebPlay.wasm.unityweb?v=25617f7f84",
+  "loaderUrl": "play/Build/WebPlay.loader.js?v=5a8962e9df",
+  "dataUrl": "play/Build/WebPlay.data.unityweb?v=c05ab56bad",
+  "frameworkUrl": "play/Build/WebPlay.framework.js.unityweb?v=afc022e453",
+  "codeUrl": "play/Build/WebPlay.wasm.unityweb?v=04eb23a99a",
   "streamingAssetsUrl": "play/StreamingAssets",
   "companyName": "Mottafier",
   "productName": "Chat Dungeon",
