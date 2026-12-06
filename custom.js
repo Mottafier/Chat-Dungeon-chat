@@ -293,10 +293,10 @@
         B.put(sx-r,sy-(sf<.7?1:0),lite,sa); B.put(sx+r,sy-(sf<.7?1:0),lite,sa); if(sf<.5) B.put(sx,sy-1-r,lite,sa*.8); if(sf<.3) B.put(sx,sy,lite,sa); } }},
     bats:{name:'Bats',draw:function(B,G,T,t){ var n=G.w>=40?3:2, i, r, q, front={b:C('#9a78d6'),d:C('#5d3f9a'),e:mix(T.hi,WHITE,.5)}, back={b:C('#5d3f9a'),d:C('#3a2566'),e:T.c},
         UP=['bb.......bb','dbb.b.b.bbd','.dbbbbbbbd.','..dbebebd..','....d.d....'], DN=['....b.b....','..bbbbbbb..','.dbbebebbd.','dbd.....dbd','d.........d'], GL=['....b.b....','dbbbbbbbbbd','..dbebebd..'];
-      /* each bat flies a tilted ring round the box: across the front of it, round the end, and back behind it, where only the part that clears the frame shows */
-      for(i=0;i<n;i++){ var dir=i&1?-1:1, th=dir*t*(1.7+hash(i,45)*.5)+i*2.4, z=Math.cos(th), tilt=i%3===1?-1:1,
-          x=Math.round(G.x+G.w/2+Math.sin(th)*(G.w/2+3))-5, y=Math.round(G.y+G.h/2+tilt*z*(G.h/2+4)+Math.sin(t*5+i*2))-2, fl=Math.floor(t*9+i*1.7)%4, S=fl===0?UP:fl===2?DN:GL, pal=z>=0?front:back, oy=S.length<5?1:0;
-        for(r=0;r<S.length;r++) for(q=0;q<11;q++){ var ch=S[r].charAt(q); if(ch==='.') continue; if(z<0&&ringAt(x+q,y+oy+r,G)<=2) continue; B.put(x+q,y+oy+r,pal[ch]); } } }},
+      /* each bat flies a tilted ring round the box: low across the front of it, round the corners still in front, and back along the top behind it, where only the part that clears the frame shows */
+      for(i=0;i<n;i++){ var dir=i&1?-1:1, th=dir*t*(1.7+hash(i,45)*.5)+i*2.4, z=Math.cos(th), tilt=1,
+          x=Math.round(G.x+G.w/2+Math.sin(th)*(G.w/2+3))-5, y=Math.round(G.y+G.h/2+tilt*z*(G.h/2+4)+Math.sin(t*5+i*2))-2, fl=Math.floor(t*9+i*1.7)%4, S=fl===0?UP:fl===2?DN:GL, pal=z>=-.3?front:back, oy=S.length<5?1:0;
+        for(r=0;r<S.length;r++) for(q=0;q<11;q++){ var ch=S[r].charAt(q); if(ch==='.') continue; if(z<-.3&&ringAt(x+q,y+oy+r,G)<=2) continue; B.put(x+q,y+oy+r,pal[ch]); } } }},
     blaze:{name:'Blaze',draw:function(B,G,T,t){ var tk=Math.floor(t*14), x, j, hot=mix(T.hi,WHITE,.75), i, n=Math.round(G.w/9)+2;
       for(x=G.x-1;x<=G.x+G.w;x++){ var w1=Math.sin(x*.9+t*8.5+hash(x,49)*6.28), w2=Math.sin(x*.31-t*3.1), h=1.2+(.5+.5*w1)*(.55+.45*w2)*5.2+hash(x,tk)*1.3, lean=Math.sin(t*2.3+x*.2)*.5;
         if(x<G.x+1||x>G.x+G.w-2) h*=.55;
