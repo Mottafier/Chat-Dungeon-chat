@@ -1442,6 +1442,10 @@ html.lobby label.setrow[for=setstream]{display:none}
    no brick wall. Colours only here; the jar bays become framed cards and the Oranges bar is thicker. ---- */
 :root{--pit:#0c0a12;--mortar:#402432;--slab:#15111d;--slab-hi:#20182b;--panel:#17121f;--panel2:#1d1627;--parch:#f5e3cb;--parch-dim:#c9a9a0}
 #wall{display:none!important}
+/* 2026-12-06 (Mott): the page behind the chat and panels is a very dark, quiet dungeon darkstone (tile drawn once by the
+   script right after <body>
+), so the panels no longer melt into the background. Not in the Shop popup. */
+html:not(.lobby) body{background:#0a090e var(--stone,none) repeat;background-size:256px 192px;image-rendering:pixelated}
 html.lobby body{background:#17121f}
 .stabs{background:#100c17}
 .drops .dj-row{gap:14px;padding:2px 10px 10px}
@@ -1562,6 +1566,20 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
      crossorigin="anonymous"></script>
 </head>
 <body>
+<script>
+/* darkstone tile: uneven stone blocks, 64x48 drawn at 4x. Kept very dark and low contrast on purpose. */
+(function(){ try{ if(document.documentElement.classList.contains('lobby')) return;
+  var W=64,H=48,c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), s=11;
+  function r(){ s=(s*16807)%2147483647; return s/2147483647; }
+  var rows=[[14,22,12,16],[20,12,18,14],[12,16,22,14],[18,14,12,20]], offs=[0,9,3,13];
+  for(var row=0;row<4;row++){ var bx0=offs[row];
+    for(var b=0;b<4;b++){ var w=rows[row][b], sh=.82+r()*.36, tint=r();
+      for(var by=0;by<12;by++) for(var bx=0;bx<w;bx++){ var X=(bx0+bx)%W, Y=row*12+by, i=(Y*W+X)*4;
+        var m=(bx===0||by===0), chip=(!m&&r()<.035), k=m?.38:sh*(by===1?1.16:by===11?.8:1)*(bx===1?1.08:bx===w-1?.86:1)*(.93+r()*.14)*(chip?.72:1);
+        im.data[i]=(17+tint*2)*k; im.data[i+1]=(15+tint)*k; im.data[i+2]=(23-tint*2)*k; im.data[i+3]=255; }
+      bx0+=w; } }
+  x.putImageData(im,0,0); document.documentElement.style.setProperty('--stone','url('+c.toDataURL()+')'); }catch(e){} })();
+</script>
 <div class="paywrap" id="paywrap" hidden role="dialog" aria-modal="true" aria-labelledby="payttl">
   <div class="paycard"><div class="payhead"><h2 id="payttl"><span id="payico"></span><b id="payn"></b> poms</h2><span class="payusd" id="payusd"></span><button type="button" class="payx" id="payx" aria-label="Close checkout">&times;</button></div>
     <div class="paybody" id="paybody"><div id="paymount"><div class="paywait">Opening checkout…</div></div></div></div>
