@@ -312,8 +312,8 @@
         B.put(gx,gy,WHITE,Math.min(1,.3+s)); if(s>.3){ B.put(gx-1,gy,WHITE,s); B.put(gx+1,gy,WHITE,s); B.put(gx,gy-1,WHITE,s); B.put(gx,gy+1,WHITE,s); }
         if(s>.75){ B.put(gx-2,gy,T.hi,.8); B.put(gx+2,gy,T.hi,.8); B.put(gx,gy-2,T.hi,.8); B.put(gx,gy+2,T.hi,.8); } } }},
     ghosts:{name:'Ghosts',draw:function(B,G,T,t){ var n=Math.round(G.w/24)+2, i, pal={w:mix(T.hi,WHITE,.8),s:T.hi,k:INK}, A=['.www.','wwwws','wkwks','wwwws','wwwss','w.w.s'], Z=['.www.','wwwws','wkwks','wwwws','wwwss','.w.s.'];
-      for(i=0;i<n;i++){ var per=3+hash(i,54)*1.6, ph=t/per+hash(i,55), cy=Math.floor(ph), f=ph-cy,
-          x=G.x-2+hash(i,cy*4.3+56)*(G.w-1)+Math.sin(f*6+i*2)*2.4, y=G.y-3-f*(M-4), a=f<.2?f/.2:f>.65?(1-f)/.35:1;
+      for(i=0;i<n;i++){ var per=3.6, ph=t/per+(i+hash(i,55)*.3)/n, cy=Math.floor(ph), f=ph-cy, lane=(i+cy*2)%n,      /* one at a time, each in its own stretch of the lip: they never bunch up */
+          x=G.x-2+(lane+.15+hash(i,cy*4.3+56)*.7)*(G.w-1)/n+Math.sin(f*6+i*2)*2.4, y=G.y-3-f*(M-4), a=f<.2?f/.2:f>.65?(1-f)/.35:1;
         B.stamp(Math.floor(t*4+i)&1?A:Z,pal,Math.round(x),Math.round(y),Math.sin(f*6+i*2+1.57)<0,false,a*.92); } }},
     confetti:{name:'Confetti',draw:function(B,G,T,t){ var COL=[C('#ff5f7a'),C('#ffd75e'),C('#5fe08a'),C('#5fc8ff'),C('#c58bff'),WHITE], n=Math.round(G.w/3)+8, i, per=2.6;
       for(i=0;i<n;i++){ var side=i&1, ph=t/per+(side?.5:0), cy=Math.floor(ph), f=(ph-cy)/.85; if(f>=1) continue;      /* a popper at each top corner, turn about */
