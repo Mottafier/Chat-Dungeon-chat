@@ -59,12 +59,12 @@
   /* ---------- pretend data ---------- */
   function demoState(){
     if(NEW) return {on:true,starter:true,reset_in:0,
-      daily:[{id:'s1',title:'Spend 50 Oranges',n:50,of:50,state:'done',reward:{kind:'rubies',n:10}},
+      daily:[{id:'s1',title:'Spend 50 Juice',n:50,of:50,state:'done',reward:{kind:'rubies',n:10}},
              {id:'s2',title:'Link your Twitch',n:0,of:1,state:'open',reward:{kind:'egg'}},
              {id:'s3',title:'Hatch your first egg',n:0,of:1,state:'shut',reward:{kind:'rubies',n:20}}],quests:[]};
     return {on:true,starter:false,reset_in:0,daily:[],
       quests:[
-        {id:'dropship_1',tier:1,name:'Dropship I',title:'Spend 100 Oranges on dropping packages for a streamer',n:100,of:100,state:'got',reward:{kind:'egg'}},
+        {id:'dropship_1',tier:1,name:'Dropship I',title:'Spend 100 Juice on dropping packages for a streamer',n:100,of:100,state:'got',reward:{kind:'egg'}},
         {id:'dropship_2',tier:2,name:'Dropship II',title:'Spend 1000 power on dropping packages for a streamer',n:1000,of:1000,state:'done',reward:{kind:'rubies',n:30}},
         {id:'sniper_1',tier:1,name:'Stream Sniper I',title:'Land the finishing blow on a streamer with your creation',n:0,of:1,state:'open',reward:{kind:'frame',id:'bone'}},
         {id:'roulette_3',tier:3,name:'Roulette Player III',title:'Get picked 30 times',n:12,of:30,state:'open',reward:{kind:'rubies',n:40}},

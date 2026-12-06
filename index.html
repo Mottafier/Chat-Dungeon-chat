@@ -80,7 +80,7 @@ button{font:inherit}
 .navbadge{font-family:var(--display);font-size:11px;background:var(--live);color:#fff;border-radius:2px;padding:1px 5px;margin-left:4px;letter-spacing:.04em}
 .tb .sp{flex:1}
 .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;font-family:var(--display);font-size:15px;color:var(--parch);white-space:nowrap;text-decoration:none}
-.pill.ruby{border-color:#5a1420;background:#1d0b0e}
+.pill.ruby{border-color:#2b3f8f;background:#0e1430}
 a.pill{cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.05),0 2px 0 #000}
 a.pill:hover{border-color:var(--flame);color:var(--sign)}
 .pill .lbl{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis}
@@ -440,7 +440,7 @@ main>section{position:relative;z-index:1}
 @media (max-width:640px){ .shop{padding:0} .shop .sc{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} }
 @media (prefers-reduced-motion:reduce){ .shop,.shop .sc{transition:none} .shop .sw i{animation:none} }
 
-/* the top right (2026-12-06, Mott): quests, Shop, poms, then the name with its menu; signed out, one Twitch button */
+/* the top right (2026-12-06, Mott): quests, Shop, blueberries, then the name with its menu; signed out, one Twitch button */
 .tb .ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;text-decoration:none}
 .tb .dot{position:absolute;right:-4px;top:-4px;width:9px;height:9px;background:var(--live);border:2px solid #000;border-radius:50%}
 .tb .pill,.tb .ib{cursor:pointer;transition:filter .12s,border-color .12s}
@@ -484,7 +484,7 @@ main>section{position:relative;z-index:1}
   <span class="sp"></span>
   <a class="ib" id="qpill" hidden title="Quests" aria-label="Quests" href="#shop" data-shop="quests"><span data-px="scroll:18"></span><i class="dot" id="qdot" hidden></i></a>
   <a class="pill shopb" id="shpill" title="Open the Shop" href="#shop" data-shop="shop"><span data-px="cart:18"></span><span class="lbl">Shop</span></a>
-  <a class="pill ruby" id="rpill" hidden title="Your poms: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/pom/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
+  <a class="pill ruby" id="rpill" hidden title="Your blueberries: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
   <div class="am" id="am" hidden>
     <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
     <div class="amenu" id="amenu" role="menu" hidden>
@@ -499,7 +499,7 @@ main>section{position:relative;z-index:1}
 </header>
 
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="Shop">
-  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><img class="pom" src="/pom/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
+  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><img class="pom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
     <div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </div>
 
@@ -592,18 +592,7 @@ main>section{position:relative;z-index:1}
       '.rRdpRRdRd',
       '..zzzzzzz',
       '...zxxxx'],
-    suns:[12,
-      '',
-      '.....yy',
-      '..y..yy..y',
-      '...yyyyyy',
-      '...yoyyyY',
-      '.yyyoyyyYyy',
-      '.yyyyyyyYyy',
-      '...yyyyYY',
-      '...yYYYYY',
-      '..y..yy..y',
-      '.....yy'],
+    suns:[12,'......rr','.......r','..wwwwwrww','.wwwwwwwwws','.wwJJJJJJws','.wJLJJJJKws','.wJLJJJJKws','.wJJJJJKKws','.wwJJJKKwws','.wwwwwwwwws','..ssssssss'],
     enemy:[20,
       '','',
       '......wwwwwwww',
@@ -1467,7 +1456,7 @@ main>section{position:relative;z-index:1}
     }).catch(function(){ er.textContent='Couldn\'t reach the dungeon. Try again in a moment.'; }); });
   (function(){ var m=/[?&]join=([A-Za-z0-9]{4})/.exec(location.search); if(m){ $('code').value=m[1].toUpperCase(); } })();
 
-  /* ---------- the top right: your poms, your name with its menu, quests; signed out, one Twitch button ---------- */
+  /* ---------- the top right: your blueberries, your name with its menu, quests; signed out, one Twitch button ---------- */
   var lastPoms=null;
   function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('nudge','got'); void e.offsetWidth; e.classList.add(c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
@@ -1492,7 +1481,7 @@ main>section{position:relative;z-index:1}
     ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); });
-  /* the pom in the counter stirs a little now and then (Mott: very subtle) */
+  /* the blueberry in the counter stirs a little now and then (Mott: very subtle) */
   setInterval(function(){ if(!$('rpill').hidden&&!document.hidden&&Math.random()<.5) pomAnim('nudge'); },9000);
 
   /* ---------- the Shop popup: the top bar's rubies, account, Deck and Team open it (no stream page needed). It is the

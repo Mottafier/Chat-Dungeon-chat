@@ -89,7 +89,7 @@
     size(); }
   /* the jars are drawn at a whole number of screen pixels per coarse pixel: as big as the room allows */
   function availH(){ var pts=el.root.closest('.points'); if(!pts) return 0; var cs=getComputedStyle(pts), used=0, n=0;
-    /* wide layout (tabs and the Oranges bar share one row, the store's children sit straight in the panel's grid): measure
+    /* wide layout (tabs and the Juice bar share one row, the store's children sit straight in the panel's grid): measure
        what is above and below us instead of adding every child, which counted that shared row twice and shrank the jars */
     if(cs.display==='grid'){ var pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0, pl=pts.querySelector('.pline'),
       top=el.root.getBoundingClientRect().top-pts.getBoundingClientRect().top-pts.clientTop-pt, bot=pl&&pl.offsetHeight&&getComputedStyle(pl).position!=='absolute'?pl.offsetHeight+(parseFloat(cs.rowGap)||0):0;
