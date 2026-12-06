@@ -22,7 +22,7 @@
   var X=root.CDX, DEMO=/[?&]drops=demo\b/.test(location.search);
   var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   var pacts=document.getElementById('pacts'), pstore=document.getElementById('pstore'); if(!pacts||!pstore) return;
-  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Gift']];
+  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Item']];
   var S={on:false,chip:5,m:{},offers:{},cards:{},q:{},out:null,pick:null,busy:false,z:3,shown:{}};
   var el={root:null,jars:null,pick:null,j:{}};
   function esc(t){ return X.esc(t); }
