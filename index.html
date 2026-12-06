@@ -1258,14 +1258,17 @@ main>section{position:relative;z-index:1}
 
   /* ---------- playing in the page. The game's browser build is described by play/play.json (Unity's own config: loaderUrl,
      dataUrl, frameworkUrl, codeUrl, plus anything else createUnityInstance takes; written by the game's Tools/build_web.sh).
-     While that file doesn't exist the room just says OPENING SOON. When it does: the files load behind the picture with a
-     real progress bar, then "Click to play" pulses; the click hides the bar, the rail and the top bar and the game has the
-     whole page (Esc, when the game lets go of the mouse, pauses the game and brings the page back). chatdungeon.io/?play=demo
+     While that file doesn't exist the room just says OPENING SOON. When it does, "Click to play" shows at once and the
+     game does NOT start (2026-12-06, Mott: starting Unity froze the whole site for chatters who never play; its compile
+     and first scene run on the page's one thread). Once the page has settled, a worker quietly downloads the game's
+     files into the browser's cache (a download doesn't freeze anything). The first click starts the game behind the
+     real progress bar, mostly from that cache; when it's ready "Click to play" pulses again and that click hides the
+     bar, the rail and the top bar and the game has the whole page (Esc, when the game lets go of the mouse, pauses the game and brings the page back). chatdungeon.io/?play=demo
      walks through the same steps with no game. The mouse: the game's own Plugins/WebGL/MouseLock.jslib takes it back in a
      click on the game; this page tells the game when the browser let it go (Esc), so it pauses. ---------- */
   (function(){ var game=$('game'), ld=$('plLoad'), go=$('plGo'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search), hadLock=false;
     if(!game||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;   /* (touch screens never load it: html.touch, top of the page) */
-    function show(st){ state=st; ld.hidden=st!=='load'; go.hidden=st!=='ready'; soon.hidden=st!=='soon'; err.hidden=st!=='err'; game.classList.toggle('ready',st==='ready'); }
+    function show(st){ state=st; ld.hidden=st!=='load'; go.hidden=st!=='ready'&&st!=='idle'; soon.hidden=st!=='soon'; err.hidden=st!=='err'; game.classList.toggle('ready',st==='ready'||st==='idle'); }
     var progAt=0; /* the bar only ever moves forward (2026-12-05: it started high, drained, then filled) */
     function prog(p,reset){ p=Math.max(0,Math.min(1,p)); if(reset) progAt=p; else p=progAt=Math.max(progAt,p); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
@@ -1273,7 +1276,8 @@ main>section{position:relative;z-index:1}
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
     function start(){ if(state!=='ready') return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); state='play'; railMode(); if(window.__fitRoom) window.__fitRoom(); game.classList.remove('ready'); grab(); }
     function stop(){ if(state!=='play') return; document.body.classList.remove('playing'); show('ready'); railMode(); if(window.__fitRoom) window.__fitRoom(); }
-    game.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge')) return; start(); });
+    game.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge')) return; if(state==='idle'){ boot(); return; } start(); });
+    var boot=function(){};   /* (the first click starts the game: set below once play.json says there is one) */
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&state==='play'&&!document.pointerLockElement&&!$('nudge')) stop(); });
     /* Chrome refuses the mouse for about a second after Esc, and Unity turns a refusal into an error popup: drop those quietly */
     var rawLock=Element.prototype.requestPointerLock;
@@ -1320,7 +1324,7 @@ main>section{position:relative;z-index:1}
         setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','With early access, your chat’s ideas spawn in as enemies while you play.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
     });
 
-    if(demo){ show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); return; }
+    if(demo){ boot=function(){ show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); }; show('idle'); return; }
     /* The game's files are gzip, and GitHub Pages can't say so (no Content-Encoding), so Unity's loader waited for each
        whole file and then unzipped it in JavaScript. Its fetches of them now come back unzipped by the browser's own
        gzip as they download (2026-12-04). The bar counts the zipped bytes as they arrive, the most of the wait, then
@@ -1363,16 +1367,34 @@ main>section{position:relative;z-index:1}
             flush:function(){ it.done=true; for(var k in dl) if(!dl[k].done) return; if(Object.keys(dl).length>=3) prefetch(); /* (the framework, the code and the data) */ }});
           return new Response(r.body.pipeThrough(count).pipeThrough(new DecompressionStream('gzip')),{status:200,statusText:r.statusText,headers:h});
         }); }; }
+    /* Warming the cache (2026-12-06): after the page has loaded and gone quiet, one worker downloads the loader, the
+       framework, the data and the code, one at a time, into the browser's HTTP cache and throws the bytes away (no
+       unzipping, nothing on the page's thread). The game's own fetches after the click then come from that cache (or a
+       tiny 304 once GitHub's 10 minutes are up). A click before it's done stops it: what finished stays cached, the rest
+       the game downloads itself, never twice at once. Skipped when the browser asks to save data or the line is 2G. */
+    var warmer=null;
+    function warm(cfg){ if(warmer!==null||state!=='idle'||!window.Worker) return;
+      var c=navigator.connection; if(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||''))) return;
+      var list=[cfg.loaderUrl,cfg.frameworkUrl,cfg.dataUrl,cfg.codeUrl].filter(Boolean).map(function(u){ return new URL(u,location.href).href; });
+      try{ warmer=new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){var l=e.data;(function n(){var u=l.shift();if(!u){postMessage("done");return;}fetch(u).then(function(r){if(!r.ok||!r.body)return;var d=r.body.getReader();return(function g(){return d.read().then(function(x){if(!x.done)return g();});})();}).catch(function(){}).then(n);})();};'],{type:'text/javascript'}))); }catch(e){ warmer=false; return; }
+      warmer.onmessage=function(){ if(warmer){ warmer.terminate(); warmer=false; } window.__warmDone=Date.now(); };
+      window.__warmStart=Date.now(); warmer.postMessage(list); }
+    function warmLater(cfg){ var go=function(){ setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(function(){ warm(cfg); },{timeout:4000}); else warm(cfg); },1500); };
+      if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); }
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
       pre=null; /* (2026-12-05: the worker's handover hung the game's sound fetch on a second visit, the bar held at 95%; the game fetches them itself) */
+      boot=function(){ if(state!=='idle') return; if(warmer){ warmer.terminate(); warmer=false; } bootGame(cfg); };
+      show('idle'); warmLater(cfg);
+    }).catch(function(){ show('soon'); });
+    function bootGame(cfg){
       show('load'); prog(0,true); dlTick=setInterval(showProg,100);
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
         createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(fail); };
       document.head.appendChild(sc);
-    }).catch(function(){ show('soon'); });
+    }
   })();
 
   /* ---------- top tabs follow the scroll: the room is Enter, the hub is Fill ---------- */
