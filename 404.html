@@ -1516,6 +1516,8 @@ html.lobby body{background:#17121f}
 .sf-ti.pk .art{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
 .sf-ti.pk .art img{display:block;height:min(84px,100%);width:auto;image-rendering:pixelated}
 .sf-ti.pk .art img+img{margin-left:-22px}
+.sf-ti.pk .art img.seed{height:min(40px,60%)}.sf-ti.pk .art img.seed+img.seed{margin-left:-4px}.sf-ti.pk .art img.seed:nth-child(2){transform:translateY(10px) rotate(18deg)}
+.sf-ti.pk .art:has(img:nth-child(5)) img{height:min(58px,72%);margin-left:-24px}.sf-ti.pk .art:has(img:nth-child(5)) img:first-child{margin-left:0}.sf-ti.pk .art:has(img:nth-child(5)) img:nth-child(odd){transform:translateY(-7px)}.sf-ti.pk{overflow:visible}.sf-ti.pk .art img:nth-child(3):not(.seed):not(:last-child){z-index:1;transform:translateY(8px)}
 .sf-ti.pk .am{font:700 26px var(--body);color:#fff;text-shadow:0 3px 0 #000;display:flex;align-items:center;gap:6px}
 .sf-ti.pk.poor{filter:saturate(.5) brightness(.8)}.sf-ti.pk.lock{filter:grayscale(.8) brightness(.7)}
 .sf-say{flex:0 0 auto;min-height:34px;display:flex;align-items:center;padding:0 16px;border-top:2px solid #000;background:#0f0b15}
@@ -1716,9 +1718,12 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
             <h3><span data-px="ruby:24"></span>Poms</h3>
             <div class="shelf rb" id="rubypacks">
               <button type="button" class="item rp ad soon" id="shopad"><span class="ii" data-px="tv:60"></span><span class="il">Watch Ad</span><span class="tag">Coming soon</span><b id="adamt" hidden>20</b></button>
+              <button type="button" class="item rp" data-pack="p200" data-usd="1.99" data-n="200"><span class="ii" data-px="ruby2:60"></span><span class="il">+200<span data-px="ruby:24"></span></span><span class="tag">$1.99</span></button>
               <button type="button" class="item rp" data-pack="p550" data-usd="4.99" data-n="550"><span class="ii" data-px="ruby2:60"></span><span class="il">+550<span data-px="ruby:24"></span></span><span class="tag">$4.99</span></button>
               <button type="button" class="item rp" data-pack="p1200" data-usd="9.99" data-n="1,200"><span class="ii" data-px="ruby3:60"></span><span class="il">+1,200<span data-px="ruby:24"></span></span><span class="tag">$9.99</span></button>
-              <button type="button" class="item rp best" data-pack="p2600" data-usd="19.99" data-n="2,600"><span class="rib">Best value</span><span class="ii" data-px="ruby4:72"></span><span class="il">+2,600<span data-px="ruby:24"></span></span><span class="tag">$19.99</span></button>
+              <button type="button" class="item rp" data-pack="p2600" data-usd="19.99" data-n="2,600"><span class="ii" data-px="ruby4:72"></span><span class="il">+2,600<span data-px="ruby:24"></span></span><span class="tag">$19.99</span></button>
+              <button type="button" class="item rp" data-pack="p5600" data-usd="39.99" data-n="5,600"><span class="ii" data-px="ruby4:72"></span><span class="il">+5,600<span data-px="ruby:24"></span></span><span class="tag">$39.99</span></button>
+              <button type="button" class="item rp best" data-pack="p12000" data-usd="79.99" data-n="12,000"><span class="rib">Best value</span><span class="ii" data-px="ruby4:72"></span><span class="il">+12,000<span data-px="ruby:24"></span></span><span class="tag">$79.99</span></button>
             </div>
             <div class="plank" aria-hidden="true"></div>
             <h3><span data-px="lock:24"></span>Genie chests</h3>
@@ -3602,6 +3607,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Orange packs in my_points, the pom packs in the old shelf). Buying goes through the same code as before: a look or a
      deal through buyDeal, a pack by pressing its old shelf button. ---- */
   var SF={tab:'',sel:null,key:''};
+  /* what each pom pack shows, smallest to biggest: a few seeds, a half, a whole, then growing piles */
+  var POM_PILE=[['seed','seed','seed'],['half'],['whole'],['whole','half'],['whole','half','whole'],['whole','whole','half','whole','whole']];
   function sfPng(B){ var c=document.createElement('canvas'); c.width=B.w; c.height=B.h; var x=c.getContext('2d'), im=x.createImageData(B.w,B.h); im.data.set(B.d); x.putImageData(im,0,0); return c.toDataURL(); }
   function sfLook(item,W,H){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), B=new E.Buf(W,H), T=E.tones(E.rgb('#ffb23a')), G={x:5,y:6,w:W-10,h:H-12}, x, y, k;
     try{ if(a[0]==='bg'&&E.BGS[a[1]]){ for(y=0;y<H;y++) for(x=0;x<W;x++){ k=E.BGS[a[1]].at(x,y); B.put(x,y,k?E.mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
@@ -3638,7 +3645,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(wky.length){ sec('Weekly deals',(j.weekly||{}).ends); any=offers(wky)||any; }
       if(!any) none('No deals right now. Come back soon.'); }
     else if(SF.tab==='poms'){ var hd=document.createElement('div'); hd.className='sf-hd'; hd.innerHTML='<b>'+RUBY_SVG.replace('width="24" height="24"','width="44" height="44"')+esc((pts.rubies|0).toLocaleString('en-US'))+'</b><span>Your poms</span>'; if(pts.account) mn.appendChild(hd); var g=grid('pk'), k=0;
-      [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(ob){ var n=ob.getAttribute('data-n'), art=''; k++; for(var q=0;q<Math.min(3,k);q++) art+='<img alt="" src="/pom/'+(q===1?'half':'whole')+'.png">';
+      [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(ob){ var n=ob.getAttribute('data-n'), art=''; k++; (POM_PILE[k-1]||POM_PILE[5]).forEach(function(f){ art+='<img alt="" class="'+f+'" src="/pom/'+f+'.png">'; });
         packTile(g,'',art,esc(n)+RUBY_SVG,'$'+esc(ob.getAttribute('data-usd')),'usd',ob.classList.contains('best')?'Best value':'',function(){ ob.click(); }); }); }
     else if(SF.tab==='oranges'){ var g2=grid('pk'), ks=Object.keys(pts.packs||{}).sort(function(a,b){ return a-b; }), over=powerOver();
       if(!ks.length) none('Open a stream to buy Oranges for it.');
