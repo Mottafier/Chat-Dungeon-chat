@@ -89,6 +89,11 @@
     size(); }
   /* the jars are drawn at a whole number of screen pixels per coarse pixel: as big as the room allows */
   function availH(){ var pts=el.root.closest('.points'); if(!pts) return 0; var cs=getComputedStyle(pts), used=0, n=0;
+    /* wide layout (tabs and the Oranges bar share one row, the store's children sit straight in the panel's grid): measure
+       what is above and below us instead of adding every child, which counted that shared row twice and shrank the jars */
+    if(cs.display==='grid'){ var pt=parseFloat(cs.paddingTop)||0, pb=parseFloat(cs.paddingBottom)||0, pl=pts.querySelector('.pline'),
+      top=el.root.getBoundingClientRect().top-pts.getBoundingClientRect().top-pts.clientTop-pt, bot=pl&&pl.offsetHeight&&getComputedStyle(pl).position!=='absolute'?pl.offsetHeight+(parseFloat(cs.rowGap)||0):0;
+      return pts.clientHeight-pt-pb-Math.max(0,top)-bot; }
     [].forEach.call(pts.children,function(c){ var st=getComputedStyle(c); if(c.hidden||st.display==='none'||st.position==='absolute') return; n++;
       if(c===pstore){ var n2=0; [].forEach.call(c.children,function(d){ if(d.hidden||getComputedStyle(d).display==='none') return; n2++; if(d!==el.root) used+=d.offsetHeight; }); used+=(parseFloat(st.rowGap)||0)*Math.max(0,n2-1); }
       else used+=c.offsetHeight; });
