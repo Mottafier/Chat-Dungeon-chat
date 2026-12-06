@@ -1570,6 +1570,11 @@ html.lobby body{background:#17121f}
 .sf-ti.pk .art img[class^=pack]{height:auto;max-height:100%;width:auto;max-width:100%;object-fit:contain;margin:0!important;transform:none!important}
 .sf-ti.pk .art img.pack6{width:calc(100% + 16px);max-width:none;height:96px;object-fit:cover;object-position:50% 0;margin:0 -8px!important;align-self:flex-end}
 .rg-cut{display:none}
+/* Mott: on pack tiles the amount sits at the top, the picture under it, the price tag at the bottom */
+.sf-ti.pk .am{order:-1}
+/* Mott: the money price sits inside the tile in big white numbers (never bigger than the amount), no tag */
+button.sf-ti.pk:not(.or){padding:10px 8px 10px}
+button.sf-ti.pk .sf-stk.usd{position:static;transform:none;height:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#fff;font-size:26px;line-height:1;text-shadow:0 3px 0 #000,-1px 0 #000,1px 0 #000,0 -1px #000;flex:none}
 .sf-stk.usd{background:linear-gradient(#ffe9a6,#ffb23a);color:#2a1606;text-shadow:none;padding:0 14px;transform:translateX(-50%);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 3px 0 #000}
 .sf-rib{position:absolute;left:-2px;top:-2px;z-index:2;background:var(--good);color:#0a1a08;font:700 12px var(--body);padding:3px 8px}
 /* a pack card: art on a glow, the amount big, the price on the bottom edge */
