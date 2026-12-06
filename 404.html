@@ -1442,6 +1442,10 @@ html.lobby label.setrow[for=setstream]{display:none}
    no brick wall. Colours only here; the jar bays become framed cards and the Oranges bar is thicker. ---- */
 :root{--pit:#0c0a12;--mortar:#402432;--slab:#15111d;--slab-hi:#20182b;--panel:#17121f;--panel2:#1d1627;--parch:#f5e3cb;--parch-dim:#c9a9a0}
 #wall{display:none!important}
+/* 2026-12-06 (Mott): the page behind the chat and panels is a very dark, quiet dungeon darkstone (tile drawn once by the
+   script right after <body>
+), so the panels no longer melt into the background. Not in the Shop popup. */
+html:not(.lobby) body{background:#191b27 var(--stone,none) repeat;background-size:256px 128px;image-rendering:pixelated}
 html.lobby body{background:#17121f}
 .stabs{background:#100c17}
 .drops .dj-row{gap:14px;padding:2px 10px 10px}
@@ -1562,6 +1566,19 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
      crossorigin="anonymous"></script>
 </head>
 <body>
+<script>
+/* darkstone tile: even running-bond stone blocks (16x8, every other row shifted half a block), 32x16 drawn at 4x.
+   Cool slate, a step lighter and bluer than the chat's neutral near-black, so panels read as sitting on a wall. */
+(function(){ try{ if(document.documentElement.classList.contains('lobby')) return;
+  var BW=16,BH=8,W=64,H=32,c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), s=11;
+  function r(){ s=(s*16807)%2147483647; return s/2147483647; }
+  for(var row=0;row<H/BH;row++){ var off=row%2?BW/2:0;
+    for(var b=0;b<W/BW;b++){ var sh=.88+r()*.24, tint=r();
+      for(var by=0;by<BH;by++) for(var bx=0;bx<BW;bx++){ var X=(b*BW+off+bx)%W, Y=row*BH+by, i=(Y*W+X)*4;
+        var m=(bx===0||by===0), chip=(!m&&r()<.03), k=m?.42:sh*(by===1?1.14:by===BH-1?.84:1)*(bx===1?1.06:bx===BW-1?.9:1)*(.95+r()*.1)*(chip?.78:1);
+        im.data[i]=(27+tint*2)*k; im.data[i+1]=(30+tint)*k; im.data[i+2]=(44-tint*2)*k; im.data[i+3]=255; } } }
+  x.putImageData(im,0,0); document.documentElement.style.setProperty('--stone','url('+c.toDataURL()+')'); }catch(e){} })();
+</script>
 <div class="paywrap" id="paywrap" hidden role="dialog" aria-modal="true" aria-labelledby="payttl">
   <div class="paycard"><div class="payhead"><h2 id="payttl"><span id="payico"></span><b id="payn"></b> poms</h2><span class="payusd" id="payusd"></span><button type="button" class="payx" id="payx" aria-label="Close checkout">&times;</button></div>
     <div class="paybody" id="paybody"><div id="paymount"><div class="paywait">Opening checkout…</div></div></div></div>
