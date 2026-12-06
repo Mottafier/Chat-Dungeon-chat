@@ -735,8 +735,8 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .tbb.rubyc .pomi{width:38px;height:38px;margin:-12px 0 -8px -7px;position:relative;z-index:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
 .tbb.rubyc b{font-size:19px}
 /* 2026-12-06 (Mott): the Shop's numbers use the same Jersey 15 digits (letters in these fall back to the body font) */
-.sf-cb,.sf-hd b,.sf-stk,.sf-ti.pk .am,.sf-ti.pk .usd,.sf-sec small,.shopout .so-hd .so-pom{font-family:'Jersey 15',var(--body)!important;font-weight:400!important;letter-spacing:.03em;font-variant-numeric:tabular-nums}
-.sf-stk{font-size:19px} .sf-ti.pk .am{font-size:32px} .shopout .so-hd .so-pom{font-size:19px} .sf-cb{font-size:20px} .sf-sec small{font-size:16px}
+.sf-hd b,.sf-stk,.sf-ti.pk .am,.sf-ti.pk .usd,.sf-sec small,.shopout .so-hd .so-pom{font-family:'Jersey 15',var(--body)!important;font-weight:400!important;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.sf-stk{font-size:19px} .sf-ti.pk .am{font-size:32px} .shopout .so-hd .so-pom{font-size:19px} .sf-sec small{font-size:16px}
 .dpnum b{font-size:24px;line-height:1}
 .act .ap{font-size:21px}
 .item .il{font-size:23px;font-weight:400;top:42px}
@@ -1541,6 +1541,14 @@ html.lobby body{background:#17121f}
   background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.38) 46%,rgba(255,255,255,0) 54%),linear-gradient(#f0425a,#c41a34 55%,#a30f28);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #000}
 .sf-stk s{color:#ffc2cb;font-size:12px;font-weight:500;text-shadow:none}
 .sf-stk.own{background:#17121f;box-shadow:inset 0 0 0 1px var(--mortar),0 2px 0 #000;color:var(--parch-dim);text-shadow:none;transform:translateX(-50%);padding:0 10px}
+/* 2026-12-06 (Mott): a red pom on a red tag did not read. Pom prices use a small bold pom with a black outline that
+   pokes out of a darker wine tag, and a bigger number. Dollar and Owned tags keep their own look. */
+.sf-stk .pomi,.sf-buy .pomi{content:url(/pom/small.png);image-rendering:pixelated;width:28px;height:26px;flex:none}
+.sf-stk:not(.own):not(.usd){height:30px;padding:0 11px 0 4px;gap:5px;font-size:24px;line-height:1;
+  background:linear-gradient(#7d1529,#560c1b 60%,#43081a);box-shadow:inset 0 0 0 1px #b8334a,inset 0 2px 0 rgba(255,255,255,.18),0 3px 0 #000}
+.sf-stk:not(.own):not(.usd) .pomi{margin:-8px 0 -4px -12px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.sf-buy .pomi{margin:-4px 0}
+.sf-buy .tag{font-family:'Jersey 15',var(--body);font-weight:400;font-size:24px;line-height:1;letter-spacing:.03em;gap:5px}
 .sf-stk.usd{background:linear-gradient(#ffe9a6,#ffb23a);color:#2a1606;text-shadow:none;padding:0 14px;transform:translateX(-50%);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 3px 0 #000}
 .sf-rib{position:absolute;left:-2px;top:-2px;z-index:2;background:var(--good);color:#0a1a08;font:700 12px var(--body);padding:3px 8px}
 /* a pack card: art on a glow, the amount big, the price on the bottom edge */
