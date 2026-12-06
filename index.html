@@ -418,6 +418,27 @@ main>section{position:relative;z-index:1}
 @media (max-width:480px){ #ppill{display:none!important} .tb .logo{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i,.F .feed .fh i{animation:none} .F .card{transition:none} }
 .tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
+/* ---------- the Shop popup (2026-12-06, Mott: stream pages only while someone streams). The top bar's rubies and account
+   open the site's own Shop / Customize / Bag / Quests / Account panels here, in a frame of the stream page in its
+   ?lobby mode (404.html), so there is one shop, the same everywhere. Phones: the whole screen. ---------- */
+.shop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);opacity:0;transition:opacity .16s ease-out}
+.shop.on{opacity:1}
+.shop .sc{position:relative;display:flex;flex-direction:column;width:min(500px,100%);height:min(780px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
+  box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
+.shop.on .sc{transform:none}
+.shop .sh{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 12px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
+.shop .sh .pill{height:30px}
+.shop .sh .sp{flex:1}
+.shop .sx{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:3px;color:var(--parch-dim);font-size:26px;line-height:1;cursor:pointer}
+.shop .sx:hover{color:var(--sign);background:var(--slab-hi)}
+.shop iframe{flex:1 1 auto;width:100%;min-height:0;border:0;display:block;background:#15100b}
+.shop .sw{position:absolute;inset:44px 0 0;display:flex;align-items:center;justify-content:center;background:#15100b;pointer-events:none;transition:opacity .2s}
+.shop .sw i{width:8px;height:8px;margin:0 4px;background:var(--flame);animation:swd 1s steps(2) infinite}
+.shop .sw i:nth-child(2){animation-delay:.33s}.shop .sw i:nth-child(3){animation-delay:.66s}
+@keyframes swd{50%{opacity:.25}}
+.shop.ready .sw{opacity:0}
+@media (max-width:640px){ .shop{padding:0} .shop .sc{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} }
+@media (prefers-reduced-motion:reduce){ .shop,.shop .sc{transition:none} .shop .sw i{animation:none} }
 </style>
 </head>
 <body>
@@ -428,12 +449,17 @@ main>section{position:relative;z-index:1}
     <a href="#fill" id="tabFill"><span class="long">Fill the Dungeon</span><span class="short">Fill</span><span class="navbadge" id="livebadge" hidden></span></a>
   </nav>
   <span class="sp"></span>
-  <a class="pill" id="ppill" hidden title="Your Power: spend it in the shop" href="/live/mottafierr?tab=shop"><span data-px="sun:18"></span><span class="num" id="pnum">0</span></a>
-  <a class="pill ruby" id="rpill" hidden title="Your rubies: open the shop" href="/live/mottafierr?tab=shop"><span data-px="ruby:18"></span><span class="num" id="rnum">0</span></a>
-  <a class="pill deck" id="dpill" hidden title="Your Deck" href="/live/mottafierr?tab=deck"><span data-px="cards:18"></span><span class="lbl">Deck</span></a>
-  <a class="pill deck" id="tpill" hidden title="Your team: send them into a dungeon" href="/live/mottafierr?tab=team"><span data-px="egg:18"></span><span class="lbl">Team</span></a>
-  <a class="pill acct" id="apill" title="Your account" href="/live/mottafierr?tab=account"><span data-px="user:18"></span><span class="lbl" id="aname">Log in</span></a>
+  <a class="pill" id="ppill" hidden title="Your Power" href="#shop" data-shop="shop"><span data-px="sun:18"></span><span class="num" id="pnum">0</span></a>
+  <a class="pill ruby" id="rpill" hidden title="Your rubies: open the shop" href="#shop" data-shop="shop"><span data-px="ruby:18"></span><span class="num" id="rnum">0</span></a>
+  <a class="pill deck" id="dpill" hidden title="Your creatures" href="#shop" data-shop="collection"><span data-px="cards:18"></span><span class="lbl">Deck</span></a>
+  <a class="pill deck" id="tpill" hidden title="Your team" href="#shop" data-shop="collection"><span data-px="egg:18"></span><span class="lbl">Team</span></a>
+  <a class="pill acct" id="apill" title="Your account" href="#shop" data-shop="account"><span data-px="user:18"></span><span class="lbl" id="aname">Log in</span></a>
 </header>
+
+<div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="Shop">
+  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><span data-px="ruby:18"></span><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
+    <div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>
+</div>
 
 <main>
   <canvas id="wall" aria-hidden="true"></canvas>
@@ -472,7 +498,7 @@ main>section{position:relative;z-index:1}
         <div class="dhere">Your chat goes here</div>
         <button class="btn go lg dask" id="dask" type="button">Request early access</button>
         <p class="dasknote" id="dasknote">The dungeon door opens once your chat is connected. Early access streamers can connect theirs.</p>
-        <a class="twbtn" hidden id="dlink" href="/live/mottafierr?tab=account"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
+        <a class="twbtn" hidden id="dlink" href="#shop"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect with Twitch</a>
       </div>
       <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </aside>
@@ -995,10 +1021,10 @@ main>section{position:relative;z-index:1}
     var n=rooms.length;
     $('livebadge').hidden=!n; $('livebadge').textContent=n+' LIVE';
     $('liveline').innerHTML=n?'<span class="livedot">LIVE</span><span><b>'+n+(n===1?' dungeon':' dungeons')+'</b> open right now</span>':'<span>No dungeons are open right now. Here are the best monsters chat made lately.</span>';
-    drawStrip(); drawSpot(); drawRest(); links();
+    drawStrip(); drawSpot(); drawRest();
   }
   /* Fill the Dungeon, along the bottom of the room: every open dungeon as a small picture (few sit centred, many scroll
-     sideways). The search box filters by streamer name; a name that isn't live still gets a link to that streamer's page. */
+     sideways). The search box filters by streamer name. Only live streamers get links: a stream page is only for someone streaming. */
   var railHtml=null;
   function drawStrip(){
     var n=rooms.length, q=String($('find').value||'').replace(/[^A-Za-z0-9_]/g,'').toLowerCase(), h='', list=rooms;
@@ -1006,7 +1032,7 @@ main>section{position:relative;z-index:1}
     function tile(r){ return '<a class="st" href="'+live(r.twitch)+'" title="'+esc(r.twitch)+'"><span class="pic" style="background-image:url('+preview(r.twitch,440,248)+')"><span class="livedot">LIVE</span></span><span class="nm">'+esc(r.twitch)+'</span></a>'; }
     if(q) list=rooms.filter(function(r){ return String(r.twitch).toLowerCase().indexOf(q)>=0; });
     if(list.length) h=list.map(tile).join('');
-    else if(q) h='<div class="snote">Nobody live by that name.'+(q.length>=3?'<a class="btn" href="'+live(q)+'">Open '+esc(q)+'\'s page</a>':'')+'</div>';
+    else if(q) h='<div class="snote">Nobody live by that name.</div>';
     else if(loaded) h='<div class="snote">No dungeons are open right now.</div>';
     $('strip').classList.toggle('many',list.length>4);
     if(h!==railHtml){ railHtml=h; $('stiles').innerHTML=h; }   /* (only when something changed, so a refresh never jumps the scroll) */
@@ -1075,7 +1101,6 @@ main>section{position:relative;z-index:1}
     $('rhide').innerHTML=b.classList.contains('nochat')?'&lsaquo;':'&rsaquo;'; $('rhide').setAttribute('aria-label',b.classList.contains('nochat')?'Show chat':'Hide chat'); $('rhide').title=b.classList.contains('nochat')?'Show chat':'Hide chat';
     if(he&&rl) he.style.setProperty('--rw',(b.classList.contains('nochat')?0:rl.offsetWidth)+'px');
     if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} if(window.__gate) window.__gate(); }
-    $('dlink').href=live(home())+'?tab=account';
     setTimeout(function(){ if(window.__fitRoom) window.__fitRoom(); },470); }
   $('rhide').addEventListener('click',function(){ document.body.classList.toggle('nochat'); railMode(); });
 
@@ -1107,7 +1132,7 @@ main>section{position:relative;z-index:1}
   $('find').addEventListener('input',drawStrip);
   $('find').addEventListener('keydown',function(e){ if(e.key!=='Enter') return; e.preventDefault();
     var q=String(this.value||'').replace(/[^A-Za-z0-9_]/g,'').toLowerCase(); if(q.length<3) return;
-    var m=rooms.filter(function(r){ return String(r.twitch).toLowerCase().indexOf(q)>=0; }); location.href=live(m.length?m[0].twitch:q); });
+    var m=rooms.filter(function(r){ return String(r.twitch).toLowerCase().indexOf(q)>=0; }); if(m.length) location.href=live(m[0].twitch); });
   function evRow(e,i){ return '<div class="ev'+(i===0&&(e.ago|0)<60?' new':'')+'"><div class="ic" style="border-color:'+tcol(e.danger)+'">'+sprite(e.sprite,32,'')+'</div>'+
     '<div class="t"><b>'+esc(e.name)+'</b><span>'+(tierOf(e.danger)?'<u style="color:'+tcol(e.danger)+'">'+tierName(tierOf(e.danger)).toUpperCase()+'</u> · ':'')+(e.creator?'by '+esc(e.creator):'')+(e.twitch&&rooms.length>1?' · in '+esc(e.twitch):'')+'</span></div><span class="ago">'+ago(e.ago)+'</span></div>'; }
   function lastLine(r){ return r.last_name?'<div class="big">'+tier(r.last_danger)+'<span class="tx">'+esc(r.last_name)+(r.last_by?' <i>by '+esc(r.last_by)+'</i>':'')+'</span></div>':'<div class="big"><span class="tx"><i>Waiting for chat\'s first monster</i></span></div>'; }
@@ -1282,7 +1307,7 @@ main>section{position:relative;z-index:1}
     window.__gate=gateTell;
     function gateCard(){ var st=ACC.status(), back={text:'Back to the game',act:grab};
       try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
-      if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the lock on the door opens.',[{text:'Connect with Twitch',go:true,act:function(){ location.href=$('dlink').href; }},back]);
+      if(st==='approved') nudge('door','You\'re in! Connect your chat','Link your Twitch and the lock on the door opens.',[{text:'Connect with Twitch',go:true,act:function(){ window.__shop('account',true); }},back]);
       else if(st==='pending') nudge('door','You\'re on the list','The door unlocks once you have early access and your chat is connected. Your access page will say when you\'re in.',[back]);
       else if(st==='other') nudge('door','This door needs a chat','Chat Dungeon is played with a live Twitch chat, and early access isn\'t open for this account right now.',[back]);
       else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Early access streamers can connect theirs.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }},back]); }
@@ -1372,12 +1397,7 @@ main>section{position:relative;z-index:1}
   (function(){ var m=/[?&]join=([A-Za-z0-9]{4})/.exec(location.search); if(m){ $('code').value=m[1].toUpperCase(); } })();
 
   /* ---------- your Power and rubies, if this browser has an account ---------- */
-  /* the top bar's account, Power, rubies and Deck open those panels on a stream page: the last one you were on, else the
-     busiest open dungeon, else the host's (the stream page reads ?tab=) */
-  function home(){ var c=String(load('cdLastLive')||'').replace(/[^A-Za-z0-9_]/g,''); return c.length>=3?c:rooms[0]?rooms[0].twitch:(ON&&ON.twitch)||'mottafierr'; }
-  function links(){ var c=live(home());
-    $('ppill').href=c+'?tab=shop'; $('rpill').href=c+'?tab=shop'; $('dpill').href=c+'?tab=deck'; $('tpill').href=c+'?tab=team'; $('apill').href=c+'?tab=account'; }
-  function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); links(); if(!n||!t) return;
+  function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t){ $('aname').textContent='Log in'; $('rpill').hidden=true; $('ppill').hidden=true; $('dpill').hidden=true; $('tpill').hidden=true; return; }
     $('aname').textContent=load('cdGuest')?'Guest':n;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account) return;
       $('pnum').textContent=x.points|0; $('rnum').textContent=x.rubies|0; $('rpill').hidden=false;
@@ -1385,6 +1405,35 @@ main>section{position:relative;z-index:1}
       if(x.cap==null) $('ppill').hidden=false; $('dpill').hidden=false; }).catch(function(){});
     /* Team shows only once team mode is switched on in the database (team_state.on) */
     rpc('team_state',{q_name:n,q_token:t}).then(function(j){ if(j&&j.on) $('tpill').hidden=false; }).catch(function(){}); }
+
+  /* ---------- the Shop popup: the top bar's rubies, account, Deck and Team open it (no stream page needed). It is the
+     stream page in its ?lobby mode, in a frame, kept loaded once opened so it opens at once the next time. The frame
+     says the ruby count and who is signed in (a 'lobby' message), and asks to close on Escape. Its Sign in with Twitch
+     takes this whole page to Twitch and back; cdLobbyBack opens the popup again on return. ---------- */
+  var SHOP=(function(){ var box=$('shop'), sc=box.querySelector('.sc'), fr=null, opened=0, lastFocus=null;
+    function open(tab,connect){ tab=/^(shop|custom|collection|quests|account)$/.test(tab)?tab:'shop'; lastFocus=document.activeElement;
+      try{ document.exitPointerLock(); }catch(e){}
+      if(!fr||connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
+        fr.src='/404.html?lobby&tab='+tab+(connect?'&connect':''); fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
+      else { try{ fr.contentWindow.postMessage({cd:'tab',tab:tab},location.origin); }catch(e){} }
+      box.hidden=false; void box.offsetWidth; box.classList.add('on'); opened=Date.now(); document.documentElement.style.overflow='hidden';
+      setTimeout(function(){ try{ fr.focus(); }catch(e){} },60); }
+    function close(){ if(box.hidden) return; box.classList.remove('on'); document.documentElement.style.overflow='';
+      setTimeout(function(){ if(!box.classList.contains('on')) box.hidden=true; },170); myPoints(); try{ if(lastFocus&&lastFocus.focus) lastFocus.focus(); }catch(e){} }
+    $('sx').addEventListener('click',close);
+    box.addEventListener('mousedown',function(e){ if(e.target===box) close(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!box.hidden) close(); });
+    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!fr||e.source!==fr.contentWindow) return; var d=e.data||{};
+      if(d.cd==='close'){ close(); return; }
+      if(d.cd!=='lobby') return;
+      if(d.known){ $('srnum').textContent=d.rubies|0; $('srub').hidden=!d.name; $('rnum').textContent=d.rubies|0; }
+      var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
+    [].forEach.call(document.querySelectorAll('[data-shop]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-shop')); }); });
+    $('dlink').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
+    /* back from Twitch's sign-in that started in the popup */
+    var back=load('cdLobbyBack'); if(back){ try{ localStorage.removeItem('cdLobbyBack'); }catch(e){} setTimeout(function(){ open(back); },0); }
+    return {open:open,close:close}; })();
+  window.__shop=SHOP.open;
 
   draw(); refresh(); myPoints();
   setInterval(refresh,30000);
