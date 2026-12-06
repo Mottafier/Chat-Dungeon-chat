@@ -1536,6 +1536,24 @@ html.lobby body{background:#17121f}
   .sf-gr.pk{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}
   .sf-hd b{font-size:34px}
 }
+
+/* ---- on a stream page the Shop is not a side tab any more (Mott 2026-12-06): a Shop button in the top bar, and the pom
+   count, open the Storefront as a wide popout over the page (a full sheet on phones). The popup page (?lobby) is already
+   the popout, so nothing changes there. ---- */
+.tbb.shopc b{font-family:var(--display);font-weight:500;font-size:16px;color:var(--parch)}
+html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!important}
+.shopout{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);animation:rgfade .14s ease-out both}
+.shopout[hidden]{display:none}
+.shopout .so-card{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#17121f;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.7);overflow:hidden}
+.shopout .so-hd{flex:0 0 auto;display:flex;align-items:center;gap:10px;height:46px;padding:0 8px 0 16px;background:#100c17;border-bottom:2px solid #000}
+.shopout .so-hd h2{margin:0;display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:500;font-size:20px;color:var(--flame)}
+.shopout .so-hd .so-sp{flex:1}
+.shopout .so-hd .so-pom{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;background:#1d0b0e;border:2px solid #5a1420;border-radius:3px;font:700 15px var(--body);color:#fff}
+.shopout .so-x{width:36px;height:36px;background:none;border:0;border-radius:3px;font:400 26px/1 var(--body);color:var(--parch-dim);cursor:pointer}
+.shopout .so-x:hover{background:var(--slab-hi);color:#fff}
+.shopout .sview.shopv{flex:1 1 auto;min-height:0;display:flex}
+@media (max-width:480px){ .room.online .topbar .tbb{padding:0 5px;gap:3px} .room.online .topbar{gap:4px;padding:0 6px} }
+@media (max-width:640px){ .shopout{padding:0} .shopout .so-card{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} .tbb.shopc b{display:none} }
 </style>
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226"
@@ -1587,6 +1605,7 @@ html.lobby body{background:#17121f}
         <div class="rfind" id="rfind" hidden role="status"><b id="rfindt"></b><small id="rfinds"></small></div>
         <span class="tb-sp"></span>
         <button type="button" class="twbtn tbtw" id="tbtw" hidden title="Sign in with Twitch"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in</span></button>
+        <button type="button" class="tbb shopc" id="shopbtn" title="Open the Shop"><span data-px="cart:24"></span><b>Shop</b></button>
         <button type="button" class="tbb rubyc" id="rbtn" hidden title="Your poms"><span data-px="ruby:24"></span><b id="rnum">0</b></button>
         <button type="button" class="pbonus tb" id="pbonus2" hidden title="Bonus Oranges for watching">+<b>5</b><span data-px="suns:24"></span></button>
         <button type="button" class="tbb powc" id="pchip" hidden title="Your Oranges"><span data-px="suns:24"></span><b id="pnum2">0</b><span class="pcspill" aria-hidden="true"><i class="sp-d d1"></i><i class="sp-d d2"></i><i class="sp-d d3"></i></span></button>
@@ -3473,9 +3492,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(pets&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot tnew'; bP.appendChild(dot); } }
   if(window.MutationObserver) new MutationObserver(phoneTabs).observe($('ptabs'),{subtree:true,attributes:true,childList:true});
   function sideTab(t,scroll){ if(LOBBY&&/^(chat|rewards|pets|avatar)$/.test(t)) t='shop';   /* (the popup has none of those) */
+    if(!LOBBY&&t==='shop'){ shopOpen(); return; }   /* (on a stream page the Shop is a popout, not a side tab) */
     var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
-    [].forEach.call(document.querySelectorAll('.sview'),function(p){ p.hidden=p.getAttribute('data-view')!==t; });
+    [].forEach.call(document.querySelectorAll('.sview'),function(p){ if(!LOBBY&&p.classList.contains('shopv')) return; p.hidden=p.getAttribute('data-view')!==t; });
     if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); sfDraw(); }
     $('tbgear').setAttribute('aria-pressed',t==='account'?'true':'false');
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
@@ -3499,6 +3519,21 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     var m=$('acctmenu'); m.hidden=!m.hidden; this.setAttribute('aria-expanded',m.hidden?'false':'true'); });
   document.addEventListener('click',function(e){ if(!$('acctmenu').hidden&&!$('acctmenu').contains(e.target)) closeMenu(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeMenu(); } });
+
+  /* ---- the Shop as a popout on a stream page: the Storefront's panel moves out of the side column into a card over the
+     page. sideTab('shop') opens it (so everything that used to send people to the Shop tab still works). ---- */
+  var SHOPOUT=null;
+  function shopOpen(){ if(LOBBY) return; var v=document.querySelector('.sview.shopv'); if(!v) return;
+    if(!SHOPOUT){ SHOPOUT=document.createElement('div'); SHOPOUT.className='shopout'; SHOPOUT.hidden=true; SHOPOUT.setAttribute('role','dialog'); SHOPOUT.setAttribute('aria-modal','true'); SHOPOUT.setAttribute('aria-label','Shop');
+      SHOPOUT.innerHTML='<div class="so-card"><div class="so-hd"><h2>'+pix('cart',24)+'Shop</h2><span class="so-sp"></span><span class="so-pom" id="sopom" hidden>'+RUBY_SVG+'<b id="sopomn">0</b></span><button type="button" class="so-x" aria-label="Close">&times;</button></div></div>';
+      SHOPOUT.firstChild.appendChild(v); document.body.appendChild(SHOPOUT);
+      SHOPOUT.querySelector('.so-x').addEventListener('click',shopClose);
+      SHOPOUT.addEventListener('mousedown',function(e){ if(e.target===SHOPOUT) shopClose(); });
+      document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&SHOPOUT&&!SHOPOUT.hidden&&$('paywrap').hidden) shopClose(); }); }
+    v.hidden=false; SHOPOUT.hidden=false; shopPom(); smsg(''); myPoints(); dealsLoad(); sfDraw(); }
+  function shopClose(){ if(SHOPOUT) SHOPOUT.hidden=true; }
+  function shopPom(){ var e=$('sopom'); if(!e) return; e.hidden=!(pts.account&&pts.known); $('sopomn').textContent=(pts.rubies|0).toLocaleString('en-US'); }
+  $('shopbtn').addEventListener('click',shopOpen);
   $('rbtn').addEventListener('click',function(){ sideTab('shop',true); });
   $('pchip').addEventListener('click',function(){ sideTab(phoneMq.matches?'rewards':'shop',true); });
   function buyPack(k,b){
@@ -3616,7 +3651,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       var bb=document.createElement('button'); bb.type='button'; bb.className='sf-buy'+(own?' own':gone?' gone':''); bb.innerHTML=own?'Owned':gone?'Sold out':'Buy <span class="tag">'+RUBY_SVG+esc(cur.price)+'</span>';
       bb.addEventListener('click',function(){ buyDeal(cur,bb); }); pv.lastChild.appendChild(bb); }
     if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); } }
-  setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden) return; var due=false; sfDraw();
+  setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden||(SHOPOUT&&SHOPOUT.hidden)) return; var due=false; sfDraw(); shopPom();
     [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
