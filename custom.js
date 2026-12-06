@@ -273,6 +273,7 @@
         FM=['.....','.fff.','.fff.','.fff.','.....'], FL=['.......','..fff..','.fffff.','.fffff.','.fffff.','..fff..','.......'];
       for(i=0;i<n;i++){ var per=2.4+hash(i,20)*2, ph=t/per+hash(i,21), cy=Math.floor(ph), f=ph-cy, sz=hash(i,cy+22), half=sz<.25?2:sz<.6?2:3, top=G.y-M+3+hash(i,cy+23)*4,
           x=Math.round(G.x+2+hash(i,cy*3.7+24)*(G.w-4)+Math.sin(f*7+i)*1.5), y=Math.round(G.y+G.h+4-f/.9*(G.y+G.h+4-top)), a=Math.min(1,f*8)*.9;
+        a*=.26+.74*Math.max(0,Math.min(1,Math.max((G.y+1-y)/3,(y-(G.y+G.h-2))/3)));      /* faint while it crosses the words, full once it clears the box */
         if(f>.9){ var o=half+1, pa=(1-f)/.1; for(k=0;k<4;k++){ B.put(x+D4[k][0]*o,y+D4[k][1]*o,WHITE,pa); B.put(x+D4[k][0]*(o+1),y+D4[k][1]*(o+1),T.hi,pa*.7); }      /* pop */
           B.put(x+o-1,y-o+1,T.hi,pa); B.put(x-o+1,y+o-1,T.hi,pa); B.put(x-o+1,y-o+1,T.hi,pa); B.put(x+o-1,y+o-1,T.hi,pa); continue; }
         if(sz>=.6){ B.stamp(FL,pal,x-3,y-3,false,false,a*.2); B.stamp(BL,pal,x-3,y-3,false,false,a); }
@@ -290,13 +291,16 @@
       for(i=0;i<n;i++){ var sp=.5+hash(i,42)*.5, sph=t/sp+hash(i,43), sc=Math.floor(sph), sf=(sph-sc)/.5; if(sf>=1) continue;
         var sx=Math.round(G.x-1+hash(i,sc*2.9+44)*(G.w+2)), sy=G.y-3, sa=1-sf, r=sf<.35?1:2;
         B.put(sx-r,sy-(sf<.7?1:0),lite,sa); B.put(sx+r,sy-(sf<.7?1:0),lite,sa); if(sf<.5) B.put(sx,sy-1-r,lite,sa*.8); if(sf<.3) B.put(sx,sy,lite,sa); } }},
-    bats:{name:'Bats',draw:function(B,G,T,t){ var n=G.w>=40?3:2, i, pal={b:C('#9a78d6'),d:C('#5d3f9a'),e:mix(T.hi,WHITE,.5)}, UP=['bb.......bb','dbb.b.b.bbd','.dbbbbbbbd.','..dbebebd..','....d.d....'], DN=['....b.b....','..bbbbbbb..','.dbbebebbd.','dbd.....dbd','d.........d'], GL=['....b.b....','dbbbbbbbbbd','..dbebebd..'];
-      for(i=0;i<n;i++){ var per=3.4+hash(i,45)*2.4, ph=t/per+hash(i,46), cy=Math.floor(ph), f=(ph-cy)/.8; if(f>=1) continue;
-        var dir=hash(i,cy+47)>.5, lane=hash(i,cy+48), x=Math.round(-12+f*(B.w+24)), y=Math.round((lane<.7?G.y-8+lane*4:G.y+G.h+2)+Math.sin(f*11+i*2)*1.4), fl=Math.floor(t*9+i*1.7)%4;
-        if(dir) x=B.w-11-x; B.stamp(fl===0?UP:fl===2?DN:GL,pal,x,y,dir); } }},
+    bats:{name:'Bats',draw:function(B,G,T,t){ var n=G.w>=40?3:2, i, r, q, front={b:C('#9a78d6'),d:C('#5d3f9a'),e:mix(T.hi,WHITE,.5)}, back={b:C('#5d3f9a'),d:C('#3a2566'),e:T.c},
+        UP=['bb.......bb','dbb.b.b.bbd','.dbbbbbbbd.','..dbebebd..','....d.d....'], DN=['....b.b....','..bbbbbbb..','.dbbebebbd.','dbd.....dbd','d.........d'], GL=['....b.b....','dbbbbbbbbbd','..dbebebd..'];
+      /* each bat flies a tilted ring round the box: across the front of it, round the end, and back behind it, where only the part that clears the frame shows */
+      for(i=0;i<n;i++){ var dir=i&1?-1:1, th=dir*t*(1.7+hash(i,45)*.5)+i*2.4, z=Math.cos(th), tilt=i%3===1?-1:1,
+          x=Math.round(G.x+G.w/2+Math.sin(th)*(G.w/2+3))-5, y=Math.round(G.y+G.h/2+tilt*z*(G.h/2+4)+Math.sin(t*5+i*2))-2, fl=Math.floor(t*9+i*1.7)%4, S=fl===0?UP:fl===2?DN:GL, pal=z>=0?front:back, oy=S.length<5?1:0;
+        for(r=0;r<S.length;r++) for(q=0;q<11;q++){ var ch=S[r].charAt(q); if(ch==='.') continue; if(z<0&&ringAt(x+q,y+oy+r,G)<=2) continue; B.put(x+q,y+oy+r,pal[ch]); } } }},
     blaze:{name:'Blaze',draw:function(B,G,T,t){ var tk=Math.floor(t*14), x, j, hot=mix(T.hi,WHITE,.75), i, n=Math.round(G.w/9)+2;
       for(x=G.x-1;x<=G.x+G.w;x++){ var w1=Math.sin(x*.9+t*8.5+hash(x,49)*6.28), w2=Math.sin(x*.31-t*3.1), h=1.2+(.5+.5*w1)*(.55+.45*w2)*5.2+hash(x,tk)*1.3, lean=Math.sin(t*2.3+x*.2)*.5;
         if(x<G.x+1||x>G.x+G.w-2) h*=.55;
+        if(x>=G.x+2&&x<=G.x+G.w-3){ var heat=.5+.5*w1; B.put(x,G.y-2,T.hi,.5+.45*heat); B.put(x,G.y-1,T.hi,.2+.5*heat); B.put(x,G.y,T.hi,.3*heat); if(heat>.75) B.put(x,G.y+1,T.c,.25); }      /* the top lip itself is alight: the fire grows out of the frame */
         for(j=0;j<h;j++){ var q=j/h; B.put(x+Math.round(lean*j*.5),G.y-3-j,h>4.2&&q<.34?hot:q<.5?T.hi:q<.82?T.c:T.lo,q<.62?1:1-(q-.62)*1.6); } }
       for(i=0;i<n;i++){ var per=.7+hash(i,50)*.8, ph=t/per+hash(i,51), cy=Math.floor(ph), f=ph-cy; B.put(G.x+hash(i,cy*3.3+52)*G.w+Math.sin(f*8+i)*1.2,G.y-5-f*(M-2),f<.4?hot:T.hi,1-f); } }},
     shine:{name:'Shine',draw:function(B,G,T,t){ var per=2.8, ph=t/per, cy=Math.floor(ph), f=(ph-cy)/.42, x, y, u, d, P=2*(G.w+G.h), i, p;
