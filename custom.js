@@ -268,12 +268,16 @@
           for(m=0;m<len;m++){ var along=hash(m,seed+k)>.45?1:0, nx2=bx+p.nx+p.tx*along, ny2=by+p.ny+p.ty*along; B.line(bx,by,nx2,ny2,m<2?core:T.hi,a*.9); bx=nx2; by=ny2; } }
         if(fr<3){ for(k=0;k<2;k++){ p=pts[k?pts.length-1:0]; B.put(p.x-1,p.y,WHITE,a); B.put(p.x+1,p.y,WHITE,a); B.put(p.x,p.y-1,WHITE,a); B.put(p.x,p.y+1,WHITE,a); B.put(p.x-2,p.y,T.hi,a*.7); B.put(p.x+2,p.y,T.hi,a*.7); B.put(p.x,p.y-2,T.hi,a*.7); B.put(p.x,p.y+2,T.hi,a*.7); B.put(p.x,p.y,WHITE,1); } } } }},
     /* ---- second set (2026-12-06) ---- */
-    bubbles:{name:'Bubbles',draw:function(B,G,T,t){ var n=Math.round(G.w/8)+3, i, k, D8=[[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]], D4=[[1,0],[-1,0],[0,1],[0,-1]];
-      for(i=0;i<n;i++){ var per=2.2+hash(i,20)*2, ph=t/per+hash(i,21), cy=Math.floor(ph), f=ph-cy, big=hash(i,cy+22)>.45, top=G.y-M+2+hash(i,cy+23)*5,
-          x=Math.round(G.x+1+hash(i,cy*3.7+24)*(G.w-2)+Math.sin(f*7+i)*1.5), y=Math.round(G.y+G.h+3-f/.9*(G.y+G.h+3-top)), a=Math.min(1,f*8)*.85;
-        if(f>.9){ var o=big?3:2, pa=(1-f)/.1; for(k=0;k<4;k++) B.put(x+D4[k][0]*o,y+D4[k][1]*o,WHITE,pa); B.put(x+o-1,y-o+1,T.hi,pa); B.put(x-o+1,y+o-1,T.hi,pa); continue; }      /* pop */
-        if(big){ for(k=0;k<8;k++) B.put(x+D8[k][0],y+D8[k][1],k===7?WHITE:T.hi,a); B.put(x,y,T.c,a*.22); }
-        else { for(k=0;k<4;k++) B.put(x+D4[k][0],y+D4[k][1],k===1?WHITE:T.hi,a); } } }},
+    bubbles:{name:'Bubbles',draw:function(B,G,T,t){ var n=Math.round(G.w/11)+2, i, k, pal={o:T.hi,w:WHITE,f:T.c}, D4=[[1,0],[-1,0],[0,1],[0,-1]],
+        BS=['.oo.','ow.o','o..o','.oo.'], BM=['.ooo.','ow..o','o...o','o...o','.ooo.'], BL=['..ooo..','.oww.o.','ow....o','ow....o','o.....o','.o...o.','..ooo..'],
+        FM=['.....','.fff.','.fff.','.fff.','.....'], FL=['.......','..fff..','.fffff.','.fffff.','.fffff.','..fff..','.......'];
+      for(i=0;i<n;i++){ var per=2.4+hash(i,20)*2, ph=t/per+hash(i,21), cy=Math.floor(ph), f=ph-cy, sz=hash(i,cy+22), half=sz<.25?2:sz<.6?2:3, top=G.y-M+3+hash(i,cy+23)*4,
+          x=Math.round(G.x+2+hash(i,cy*3.7+24)*(G.w-4)+Math.sin(f*7+i)*1.5), y=Math.round(G.y+G.h+4-f/.9*(G.y+G.h+4-top)), a=Math.min(1,f*8)*.9;
+        if(f>.9){ var o=half+1, pa=(1-f)/.1; for(k=0;k<4;k++){ B.put(x+D4[k][0]*o,y+D4[k][1]*o,WHITE,pa); B.put(x+D4[k][0]*(o+1),y+D4[k][1]*(o+1),T.hi,pa*.7); }      /* pop */
+          B.put(x+o-1,y-o+1,T.hi,pa); B.put(x-o+1,y+o-1,T.hi,pa); B.put(x-o+1,y-o+1,T.hi,pa); B.put(x+o-1,y+o-1,T.hi,pa); continue; }
+        if(sz>=.6){ B.stamp(FL,pal,x-3,y-3,false,false,a*.2); B.stamp(BL,pal,x-3,y-3,false,false,a); }
+        else if(sz>=.25){ B.stamp(FM,pal,x-2,y-2,false,false,a*.2); B.stamp(BM,pal,x-2,y-2,false,false,a); }
+        else B.stamp(BS,pal,x-2,y-2,false,false,a); } }},
     fireflies:{name:'Fireflies',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=Math.round(P/34)+3, i, core=C('#f6ffb0'), halo=C('#b6f24a');
       for(i=0;i<n;i++){ var p=rim(hash(i,25)*P+Math.sin(t*.35+i*1.9)*11+t*(hash(i,26)-.5)*5,G), off=3.2+Math.sin(t*.8+i*2.3)*3, x=Math.round(p.x+p.nx*off), y=Math.round(p.y+p.ny*off+Math.sin(t*1.7+i)*.8),
           a=Math.max(0,Math.sin(t*(1.1+hash(i,27)*1.2)+i*5)); a=a*a; if(a<.04) continue;
