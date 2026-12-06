@@ -1319,6 +1319,9 @@ main>section{position:relative;z-index:1}
       if(w==='ready'){ gameDrawn=true; if(inst) letIn(); return; }
       if(w==='gate'){ gateTell(); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
+      /* through the first door (2026-12-06, Mott): the chat bar folds away by itself, as its arrow does; the arrow
+         brings it back. Once a run (the game says it once a run). */
+      if(w==='indoor'){ if(state==='play'&&!document.body.classList.contains('nochat')){ document.body.classList.add('nochat'); railMode(); } return; }
       if(state!=='play'||!ACC.want()) return;
       if(w==='death'||w==='win')
         setTimeout(function(){ if(state==='play'&&!$('nudge')) nudge('end','Want your chat in the next run?','With early access, your chat’s ideas spawn in as enemies while you play.',[{text:'Request early access',go:true,act:function(){ ACC.open(); }}]); },1600);
