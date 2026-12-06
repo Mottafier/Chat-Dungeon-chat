@@ -8,7 +8,7 @@
    Database (all answers are meter_status's json):
      meter_status / meter_chip -> {solo:true, chip, meters:{<action>:{pool,goal}}, offers:{<action>:<offer id>}, points, ...}
                                   meter_chip adds offer:{action,id,cards:[...]} when the click filled the jar
-     drop_offer(q_code,q_name,q_token,q_action) -> {action,id,cards:[{sprite,text,by} | {name,text,icon}]}
+     drop_offer(q_code,q_name,q_token,q_action) -> {action,id,cards:[{sprite,text,by} | {name,text,icon,sprite?}]}
      drop_pick(q_code,q_name,q_token,q_action,q_offer,q_pick) -> meter_status's json + request (the row to follow)
    A card never carries its tier. */
 (function(root){
@@ -22,7 +22,7 @@
   var X=root.CDX, DEMO=/[?&]drops=demo\b/.test(location.search);
   var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches;
   var pacts=document.getElementById('pacts'), pstore=document.getElementById('pstore'); if(!pacts||!pstore) return;
-  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Item'],['random_gun','gun','Gun'],['random_event','event','Event']];
+  var KINDS=[['random_enemy','enemy','Enemy'],['random_item','item','Gift']];
   var S={on:false,chip:5,m:{},offers:{},cards:{},q:{},out:null,pick:null,busy:false,z:3,shown:{}};
   var el={root:null,jars:null,pick:null,j:{}};
   function esc(t){ return X.esc(t); }
@@ -171,14 +171,15 @@
 
     function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
     h+='<h3 class="dp-h k-'+k[1]+'"><span>'+X.pix(k[1],24)+'Send one in</span></h3><div class="dp-row">';
-    o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.sprite!=null||c.by!=null;
-      h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+'" data-i="'+i+'" style="--i:'+i+'">'
-        +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
+    o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.by!=null||(c.sprite!=null&&c.name==null), pic=c.sprite!=null&&!enemy; /* (a Gift card may carry its item's sprite too: drawn like an enemy's art, captioned like a thing) */
+      h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+(pic?' item':'')+'" data-i="'+i+'" style="--i:'+i+'">'
+        +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):pic?X.cardArt({sprite:c.sprite,name:c.name},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
         +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
-               :'<span class="dp-cap thing"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
+               :'<span class="dp-cap thing'+(pic?' item':'')+'"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
         +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.pts&&X.pts.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
     h+='</div>'; el.pick.innerHTML=h; el.pick.hidden=false; el.root.classList.add('swap','picking');
     [].forEach.call(el.pick.querySelectorAll('.dp-art .cspr'),trim);
+    [].forEach.call(el.pick.querySelectorAll('.dp-cap.item span'),fitWords);
     anim(el.jars,[{transform:'none',opacity:1},{transform:'translateY(18px)',opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).then(function(){ el.root.classList.remove('swap'); });
     [].forEach.call(el.pick.querySelectorAll('.dp-c'),function(c,i){ anim(c,[{transform:'translateY(-46px) scale(.9)',opacity:0},{transform:'translateY(5px) scale(1.03,.97)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:360,delay:140+i*90,easing:'ease-out',fill:'backwards'}); });
     anim(el.pick.querySelector('.dp-h'),[{opacity:0},{opacity:1}],{duration:260,fill:'backwards'}); run(); }
@@ -187,6 +188,8 @@
      pixels round it, so what is drawn fills the card */
   function nameCol(name){ var E=root.CDCUSTOM&&root.CDCUSTOM.ENGINE, n=0, i; if(!E) return '#ffb23a'; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0;
     try{ return E.hex(E.tones(E.rgb(E.BASICS[n%E.BASICS.length])).name); }catch(e){ return '#ffb23a'; } }
+  /* a Gift item's whole description, never cut short: its words shrink until they fit the card */
+  function fitWords(sp){ var f=parseFloat(getComputedStyle(sp).fontSize)||13; sp.style.fontSize=''; while(sp.scrollHeight>sp.clientHeight+1&&f>8){ f-=.5; sp.style.fontSize=f+'px'; } }
   function trim(img){ function go(){ try{ var w=img.naturalWidth, h=img.naturalHeight; if(!w||!h||w>256||h>256) return; var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var g=cv.getContext('2d'); g.drawImage(img,0,0);
       var d=g.getImageData(0,0,w,h).data, x0=w, y0=h, x1=-1, y1=-1, x, y; for(y=0;y<h;y++) for(x=0;x<w;x++) if(d[(y*w+x)*4+3]>16){ if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; }
       if(x1<0||(x0===0&&y0===0&&x1===w-1&&y1===h-1)) return; var c2=document.createElement('canvas'); c2.width=x1-x0+1; c2.height=y1-y0+1; c2.getContext('2d').drawImage(cv,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);
@@ -239,7 +242,7 @@
     offer:function(a){ if(DEMO) return demo.offer(a); return X.rpc('drop_offer',X.withTok({q_code:X.room,q_name:X.me,q_action:a})); },
     pick:function(a,id,i){ if(DEMO) return demo.pick(a,id,i); return X.rpc('drop_pick',X.withTok({q_code:X.room,q_name:X.me,q_action:a,q_offer:id,q_pick:i})); }
   };
-  var demo={m:{random_enemy:{pool:15,goal:30},random_item:{pool:0,goal:20},random_gun:{pool:5,goal:20},random_event:{pool:40,goal:100}},offers:{},id:1,data:null,
+  var demo={m:{random_enemy:{pool:15,goal:30},random_item:{pool:0,goal:20}},offers:{},id:1,data:null,
     json:function(extra){ var j={solo:true,chip:5,poll:3,passive:20,cap:1000,live:true,meters:JSON.parse(JSON.stringify(demo.m)),offers:{},points:X.pts.n,spawns:[]}, a; for(a in demo.offers) j.offers[a]=demo.offers[a].id; if(extra) for(a in extra) j[a]=extra[a]; return j; },
     make:function(a){ var D=demo.data||{}, list=(D[a]||[]).slice(), out=[], i; for(i=0;i<3&&list.length;i++) out.push(list.splice(Math.floor(Math.random()*list.length),1)[0]); return {action:a,id:demo.id++,cards:out}; },
     chip:function(a,n){ return new Promise(function(res){ setTimeout(function(){ var m=demo.m[a], took=Math.min(n,Math.ceil((m.goal-m.pool)/5)); m.pool+=took*5; var ex={took:took,points:X.pts.n+(n-took)*5+waiting()*5};
