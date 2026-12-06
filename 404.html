@@ -735,6 +735,17 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .item.rp .tag{color:#1a1205;background:#ffc93a;border-top:2px solid #000;box-shadow:inset 0 -3px 0 #f08a12}
 .item.rp:hover .tag{background:#ffe08a}
 .item.rp.busy{opacity:.7;cursor:progress}
+/* ---- the Shop's deals (2026-12-06): looks always on sale, daily and weekly deals (shop_state; the owner edits them in his dashboard) ---- */
+.shopv h3 .dleft{margin-left:auto;font-family:var(--display);font-size:15px;font-weight:400;color:var(--parch-dim);font-variant-numeric:tabular-nums}
+.item .nm{display:block;width:100%;box-sizing:border-box;padding:0 4px 5px;font-family:var(--display);font-size:14px;line-height:1.05;color:#ffe7b5;text-align:center}
+.item.deal .ii canvas{width:102px;height:60px;image-rendering:pixelated}
+.item.gone .tag,.item.own .tag{font-size:16px}
+.item.deal.look .ii{padding-bottom:2px}
+.item.gone,.item.own{cursor:default}
+.item.gone .ii,.item.own .ii{filter:saturate(.35) brightness(.7)}
+.item.own .tag{color:#b7f5a2}
+.item.gone .tag{color:var(--parch-dim)}
+.item.wait{opacity:.7;cursor:progress}
 /* the ruby pack checkout popup (Stripe's embedded checkout), centered over everything. The Twitch player is taken out
    while it's open (Twitch: embeds must not be covered), as the Watch Ad page does. */
 .paywrap{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.75)}
@@ -1548,6 +1559,7 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
             <button type="button" class="twbtn shoptw" id="shoptw" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch to buy</span></button>
             <h3><span data-px="suns:24"></span>Power<small class="pwhere" id="pwhere" hidden></small></h3>
             <div class="shelf" id="dppacks"></div>
+            <div id="deals"></div>
             <div class="plank" aria-hidden="true"></div>
             <h3><span data-px="ruby:24"></span>Rubies</h3>
             <div class="shelf rb" id="rubypacks">
@@ -2985,6 +2997,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         dp.appendChild(b); }); }
     var lockP=powerOver(); [].forEach.call(dp.children,function(b){ b.classList.toggle('poor',!lockP&&pts.rubies<(pts.packs[b.getAttribute('data-pack')]|0)); b.classList.toggle('lock',lockP); b.setAttribute('aria-disabled',lockP?'true':'false'); });
     var pw=$('pwhere'), sn=streamName(); pw.hidden=!(pts.cap>0&&sn); pw.textContent=sn?'for '+sn+'\'s stream':'';
+    dealsDraw();
   }
   var OVER_MSG='You\'re overflowing! Spend Power here until you\'re back to the cap, then you can buy more.';
   /* the spot by the Power number: "+5 / min" while watching earns, "Full" at the cap, "Overflowing" past it */
@@ -3311,7 +3324,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function sideTab(t,scroll){ var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ p.hidden=p.getAttribute('data-view')!==t; });
-    if(t==='shop'){ smsg(''); myPoints(); }
+    if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); }
     $('tbgear').setAttribute('aria-pressed',t==='account'?'true':'false');
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
@@ -3348,6 +3361,58 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       burst(SUN_SVG,b.querySelector('.ii'),Math.min(8,Math.max(4,Math.round(k/40))));  /* (nothing flies across the stream) */
       pts.n=n; drawPoints(); once($('dpico'),'bump',450); floatUp($('dpico').parentNode,'+'+k);
     }).catch(function(e){ b.classList.remove('wait'); var m=String(e&&e.message||''); smsg(SPEND_ERR[m]||srvErr(e),'bad'); once(b,'no',450); drawTop(); }); }
+  /* ---- the Shop's deals (2026-12-06): looks always on sale, daily deals and weekly deals, from shop_state (the owner
+     edits them in his dashboard). Each shelf turns over at his times (New York); its countdown says when, and the page
+     asks again then. A look is bought once; a deal can have a limit per day / week. Power bought here goes to this
+     room's stream, like the packs above. ---- */
+  var deals={j:null,at:0,busy:false,quiet:0}, LOOK_KIND={frame:'frame',bg:'background',effect:'effect'};
+  var DEAL_ERR={'no offer':'That deal just ended.','owned':'You have that one already.','sold out':'Sold out for now. Come back when the deals change.','not enough rubies':'Not enough rubies.'};
+  function dealName(o){ if(o.kind==='power') return (+o.item||0).toLocaleString()+' Power'; var p=String(o.item).split(':'), n=p[1]||''; return n.charAt(0).toUpperCase()+n.slice(1)+' '+(LOOK_KIND[p[0]]||p[0]); }
+  function dealLeft(iso){ var s=Math.max(0,Math.round((new Date(iso)-Date.now())/1000)), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60);
+    return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':s+'s'; }
+  function dealsLoad(){ if(!ON||deals.busy) return; deals.busy=true;
+    rpc('shop_state',withTok({q_name:me||''})).then(function(j){ deals.busy=false; deals.j=j; deals.at=Date.now(); dealsDraw(); },function(){ deals.busy=false; }); }
+  function dealsDraw(){ var box=$('deals'), j=deals&&deals.j; if(!box) return; if(!j||!j.on){ box.textContent=''; box._k=''; return; }
+    var key=JSON.stringify(j)+'|'+pts.rubies+'|'+powerOver(); if(box._k===key) return; box._k=key; box.textContent='';
+    [['always','Looks','palette',j.always||[],null],['daily','Daily deals','suns',(j.daily||{}).offers||[],(j.daily||{}).ends],['weekly','Weekly deals','chest',(j.weekly||{}).offers||[],(j.weekly||{}).ends]].forEach(function(s){
+      if(!s[3].length) return;
+      var pl=document.createElement('div'); pl.className='plank'; pl.setAttribute('aria-hidden','true'); box.appendChild(pl);
+      var h=document.createElement('h3'); h.innerHTML=pix(s[2],24)+esc(s[1])+(s[4]?'<small class="dleft" data-ends="'+esc(s[4])+'" title="New deals then">'+dealLeft(s[4])+'</small>':''); box.appendChild(h);
+      var sh=document.createElement('div'); sh.className='shelf'; box.appendChild(sh);
+      s[3].forEach(function(o){ var b=document.createElement('button'); b.type='button'; var off=o.was?Math.round(100-100*o.price/o.was):0, gone=o.left===0, own=!!o.owned;
+        b.className='item deal'+(o.kind==='look'?' look':'')+(gone?' gone':'')+(own?' own':'')+(!gone&&!own&&pts.rubies<o.price?' poor':'');
+        b.innerHTML=(off>0&&!gone&&!own?'<span class="rib">-'+off+'%</span>':'')+
+          '<span class="ii">'+(o.kind==='power'?pix(PACK_ART[o.item>=1000?2:o.item>=300?1:0],60):'<canvas width="34" height="20" data-look="'+esc(o.item)+'"></canvas>')+'</span>'+
+          (o.kind==='power'?'<span class="il">+'+esc(o.item)+SUN_SVG+'</span>':'<span class="nm">'+esc(dealName(o))+'</span>')+
+          '<span class="tag">'+(own?'Owned':gone?'Sold out':RUBY_SVG+esc(o.price))+'</span>';
+        b.addEventListener('click',function(){ buyDeal(o,b); });
+        b.addEventListener('mouseenter',function(){ if(Date.now()<deals.quiet) return; if(own) smsg('You have the '+dealName(o)+'. Wear it in Customize.'); else if(gone) smsg('Sold out. Come back when the deals change.');
+          else smsg(dealName(o)+' for '+o.price+' rubies'+(o.was?' (was '+o.was+')':'')+(o.lim>1&&o.left!=null?', '+o.left+' left':'')+'.'); });
+        sh.appendChild(b); }); });
+    dealLooks(box); }
+  /* a look is drawn by the Customize tab's own engine (custom.js, window.CDBOX), as the Quests tab draws its rewards */
+  function dealLooks(box){ var E=window.CDBOX; if(!E) return;
+    [].forEach.call(box.querySelectorAll('canvas[data-look]'),function(cv){ var a=cv.getAttribute('data-look').split(':'), B=new E.Buf(34,20), G={x:6,y:6,w:22,h:8}, T=E.tones(E.rgb('#ffb23a')), st={frame:'plain',bg:'plain'};
+      if(a[0]==='frame') st.frame=a[1]; if(a[0]==='bg') st.bg=a[1];
+      E.paint(B,G,st,T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.3);
+      var ctx=cv.getContext('2d'), im=ctx.createImageData(34,20); im.data.set(B.d); ctx.putImageData(im,0,0); }); }
+  function buyDeal(o,b){
+    if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy.','bad'); twNudge(); return; }
+    if(o.owned){ once(b,'no',450); smsg('You have that one already. Wear it in Customize.'); return; }
+    if(o.left===0){ once(b,'no',450); smsg('Sold out. Come back when the deals change.','bad'); return; }
+    if(o.kind==='power'&&powerOver()){ once(b,'no',450); smsg(OVER_MSG,'bad'); return; }
+    if(pts.rubies<o.price){ once(b,'no',450); smsg('You need '+(o.price-pts.rubies)+' more rubies.','bad'); return; }
+    if(b.classList.contains('wait')) return; b.classList.add('wait');
+    rpc('shop_buy',withTok({q_name:me,q_offer:o.id,q_code:code||''})).then(function(r){ b.classList.remove('wait'); if(!r) return;
+      setRubies(r.rubies); if(r.shop) deals.j=r.shop; deals.quiet=Date.now()+2500;
+      fly(RUBY_SVG,$('rbtn'),b.querySelector('.tag'),3); once(b,'bought',600);
+      if(o.kind==='power'&&r.points!=null){ pts.n=r.points|0; drawPoints(); once($('dpico'),'bump',450); floatUp($('dpico').parentNode,'+'+o.item); smsg('+'+o.item+' Power.','ok'); }
+      else smsg('The '+dealName(o)+' is yours. Wear it in Customize.','ok');
+      drawTop(); setTimeout(dealsDraw,620);
+    }).catch(function(e){ b.classList.remove('wait'); var m=String(e&&e.message||''); smsg(DEAL_ERR[m]||SPEND_ERR[m]||srvErr(e),'bad'); once(b,'no',450); dealsLoad(); }); }
+  setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden) return; var due=false;
+    [].forEach.call(document.querySelectorAll('#deals .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
+    if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
   $('mcustom').addEventListener('click',function(){ closeMenu(); var cz=document.querySelector('.stabs [data-side=custom]'); sideTab(cz&&!cz.hidden?'custom':'avatar',true); });
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
