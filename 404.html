@@ -1461,11 +1461,11 @@ html.lobby body{background:#17121f}
 @media (min-width:1000px){
   .room.online .points{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:0;row-gap:8px;align-items:stretch}
   .room.online .points>.pstore{display:contents}
-  .room.online .points>.pstore>.ptabs{grid-column:1;grid-row:1;border-bottom:0;gap:6px;margin-right:14px;align-items:center}
-  .room.online .points .ptabs button{height:38px;padding:0 16px;margin:0;font-size:18px;gap:7px;border:2px solid var(--mortar);outline:2px solid #000;background:#14111a}
+  .room.online .points>.pstore>.ptabs{grid-column:1;grid-row:1;gap:4px;padding-right:14px;align-items:flex-end;border-bottom:3px solid var(--line)}
+  /* real tabs: they sit on the line under the row and the selected one opens into the panel below */
+  .room.online .points .ptabs button{height:38px;padding:0 18px;margin-bottom:-3px;font-size:18px;gap:7px}
   .room.online .points .ptabs button .px{width:24px;height:24px}
-  .room.online .points .ptabs button[aria-selected="true"]{background:var(--slab-hi);border-color:var(--mortar);box-shadow:inset 0 3px 0 var(--flame)}
-  .room.online .points>.dpbar{grid-column:2;grid-row:1;height:38px;gap:8px;min-width:0}
+  .room.online .points>.dpbar{grid-column:2;grid-row:1;height:auto;min-height:38px;padding-bottom:5px;gap:8px;min-width:0;border-bottom:3px solid var(--line)}
   .room.online .points>.pstore>*{grid-column:1/-1;grid-row:2;min-height:0;min-width:0}
   .room.online .points>.pline{grid-column:1/-1;grid-row:3}
   .dpbar .dpnum{display:contents}
@@ -3862,7 +3862,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/bag.js?v=9"></script>
 <script defer src="/custom.js?v=13"></script>
 <script defer src="/quests.js?v=7"></script>
-<script defer src="/drops.js?v=8"></script>
+<script defer src="/drops.js?v=9"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();
