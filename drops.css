@@ -95,13 +95,13 @@ html:not(.dropson) #drops{display:none!important}
 .drops .dp-cap.thing.item span{display:block;flex:0 1 auto;min-height:0;overflow:hidden;-webkit-line-clamp:none;line-height:1.2}
 /* the lid: planks from the front, with the shipping label */
 .dp-lid{position:absolute;inset:-2px;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 0;transform:scaleY(0);border:2px solid #0b0706;
-  background:repeating-linear-gradient(#9a7648 0 3px,#86643e 3px 15px,#7e5e3a 15px 30px,#3a2a18 30px 33px);box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 4px #5c4428,inset 0 0 0 5px #1a120a}
+  background:repeating-linear-gradient(#9a7648 0 3px,#86643e 3px 15px,#7e5e3a 15px 30px,#37212a 30px 33px);box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 4px #583644,inset 0 0 0 5px #120e19}
 .dp-c.shut .dp-lid{transform:none}
-.dp-label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:120px;max-width:80%;padding:8px 10px 7px;box-sizing:border-box;color:#1a120a;background:#f4ead2;box-shadow:0 0 0 2px #0b0706,inset 0 4px 0 var(--k),3px 4px 0 2px rgba(0,0,0,.4);transform:rotate(-4deg);opacity:0;line-height:1;overflow:hidden}
+.dp-label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;min-width:120px;max-width:80%;padding:8px 10px 7px;box-sizing:border-box;color:#120e19;background:#f4ead2;box-shadow:0 0 0 2px #0b0706,inset 0 4px 0 var(--k),3px 4px 0 2px rgba(0,0,0,.4);transform:rotate(-4deg);opacity:0;line-height:1;overflow:hidden}
 .dp-li{grid-row:1 / span 2;line-height:0}.dp-li .px{width:28px;height:28px}
 .dp-label small{font:400 11px/1 var(--display);letter-spacing:.08em;color:#7a6a4c;align-self:end}
 .dp-label b{font:400 17px/1 var(--display);white-space:nowrap;align-self:start;overflow:hidden;text-overflow:ellipsis}
-.dp-label i{grid-column:1 / -1;height:8px;margin-top:3px;background:repeating-linear-gradient(90deg,#1a120a 0 2px,transparent 2px 3px,#1a120a 3px 4px,transparent 4px 7px,#1a120a 7px 10px,transparent 10px 12px)}
+.dp-label i{grid-column:1 / -1;height:8px;margin-top:3px;background:repeating-linear-gradient(90deg,#120e19 0 2px,transparent 2px 3px,#120e19 3px 4px,transparent 4px 7px,#120e19 7px 10px,transparent 10px 12px)}
 
 /* ---- thin cards (three across a narrow store): the card keeps its shape, sprite on the left and words on the right.
    Measured on the row itself. Where the panel can grow (under the stream on a tablet or a phone on its side) the three

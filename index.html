@@ -367,7 +367,7 @@ main>section{position:relative;z-index:1}
   .pcnote{display:flex}
   .pill{height:28px;font-size:13px;padding:0 6px}
   .tb{gap:6px}
-  .pill.deck .lbl,.pill.acct .lbl{display:none}
+  .pill.acct .lbl{display:none}
   .tb nav a{padding:6px 7px}
   .F .wrap{padding:18px 12px 26px;gap:18px}
   .F .head{gap:12px}
@@ -414,8 +414,8 @@ main>section{position:relative;z-index:1}
   html.touch .joinhero .codein{width:min(420px,100%)}
   html.touch .foot2{display:flex}
 }
-@media (max-width:1100px){ .tb nav a .long{display:none} .tb nav a .short{display:inline} .pill.deck .lbl,.pill.acct .lbl{display:none} }
-@media (max-width:480px){ #ppill{display:none!important} .tb .logo{display:none} .tb{padding:0 10px} }
+@media (max-width:1100px){ .tb nav a .long{display:none} .tb nav a .short{display:inline} .pill.acct .lbl{display:none} }
+@media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i,.F .feed .fh i{animation:none} .F .card{transition:none} }
 .tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
 /* ---------- the Shop popup (2026-12-06, Mott: stream pages only while someone streams). The top bar's rubies and account
@@ -423,7 +423,7 @@ main>section{position:relative;z-index:1}
    ?lobby mode (404.html), so there is one shop, the same everywhere. Phones: the whole screen. ---------- */
 .shop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);opacity:0;transition:opacity .16s ease-out}
 .shop.on{opacity:1}
-.shop .sc{position:relative;display:flex;flex-direction:column;width:min(500px,100%);height:min(780px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
+.shop .sc{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
   box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
 .shop.on .sc{transform:none}
 .shop .sh{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 12px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
@@ -439,6 +439,38 @@ main>section{position:relative;z-index:1}
 .shop.ready .sw{opacity:0}
 @media (max-width:640px){ .shop{padding:0} .shop .sc{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} }
 @media (prefers-reduced-motion:reduce){ .shop,.shop .sc{transition:none} .shop .sw i{animation:none} }
+
+/* the top right (2026-12-06, Mott): quests, Shop, poms, then the name with its menu; signed out, one Twitch button */
+.tb .ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;text-decoration:none}
+.tb .dot{position:absolute;right:-4px;top:-4px;width:9px;height:9px;background:var(--live);border:2px solid #000;border-radius:50%}
+.tb .pill,.tb .ib{cursor:pointer;transition:filter .12s,border-color .12s}
+.tb .pill:hover,.tb .ib:hover,.am.open .acct{filter:brightness(1.25);border-color:var(--edge)}
+.pill .num{font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:0}
+.pill .pom{display:block;width:22px;height:22px;margin:0 -1px;transform-origin:50% 100%}
+.pill.ruby:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
+.pill .pom.nudge{animation:pomnudge .7s ease-in-out}
+.pill .pom.got{animation:pomgot .22s ease-out}
+@keyframes pomhop{0%{transform:none}20%{transform:scale(1.2,.8)}55%{transform:translateY(-7px) scale(.9,1.14) rotate(-7deg)}80%{transform:scale(1.14,.86) rotate(4deg)}100%{transform:none}}
+@keyframes pomnudge{0%,100%{transform:none}30%{transform:scale(1.06,.94)}65%{transform:translateY(-1px) scale(.97,1.04)}}
+@keyframes pomgot{0%{transform:none}50%{transform:scale(1.22,.8)}100%{transform:none}}
+.am{position:relative;display:flex}
+.pill.acct{font:inherit;font-family:var(--display);font-size:15px}
+.pill .car{font-size:10px;color:var(--parch-dim);margin-left:1px}
+.amenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:190px;display:flex;flex-direction:column;padding:5px;background:#17121f;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 2px var(--mortar),0 10px 24px rgba(0,0,0,.6)}
+.amenu[hidden]{display:none}
+.amenu a,.amenu button{position:relative;display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;background:none;border:0;border-radius:3px;font-family:var(--display);font-size:16px;color:var(--parch);text-decoration:none;text-align:left;cursor:pointer}
+.amenu a[hidden]{display:none}
+.amenu a:hover,.amenu button:hover,.amenu a:focus-visible,.amenu button:focus-visible{background:var(--slab-hi);color:#fff;outline:0}
+.amenu .dot{position:static;margin-left:auto}
+.amenu #mout{margin-top:4px;border-top:2px solid var(--mortar);border-radius:0 0 3px 3px;padding-top:2px;color:var(--parch-dim)}
+.pill.twin{gap:8px;padding:0 12px;font-family:var(--body);font-weight:600;font-size:14px;color:#fff;background:#17121f}
+.pill.twin .twg{width:17px;height:17px;color:#a970ff;display:block}
+.pill.twin .lbl{font-size:14px;max-width:none}
+.pill.twin[hidden],.am[hidden]{display:none}
+@media (max-width:1100px){ .pill.acct .lbl{display:none} }
+@media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }
+@media (max-width:420px){ .pill.twin .lbl{font-size:13px} }
+@media (prefers-reduced-motion:reduce){ .pill .pom{animation:none!important} }
 </style>
 </head>
 <body>
@@ -449,15 +481,24 @@ main>section{position:relative;z-index:1}
     <a href="#fill" id="tabFill"><span class="long">Fill the Dungeon</span><span class="short">Fill</span><span class="navbadge" id="livebadge" hidden></span></a>
   </nav>
   <span class="sp"></span>
-  <a class="pill" id="ppill" hidden title="Your Power" href="#shop" data-shop="shop"><span data-px="sun:18"></span><span class="num" id="pnum">0</span></a>
-  <a class="pill ruby" id="rpill" hidden title="Your rubies: open the shop" href="#shop" data-shop="shop"><span data-px="ruby:18"></span><span class="num" id="rnum">0</span></a>
-  <a class="pill deck" id="dpill" hidden title="Your creatures" href="#shop" data-shop="collection"><span data-px="cards:18"></span><span class="lbl">Deck</span></a>
-  <a class="pill deck" id="tpill" hidden title="Your team" href="#shop" data-shop="collection"><span data-px="egg:18"></span><span class="lbl">Team</span></a>
-  <a class="pill acct" id="apill" title="Your account" href="#shop" data-shop="account"><span data-px="user:18"></span><span class="lbl" id="aname">Log in</span></a>
+  <a class="ib" id="qpill" hidden title="Quests" aria-label="Quests" href="#shop" data-shop="quests"><span data-px="scroll:18"></span><i class="dot" id="qdot" hidden></i></a>
+  <a class="pill shopb" id="shpill" title="Open the Shop" href="#shop" data-shop="shop"><span data-px="cart:18"></span><span class="lbl">Shop</span></a>
+  <a class="pill ruby" id="rpill" hidden title="Your poms: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/pom/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
+  <div class="am" id="am" hidden>
+    <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
+    <div class="amenu" id="amenu" role="menu" hidden>
+      <a role="menuitem" href="#shop" data-shop="collection" id="mpets" hidden><span data-px="egg:18"></span>Pets</a>
+      <a role="menuitem" href="#shop" data-shop="custom"><span data-px="palette:18"></span>Customize</a>
+      <a role="menuitem" href="#shop" data-shop="quests" id="mquests" hidden><span data-px="scroll:18"></span>Quests<i class="dot" id="mqdot" hidden></i></a>
+      <a role="menuitem" href="#shop" data-shop="account"><span data-px="gear:18"></span>Account</a>
+      <button type="button" role="menuitem" id="mout"><span data-px="lock:18"></span>Sign out</button>
+    </div>
+  </div>
+  <a class="pill twin" id="twin" href="#shop" title="Sign in with Twitch"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="lbl">Sign in with Twitch</span></a>
 </header>
 
 <div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="Shop">
-  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><span data-px="ruby:18"></span><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
+  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><img class="pom" src="/pom/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
     <div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>
 </div>
 
@@ -960,6 +1001,10 @@ main>section{position:relative;z-index:1}
 
   var $=function(id){return document.getElementById(id);};
   /* --- extra creature sprites in the site's icon style --- */
+  PAL.B='#b9a67c';
+  ART.scroll=[12,'','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'];
+  ART.cart=[12,'','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'];
+  ART.palette=[12,'','....tttttt','..ttrrtttyt','.tttrrttyyt','.tttttttttT','.tuuttttvvT','.tuutt.tvvT','..tteetttT','...teeTTT','....TTT'];
   ART.egg=[12,'','....wwww','...wwuwww','..wwwwwwuw','..wuwwwwww','.wwwwwwuwws','.wwuwwwwwws','.wwwwwwwwss','.swwwuwwwss','..swwwwwss','...ssssss'];
   ART.egg2=[12,'','....oooo','...ooyooo','..oooooyoo','..oyoooooo','.oooooyoooY','.ooyoooooYY','.oooooooYYY','.YoooyooYYY','..YYooYYYY','...YYYYYY'];
   ART.egg3=[12,'','....qqqq','...qqvqqq','..qqqq.vqq','..qvq.qqqq','.qqqqqqvqqV','.qqvqqq.qqV','.qqqqqqqqVV','.VqqqvqqqVV','..VVqqqVVV','...VVVVVV'];
@@ -1421,15 +1466,33 @@ main>section{position:relative;z-index:1}
     }).catch(function(){ er.textContent='Couldn\'t reach the dungeon. Try again in a moment.'; }); });
   (function(){ var m=/[?&]join=([A-Za-z0-9]{4})/.exec(location.search); if(m){ $('code').value=m[1].toUpperCase(); } })();
 
-  /* ---------- your Power and rubies, if this browser has an account ---------- */
-  function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t){ $('aname').textContent='Log in'; $('rpill').hidden=true; $('ppill').hidden=true; $('dpill').hidden=true; $('tpill').hidden=true; return; }
-    $('aname').textContent=load('cdGuest')?'Guest':n;
+  /* ---------- the top right: your poms, your name with its menu, quests; signed out, one Twitch button ---------- */
+  var lastPoms=null;
+  function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('nudge','got'); void e.offsetWidth; e.classList.add(c); }
+  function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
+  function signedOut(){ $('am').hidden=true; $('twin').hidden=false; $('rpill').hidden=true; $('qpill').hidden=true; closeMenu(); }
+  function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t||load('cdGuest')){ $('aname').textContent=''; signedOut(); return; }
+    $('aname').textContent=n; $('am').hidden=false; $('twin').hidden=true;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account) return;
-      $('pnum').textContent=x.points|0; $('rnum').textContent=x.rubies|0; $('rpill').hidden=false;
-      /* Power is per stream now (2026-11-28, x.cap is set): the home page has no stream, so only an old database shows it */
-      if(x.cap==null) $('ppill').hidden=false; $('dpill').hidden=false; }).catch(function(){});
-    /* Team shows only once team mode is switched on in the database (team_state.on) */
-    rpc('team_state',{q_name:n,q_token:t}).then(function(j){ if(j&&j.on) $('tpill').hidden=false; }).catch(function(){}); }
+      setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
+    /* Pets shows only once team mode is on in the database (team_state.on); Quests the same way (quests_state.on), with a
+       red dot while a finished quest waits to be claimed */
+    rpc('team_state',{q_name:n,q_token:t}).then(function(j){ $('mpets').hidden=!(j&&j.on); }).catch(function(){});
+    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'; });
+      $('qpill').hidden=!on; $('mquests').hidden=!on; $('qdot').hidden=!rdy; $('mqdot').hidden=!rdy; }).catch(function(){}); }
+  function closeMenu(){ $('amenu').hidden=true; $('am').classList.remove('open'); $('apill').setAttribute('aria-expanded','false'); }
+  $('apill').addEventListener('click',function(e){ e.stopPropagation(); var open=$('amenu').hidden; closeMenu();
+    if(open){ $('amenu').hidden=false; $('am').classList.add('open'); this.setAttribute('aria-expanded','true'); } });
+  document.addEventListener('mousedown',function(e){ if(!$('am').contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('amenu').hidden){ closeMenu(); $('apill').focus(); } });
+  $('amenu').addEventListener('click',function(e){ if(e.target.closest('a')) closeMenu(); });
+  /* signing out starts the page over, like the stream page does: the database forgets the token first (at most 2.5 s) */
+  $('mout').addEventListener('click',function(){ var t=load('cdTok'); closeMenu(); document.body.classList.add('leaving');
+    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+    var go=function(){ location.reload(); }; if(!t){ go(); return; }
+    Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); });
+  /* the pom in the counter stirs a little now and then (Mott: very subtle) */
+  setInterval(function(){ if(!$('rpill').hidden&&!document.hidden&&Math.random()<.5) pomAnim('nudge'); },9000);
 
   /* ---------- the Shop popup: the top bar's rubies, account, Deck and Team open it (no stream page needed). It is the
      stream page in its ?lobby mode, in a frame, kept loaded once opened so it opens at once the next time. The frame
@@ -1451,10 +1514,11 @@ main>section{position:relative;z-index:1}
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||!fr||e.source!==fr.contentWindow) return; var d=e.data||{};
       if(d.cd==='close'){ close(); return; }
       if(d.cd!=='lobby') return;
-      if(d.known){ $('srnum').textContent=d.rubies|0; $('srub').hidden=!d.name; $('rnum').textContent=d.rubies|0; }
+      if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
       var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
     [].forEach.call(document.querySelectorAll('[data-shop]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-shop')); }); });
     $('dlink').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
+    $('twin').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
     /* back from Twitch's sign-in that started in the popup */
     var back=load('cdLobbyBack'); if(back){ try{ localStorage.removeItem('cdLobbyBack'); }catch(e){} setTimeout(function(){ open(back); },0); }
     return {open:open,close:close}; })();

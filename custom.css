@@ -1,10 +1,10 @@
 /* Chat Dungeon: the Customize side tab (custom.js). Uses the streamer page's own colours and fonts. */
 .sview.custv{padding:10px;gap:8px}
 .custv h3{margin-top:4px}
-.custv h3::before{content:"";flex:1 1 auto;height:3px;background:repeating-linear-gradient(270deg,#3a2d1a 0 6px,transparent 6px 9px)}
+.custv h3::before{content:"";flex:1 1 auto;height:3px;background:repeating-linear-gradient(270deg,#38232c 0 6px,transparent 6px 9px)}
 
 /* the stage: a patch of dungeon wall lit only by your chatbox */
-.cz-stage{position:sticky;top:0;z-index:3;flex:0 0 auto;height:148px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0b0806;border:3px solid #000;box-shadow:inset 0 0 0 1px #3a2d1a,0 -5px 0 8px var(--panel),0 8px 8px -2px var(--panel)}
+.cz-stage{position:sticky;top:0;z-index:3;flex:0 0 auto;height:148px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#09070b;border:3px solid #000;box-shadow:inset 0 0 0 1px #38232c,0 -5px 0 8px var(--panel),0 8px 8px -2px var(--panel)}
 .cz-wall{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .cz-stage::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 26px 8px rgba(0,0,0,.75);pointer-events:none}
 .cz-box{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:calc(100% - 56px);min-height:40px;margin:0;padding:9px 14px;box-sizing:border-box;background:none;border:0;border-radius:0;cursor:pointer;
@@ -34,13 +34,13 @@
 
 /* frames, backgrounds, effects */
 .cz-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.cz-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:2px 0 4px;cursor:pointer;overflow:hidden;background:#1d1610;border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 1px #3a2d1a;
+.cz-t{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;min-width:0;padding:2px 0 4px;cursor:pointer;overflow:hidden;background:#17131e;border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 1px #38232c;
   font-family:var(--display);font-size:15px;line-height:1;color:var(--parch-dim);transition:transform .16s cubic-bezier(.3,1.6,.6,1),background .16s,color .16s,box-shadow .16s}
 .cz-t canvas{display:block;max-width:100%;image-rendering:pixelated;transition:filter .2s,opacity .2s}
 .cz-t.cz-bg{padding-top:0;gap:4px}
 .cz-t.cz-bg canvas{width:100%!important;height:auto!important;aspect-ratio:34/16;border-bottom:2px solid #000}
-.cz-t:hover{background:#2a2016;transform:translateY(-2px)}
-.cz-t.on{background:#2a2016;color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame)}
+.cz-t:hover{background:#211b2a;transform:translateY(-2px)}
+.cz-t.on{background:#211b2a;color:var(--flame);box-shadow:inset 0 0 0 2px var(--flame)}
 .cz-t.locked canvas{filter:brightness(.78) saturate(.85)}
 .cz-t.locked.on canvas{filter:none}
 .cz-t.locked.on{box-shadow:inset 0 0 0 2px #6b5a3c;color:var(--parch)}
