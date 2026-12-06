@@ -42,7 +42,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <meta name="twitter:description" content="A dungeon crawler where chat fills every room with monsters it made up.">
 <meta name="twitter:image" content="https://chatdungeon.io/preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;700&family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* chatdungeon.io's front page. On a PC it is one screen that doesn't scroll (Mott picked the side rail, 2026-12-02): the
    game's first room on the left with a loading bar and then "Click to play" (no sign-in first), and Fill the Dungeon, every
@@ -445,8 +445,9 @@ main>section{position:relative;z-index:1}
 .tb .dot{position:absolute;right:-4px;top:-4px;width:9px;height:9px;background:var(--live);border:2px solid #000;border-radius:50%}
 .tb .pill,.tb .ib{cursor:pointer;transition:filter .12s,border-color .12s}
 .tb .pill:hover,.tb .ib:hover,.am.open .acct{filter:brightness(1.25);border-color:var(--edge)}
-.pill .num{font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:0}
-.pill .pom{display:block;width:22px;height:22px;margin:0 -1px;transform-origin:50% 100%}
+.pill .num{font-family:'Jersey 15',var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em}
+.pill.ruby{overflow:visible;padding-left:4px}
+.pill .pom{display:block;width:36px;height:36px;margin:-12px -5px -8px -7px;transform-origin:50% 100%;position:relative;z-index:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
 .pill.ruby:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
 .pill .pom.nudge{animation:pomnudge .7s ease-in-out}
 .pill .pom.got{animation:pomgot .22s ease-out}
