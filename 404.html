@@ -1453,6 +1453,89 @@ html.lobby body{background:#17121f}
 .dj-c em{font-size:12px}
 .dpmeter{height:18px!important;background:#0a0810!important;border:2px solid #000!important;border-radius:3px;box-shadow:none!important}
 .dpfill{background:linear-gradient(#ffb84d,#ff9a1f 45%,#e8780c)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)!important}
+
+/* ---- the Storefront (2026-12-06, Mott picked it): the Shop is pages, one per tab down the side (across the top when
+   narrow): Deals, Frames, Backgrounds, Effects, Poms, Oranges. Things for sale are cards; the picked look shows big on
+   top with its Buy button. The old shelves stay in the page, hidden (.sf-old): their buttons still do the buying. ---- */
+.sview.shopv{padding:0;gap:0;overflow:hidden;container-type:inline-size;container-name:sf}
+.sf{flex:1 1 auto;min-height:0;display:flex}
+.sf-rail{flex:0 0 190px;display:flex;flex-direction:column;gap:4px;padding:12px 10px;background:#0f0b15;border-right:2px solid #000;overflow:auto;scrollbar-width:none}
+.sf-rail button{display:flex;align-items:center;gap:9px;height:42px;padding:0 12px;background:none;border:0;border-radius:3px;font-family:var(--display);font-size:17px;color:var(--parch-dim);white-space:nowrap;cursor:pointer;text-align:left}
+.sf-rail button i{width:30px;display:flex;justify-content:center;flex:0 0 auto}
+.sf-rail button i img{width:30px;height:auto;image-rendering:pixelated}
+.sf-rail button:hover{color:var(--parch)}
+.sf-rail button[aria-selected=true]{background:var(--slab-hi);color:#ffe9a6;box-shadow:inset 3px 0 0 var(--flame)}
+.sf-rail hr{border:0;border-top:2px solid #000;margin:6px 4px;align-self:stretch}
+.sf-col{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;background:#17121f}
+.sf-pv{flex:0 0 auto;display:flex;align-items:stretch;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar);background:#0f0b15}
+.sf-stage{flex:1 1 auto;min-width:0;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(255,178,58,.18),rgba(10,8,16,0) 65%),#08050c}
+.sf-cb{position:relative;display:flex;align-items:center;color:#fff;white-space:nowrap;font-family:var(--body)}
+.sf-cb img{position:absolute;image-rendering:pixelated}
+.sf-cb span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.8)}
+.sf-inf{flex:0 0 230px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 16px;border-left:2px solid #000}
+.sf-inf b{font-family:var(--display);font-weight:500;font-size:22px;color:var(--parch)}
+.sf-inf small{font:400 13px var(--body);color:#8a7f96;margin-bottom:6px}
+.sf-buy{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:2px solid #000;border-radius:3px;cursor:pointer;font:700 17px var(--body);color:#fff;
+  text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 3px 0 rgba(0,0,0,.85);
+  background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.32) 47%,rgba(255,255,255,0) 54%),linear-gradient(#f0425a,#c41a34 55%,#a30f28);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.25),0 3px 0 #000}
+.sf-buy:hover{filter:brightness(1.12)}.sf-buy:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 1px 0 #000}
+.sf-buy .tag{display:inline-flex;align-items:center;gap:4px}
+.sf-buy.own,.sf-buy.gone{background:#17121f;box-shadow:inset 0 0 0 1px var(--mortar),0 2px 0 #000;color:var(--parch-dim);text-shadow:none;cursor:default}
+.sf-buy.wait{opacity:.6}.sf-buy.no{animation:shake .4s}
+.sf-mn{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 18px 22px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#472d38 transparent}
+.sf-sec{display:flex;align-items:baseline;gap:10px;margin:0;font-family:var(--display);font-weight:500;font-size:17px;color:var(--parch-dim)}
+.sf-sec small{margin-left:auto;font:600 13px var(--body);color:#8a7f96;font-variant-numeric:tabular-nums}
+.sf-none{margin:20px 0;text-align:center;font:400 14px var(--body);color:#8a7f96}
+.sf-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 14px;padding-bottom:14px}
+.sf-gr.pk{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 14px;grid-auto-rows:188px;padding-bottom:16px}
+.sf-hd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 10px}
+.sf-hd b{display:flex;align-items:center;gap:10px;font:700 46px/1 var(--body);color:#fff;text-shadow:0 4px 0 #000,0 0 26px rgba(232,50,74,.55)}
+.sf-hd span{font-family:var(--display);font-size:17px;color:#ff8a9c}
+.sf-ti{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;cursor:pointer;background:#08050c;border:3px solid;border-color:#6b475a #3a2230 #2c1924 #5a3a4b;outline:2px solid #000;border-radius:0;
+  box-shadow:inset 0 0 0 2px #000,0 6px 0 -1px rgba(0,0,0,.5),0 10px 16px rgba(0,0,0,.4);font-family:var(--display);font-size:17px;line-height:1;color:var(--parch);transition:transform .14s cubic-bezier(.3,1.4,.6,1),box-shadow .14s}
+.sf-ti::before,.sf-ti::after{content:"";position:absolute;width:5px;height:5px;background:#8a5f74;box-shadow:0 0 0 1px #000;top:-4px;z-index:1}
+.sf-ti::before{left:-4px}.sf-ti::after{right:-4px}
+.sf-ti img.lk{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sf-ti .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
+.sf-ti.bg .nm{top:8px;transform:none}
+.sf-ti.bg .nm b{font-weight:500;background:rgba(8,5,12,.82);padding:3px 9px 4px;border-radius:2px;box-shadow:0 0 0 2px #000}
+@media (hover:hover){ .sf-ti:hover{transform:translateY(-5px);box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)} }
+.sf-ti[aria-pressed=true]{transform:translateY(-5px);border-color:#ffd978 #c9962e #a87a1c #e9b84a;box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)}
+.sf-ti[aria-pressed=true] .nm{color:#ffe9a6}
+.sf-ti.gone img.lk,.sf-ti.own img.lk{opacity:.55}
+.sf-stk{position:absolute;left:50%;bottom:-15px;z-index:2;transform:translateX(-50%) rotate(-2deg);display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 7px;border:2px solid #000;border-radius:3px;font:700 15px var(--body);color:#fff;white-space:nowrap;
+  text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 3px 0 rgba(0,0,0,.85);
+  background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.38) 46%,rgba(255,255,255,0) 54%),linear-gradient(#f0425a,#c41a34 55%,#a30f28);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #000}
+.sf-stk s{color:#ffc2cb;font-size:12px;font-weight:500;text-shadow:none}
+.sf-stk.own{background:#17121f;box-shadow:inset 0 0 0 1px var(--mortar),0 2px 0 #000;color:var(--parch-dim);text-shadow:none;transform:translateX(-50%);padding:0 10px}
+.sf-stk.usd{background:linear-gradient(#ffe9a6,#ffb23a);color:#2a1606;text-shadow:none;padding:0 14px;transform:translateX(-50%);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 3px 0 #000}
+.sf-rib{position:absolute;left:-2px;top:-2px;z-index:2;background:var(--good);color:#0a1a08;font:700 12px var(--body);padding:3px 8px}
+/* a pack card: art on a glow, the amount big, the price on the bottom edge */
+.sf-ti.pk{flex-direction:column;gap:6px;padding:14px 8px 24px;--g:232,50,74;background:radial-gradient(ellipse 85% 60% at 50% 52%,rgba(var(--g),.34),rgba(var(--g),0) 72%),#08050c}
+.sf-ti.pk.or{--g:255,154,31}
+.sf-ti.pk .art{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.sf-ti.pk .art img{display:block;height:min(84px,100%);width:auto;image-rendering:pixelated}
+.sf-ti.pk .art img+img{margin-left:-22px}
+.sf-ti.pk .am{font:700 26px var(--body);color:#fff;text-shadow:0 3px 0 #000;display:flex;align-items:center;gap:6px}
+.sf-ti.pk.poor{filter:saturate(.5) brightness(.8)}.sf-ti.pk.lock{filter:grayscale(.8) brightness(.7)}
+.sf-say{flex:0 0 auto;min-height:34px;display:flex;align-items:center;padding:0 16px;border-top:2px solid #000;background:#0f0b15}
+.sf-say .bubble{all:unset;font:500 13px var(--body);color:var(--parch-dim)}
+.sf-say .bubble.bad{color:var(--bad)}
+.shopv .shoptw.sf-tw{margin:0 0 4px;align-self:stretch;min-height:42px}
+@container sf (max-width:699px){
+  .sf{flex-direction:column}
+  .sf-rail{flex:0 0 auto;flex-direction:row;padding:6px 8px 0;border-right:0;border-bottom:2px solid #000;gap:2px}
+  .sf-rail button{flex:0 0 auto;flex-direction:column;gap:2px;height:52px;padding:4px 9px;font-size:13px;justify-content:center}
+  .sf-rail button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--flame)}
+  .sf-rail hr{border-top:0;border-left:2px solid #000;margin:6px 2px}
+  .sf-pv{flex-direction:column}.sf-stage{height:104px;flex:0 0 auto}
+  .sf-inf{flex:0 0 auto;flex-direction:row;align-items:center;border-left:0;border-top:2px solid #000;padding:8px 12px;gap:10px}
+  .sf-inf b{font-size:18px}.sf-inf small{display:none}.sf-buy{margin-left:auto;padding:0 16px;height:40px}
+  .sf-mn{padding:12px 12px 20px}
+  .sf-gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px}
+  .sf-gr.pk{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}
+  .sf-hd b{font-size:34px}
+}
 </style>
 
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226"
@@ -1602,8 +1685,10 @@ html.lobby body{background:#17121f}
           <div class="sview rewv" id="rewv" data-view="rewards" hidden></div>
           <div class="sview questv" data-view="quests" hidden></div>
           <div class="sview shopv" data-view="shop" hidden>
+            <div class="sf" id="sf"><nav class="sf-rail" id="sfrail" aria-label="Shop pages"></nav><div class="sf-col"><div class="sf-pv" id="sfpv" hidden></div><div class="sf-mn" id="sfmn"></div><div class="sf-say"><div class="bubble" id="shopmsg" role="status" aria-live="polite"></div></div></div></div>
+            <div class="sf-old" hidden>
             <div class="awning" aria-hidden="true"></div>
-            <div class="keeper"><span class="kp" id="keeper" data-px="keeper:72"></span><div class="bubble" id="shopmsg" role="status" aria-live="polite"></div></div>
+            <div class="keeper"><span class="kp" id="keeper" data-px="keeper:72"></span><div class="bubble" id="shopmsg0"></div></div>
             <button type="button" class="twbtn shoptw" id="shoptw" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in with Twitch to buy</span></button>
             <h3><span data-px="suns:24"></span>Oranges<small class="pwhere" id="pwhere" hidden></small></h3>
             <div class="shelf" id="dppacks"></div>
@@ -1622,6 +1707,7 @@ html.lobby body{background:#17121f}
               <span></span>
               <button type="button" class="item locked" id="chestbtn"><span class="ii"><span data-px="chest:60"></span><span class="lk" data-px="lock:24"></span></span><span class="il">Coming soon</span></button>
               <span></span>
+            </div>
             </div>
           </div>
           <div class="sview collv" data-view="collection" hidden></div>
@@ -3390,7 +3476,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ p.hidden=p.getAttribute('data-view')!==t; });
-    if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); }
+    if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); sfDraw(); }
     $('tbgear').setAttribute('aria-pressed',t==='account'?'true':'false');
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
@@ -3438,8 +3524,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     return d?d+'d '+h+'h':h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':s+'s'; }
   function dealsLoad(){ if(!ON||deals.busy) return; deals.busy=true;
     rpc('shop_state',withTok({q_name:me||''})).then(function(j){ deals.busy=false; deals.j=j; deals.at=Date.now(); dealsDraw(); },function(){ deals.busy=false; }); }
-  function dealsDraw(){ var box=$('deals'), j=deals&&deals.j; if(!box) return; if(!j||!j.on){ box.textContent=''; box._k=''; return; }
-    var key=JSON.stringify(j)+'|'+pts.rubies+'|'+powerOver(); if(box._k===key) return; box._k=key; box.textContent='';
+  function dealsDraw(){ var box=$('deals'), j=deals&&deals.j; if(!box) return; if(!j||!j.on){ box.textContent=''; box._k=''; sfDraw(); return; }
+    var key=JSON.stringify(j)+'|'+pts.rubies+'|'+powerOver(); if(box._k===key){ sfDraw(); return; } box._k=key; box.textContent='';
     [['always','Looks','palette',j.always||[],null],['daily','Daily deals','suns',(j.daily||{}).offers||[],(j.daily||{}).ends],['weekly','Weekly deals','chest',(j.weekly||{}).offers||[],(j.weekly||{}).ends]].forEach(function(s){
       if(!s[3].length) return;
       var pl=document.createElement('div'); pl.className='plank'; pl.setAttribute('aria-hidden','true'); box.appendChild(pl);
@@ -3455,7 +3541,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         b.addEventListener('mouseenter',function(){ if(Date.now()<deals.quiet) return; if(own) smsg('You have the '+dealName(o)+'. Wear it in Customize.'); else if(gone) smsg('Sold out. Come back when the deals change.');
           else smsg(dealName(o)+' for '+o.price+' poms'+(o.was?' (was '+o.was+')':'')+(o.lim>1&&o.left!=null?', '+o.left+' left':'')+'.'); });
         sh.appendChild(b); }); });
-    dealLooks(box); }
+    dealLooks(box); sfDraw(); }
   /* a look is drawn by the Customize tab's own engine (custom.js, window.CDBOX), as the Quests tab draws its rewards */
   function dealLooks(box){ var E=window.CDBOX; if(!E) return;
     [].forEach.call(box.querySelectorAll('canvas[data-look]'),function(cv){ var a=cv.getAttribute('data-look').split(':'), B=new E.Buf(34,20), G={x:6,y:6,w:22,h:8}, T=E.tones(E.rgb('#ffb23a')), st={frame:'plain',bg:'plain'};
@@ -3476,8 +3562,62 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       else smsg('The '+dealName(o)+' is yours. Wear it in Customize.','ok');
       drawTop(); setTimeout(dealsDraw,620);
     }).catch(function(e){ b.classList.remove('wait'); var m=String(e&&e.message||''); smsg(DEAL_ERR[m]||SPEND_ERR[m]||srvErr(e),'bad'); once(b,'no',450); dealsLoad(); }); }
-  setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden) return; var due=false;
-    [].forEach.call(document.querySelectorAll('#deals .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
+
+  /* ---- the Storefront: draws the Shop's pages from what the page already knows (shop_state's looks and deals, the
+     Orange packs in my_points, the pom packs in the old shelf). Buying goes through the same code as before: a look or a
+     deal through buyDeal, a pack by pressing its old shelf button. ---- */
+  var SF={tab:'',sel:null,key:''};
+  function sfPng(B){ var c=document.createElement('canvas'); c.width=B.w; c.height=B.h; var x=c.getContext('2d'), im=x.createImageData(B.w,B.h); im.data.set(B.d); x.putImageData(im,0,0); return c.toDataURL(); }
+  function sfLook(item,W,H){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), B=new E.Buf(W,H), T=E.tones(E.rgb('#ffb23a')), G={x:5,y:6,w:W-10,h:H-12}, x, y, k;
+    try{ if(a[0]==='bg'&&E.BGS[a[1]]){ for(y=0;y<H;y++) for(x=0;x<W;x++){ k=E.BGS[a[1]].at(x,y); B.put(x,y,k?E.mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
+      else { E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7+G.w); } }catch(e){}
+    return '<img class="lk" alt="" src="'+sfPng(B)+'">'; }
+  function sfSample(item){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), z=2, w=118, h=21, M=E.M, B=new E.Buf(w+2*M,h+2*M), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb('#ffb23a'));
+    try{ E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:a[0]==='bg'&&E.BGS[a[1]]?a[1]:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7); }catch(e){}
+    return '<div class="sf-cb" style="width:'+w*z+'px;height:'+h*z+'px;padding:0 '+7*z+'px;font-size:15px"><img alt="" src="'+sfPng(B)+'" style="left:'+(-M*z)+'px;top:'+(-M*z)+'px;width:'+B.w*z+'px;height:'+B.h*z+'px"><span><b style="color:'+E.hex(T.name)+'">'+esc(shownName()||'you')+'</b>: a goose with a gun</span></div>'; }
+  function sfKind(o){ return o.kind==='look'?String(o.item).split(':')[0]:o.kind; }
+  function sfShort(o){ var n=String(o.item).split(':')[1]||''; return n.charAt(0).toUpperCase()+n.slice(1); }
+  function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
+    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold',34,20)],['bg','Backgrounds',sfLook('bg:checker',34,20)],['effect','Effects',sfLook('effect:sparkles',34,20)],null,['poms','Poms',pix('ruby',24)]];
+    if(!LOBBY) tabs.push(['oranges','Oranges',pix('suns',24)]);
+    if(!SF.user||!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab=dly.length||wky.length?'deals':alw.length?'frame':'poms';
+    var key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.tab,SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); if(SF.key===key) return; SF.key=key;
+    rail.textContent=''; tabs.forEach(function(t){ if(!t){ rail.appendChild(document.createElement('hr')); return; } var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',t[0]===SF.tab?'true':'false');
+      b.innerHTML='<i>'+t[2]+'</i>'+t[1]; b.addEventListener('click',function(){ SF.tab=t[0]; SF.user=true; SF.sel=null; smsg(''); sfDraw(); }); rail.appendChild(b); });
+    var tw=$('shoptw'); if(tw&&tw.parentNode===mn) document.querySelector('.sf-old').appendChild(tw);
+    mn.textContent=''; var looks=[];
+    function sec(name,ends){ var h=document.createElement('h3'); h.className='sf-sec'; h.innerHTML=esc(name)+(ends?'<small class="dleft" data-ends="'+esc(ends)+'" title="New deals then">'+dealLeft(ends)+'</small>':''); mn.appendChild(h); }
+    function grid(cls){ var g=document.createElement('div'); g.className='sf-gr'+(cls?' '+cls:''); mn.appendChild(g); return g; }
+    function none(t){ var p=document.createElement('p'); p.className='sf-none'; p.textContent=t; mn.appendChild(p); }
+    function lookTile(g,o){ var k=sfKind(o), own=!!o.owned, gone=o.left===0, off=o.was?Math.round(100-100*o.price/o.was):0, b=document.createElement('button'); b.type='button'; looks.push(o);
+      b.className='sf-ti '+k+(own?' own':'')+(gone?' gone':''); b.setAttribute('aria-pressed',SF.sel===o.id?'true':'false'); b.title=dealName(o);
+      b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+sfLook(o.item,44,26)+'<span class="nm">'+(k==='bg'?'<b>'+esc(sfShort(o))+'</b>':esc(sfShort(o)))+'</span>'+
+        '<span class="sf-stk'+(own||gone?' own':'')+'">'+(own?'Owned':gone?'Sold out':RUBY_SVG+(o.was?'<s>'+esc(o.was)+'</s>':'')+esc(o.price))+'</span>';
+      b.addEventListener('click',function(){ SF.sel=o.id; sfDraw(); }); g.appendChild(b); }
+    function packTile(g,cls,art,amount,tag,tagCls,rib,onclick,state){ var b=document.createElement('button'); b.type='button'; b.className='sf-ti pk '+cls+(state?' '+state:'');
+      b.innerHTML=(rib?'<span class="sf-rib">'+esc(rib)+'</span>':'')+'<span class="art">'+art+'</span><span class="am">'+amount+'</span><span class="sf-stk '+tagCls+'">'+tag+'</span>'; b.addEventListener('click',function(){ onclick(b); }); g.appendChild(b); return b; }
+    function offers(list){ var g=null; list.forEach(function(o){ if(o.kind==='power'){ if(LOBBY) return; g=g||grid(); packTile(g,'or',pix(PACK_ART[o.item>=1000?2:o.item>=300?1:0],72),'+'+esc((+o.item||0).toLocaleString('en-US'))+SUN_SVG,o.left===0?'Sold out':RUBY_SVG+(o.was?'<s>'+esc(o.was)+'</s>':'')+esc(o.price),o.left===0?'own':'',o.was?'-'+Math.round(100-100*o.price/o.was)+'%':'',function(b){ buyDeal(o,b); },pts.rubies<o.price?'poor':''); }
+        else { g=g||grid(); lookTile(g,o); } }); return !!g; }
+    if(SF.tab==='deals'){ var any=false;
+      if(dly.length){ sec('Daily deals',(j.daily||{}).ends); any=offers(dly)||any; }
+      if(wky.length){ sec('Weekly deals',(j.weekly||{}).ends); any=offers(wky)||any; }
+      if(!any) none('No deals right now. Come back soon.'); }
+    else if(SF.tab==='poms'){ var hd=document.createElement('div'); hd.className='sf-hd'; hd.innerHTML='<b>'+RUBY_SVG.replace('width="24" height="24"','width="44" height="44"')+esc((pts.rubies|0).toLocaleString('en-US'))+'</b><span>Your poms</span>'; if(pts.account) mn.appendChild(hd); var g=grid('pk'), k=0;
+      [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(ob){ var n=ob.getAttribute('data-n'), art=''; k++; for(var q=0;q<Math.min(3,k);q++) art+='<img alt="" src="/pom/'+(q===1?'half':'whole')+'.png">';
+        packTile(g,'',art,esc(n)+RUBY_SVG,'$'+esc(ob.getAttribute('data-usd')),'usd',ob.classList.contains('best')?'Best value':'',function(){ ob.click(); }); }); }
+    else if(SF.tab==='oranges'){ var g2=grid('pk'), ks=Object.keys(pts.packs||{}).sort(function(a,b){ return a-b; }), over=powerOver();
+      if(!ks.length) none('Open a stream to buy Oranges for it.');
+      ks.forEach(function(k,i){ packTile(g2,'or',pix(PACK_ART[Math.min(i,2)],72),'+'+esc((+k).toLocaleString('en-US'))+SUN_SVG,RUBY_SVG+esc(pts.packs[k]),'','',function(b){ var ob=document.querySelector('#dppacks [data-pack="'+k+'"]'); if(ob) ob.click(); },over?'lock':pts.rubies<(pts.packs[k]|0)?'poor':''); }); }
+    else { var mine=alw.filter(function(o){ return sfKind(o)===SF.tab; }); if(mine.length){ var g3=grid(); mine.forEach(function(o){ lookTile(g3,o); }); } else none('Nothing here yet. New ones are on the way.'); }
+    /* the picked look, big, with its Buy button (the first one for sale when nothing is picked) */
+    var cur=null; looks.forEach(function(o){ if(o.id===SF.sel) cur=o; }); if(!cur&&looks.length){ cur=looks.filter(function(o){ return !o.owned&&o.left!==0; })[0]||looks[0]; SF.sel=cur.id; [].forEach.call(mn.querySelectorAll('.sf-ti:not(.pk)'),function(b,i){ b.setAttribute('aria-pressed',looks[i]===cur?'true':'false'); }); SF.key=''; SF.key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.tab,SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); }
+    pv.hidden=!cur; pv.textContent='';
+    if(cur){ var own=!!cur.owned, gone=cur.left===0; pv.innerHTML='<div class="sf-stage">'+sfSample(cur.item)+'</div><div class="sf-inf"><b>'+esc(sfShort(cur))+'</b><small>'+esc({frame:'Frame',bg:'Background',effect:'Effect'}[sfKind(cur)]||'')+' for your chats</small></div>';
+      var bb=document.createElement('button'); bb.type='button'; bb.className='sf-buy'+(own?' own':gone?' gone':''); bb.innerHTML=own?'Owned':gone?'Sold out':'Buy <span class="tag">'+RUBY_SVG+esc(cur.price)+'</span>';
+      bb.addEventListener('click',function(){ buyDeal(cur,bb); }); pv.lastChild.appendChild(bb); }
+    if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); } }
+  setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden) return; var due=false; sfDraw();
+    [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
   $('mcustom').addEventListener('click',function(){ closeMenu(); var cz=document.querySelector('.stabs [data-side=custom]'); sideTab(cz&&!cz.hidden?'custom':'avatar',true); });
