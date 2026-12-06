@@ -92,7 +92,99 @@
       deco:function(B,G,T){ var pal={k:C('#2a1505'),y:C('#ffd75e'),Y:C('#c98a14'),o:C('#fff0a8'),u:T.c,U:T.hi,D:T.lo},
           crown=['.k...k...k.','kok.kok.kok','kyykyoykyyk','kyyyyyyyyyk','kyuyyUyyuyk','kYYYYYYYYYk','.kkkkkkkkk.'], gem=['.kkk.','kUuuk','kuuDk','kuDDk','.kkk.'];
         B.stamp(gem,pal,G.x-3,G.y-3); B.stamp(gem,pal,G.x+G.w-2,G.y-3,true); B.stamp(gem,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(gem,pal,G.x+G.w-2,G.y+G.h-2,true,true);
-        B.stamp(crown,pal,Math.round(G.x+G.w/2)-5,G.y-7); }}
+        B.stamp(crown,pal,Math.round(G.x+G.w/2)-5,G.y-7); }},
+    /* ---- second set (2026-12-06): ten more frames, the dungeon's own furniture ---- */
+    stone:{name:'Stone',
+      ring:function(L,x,y,G){ var hz=y<G.y+1||y>=G.y+G.h-1, s=(hz?x-G.x:y-G.y)+70, per=hz?7:5, c;
+        if(L===2) return C('#19181b'); if(s%per===0) return C('#2b2a2e');
+        c=L===1?(lit(x,y,G)?C('#c4c0b6'):C('#6f6c68')):C('#908d86'); return mix(c,BLACK,hash(Math.floor(s/per),hz?1:2)*.22); },
+      deco:function(B,G){ var pal={k:C('#19181b'),l:C('#c4c0b6'),m:C('#908d86'),d:C('#5c5a57'),g:C('#4f9a3a'),G:C('#86dc5c')},
+          blk=['kkkkkk','kllllk','klmmmk','klmmdk','kmmddk','kkkkkk'], x;
+        B.stamp(blk,pal,G.x-3,G.y-3); B.stamp(blk,pal,G.x+G.w-3,G.y-3); B.stamp(blk,pal,G.x-3,G.y+G.h-3); B.stamp(blk,pal,G.x+G.w-3,G.y+G.h-3);
+        B.stamp(['.g..G.','gGgGgg','.gGg.G'],pal,G.x-4,G.y+G.h-1);                                  /* moss on the low left stone */
+        if(G.w>=40){ x=Math.round(G.x+G.w*.68); B.stamp(['G.g..G','gGgGgg'],pal,x,G.y-3); x=Math.round(G.x+G.w*.3); B.put(x,G.y-2,pal.k); B.put(x+1,G.y-1,pal.k); B.put(x+1,G.y,pal.k); B.put(x+2,G.y+1,pal.k,.7); } }},
+    timber:{name:'Timber',
+      ring:function(L,x,y,G){ var hz=y<G.y+1||y>=G.y+G.h-1, a=hz?x:y, b=hz?y:x, c;
+        if(L===2) return C('#2a1608'); c=L===1?(lit(x,y,G)?C('#c98f4e'):C('#74441b')):C('#9c642c');
+        return hash(Math.floor(a/3),b)>.66?mix(c,BLACK,.22):c; },
+      deco:function(B,G){ var pal={k:C('#2a1608'),w:C('#9c642c'),W:C('#c98f4e'),d:C('#74441b'),n:C('#d9dee6'),N:C('#6c737d')},
+          end=['.kkkkk.','kWWWWWk','kWnNwwk','kwNkwdk','kwwwddk','kwdddkk','.kkkkk.'], n=Math.max(1,Math.round(G.w/18)), i, x;
+        for(i=1;i<n;i++){ x=Math.round(G.x+G.w*i/n); B.put(x,G.y-2,pal.k); B.put(x,G.y-1,pal.k); B.put(x,G.y,pal.k); B.put(x-2,G.y-1,pal.n); B.put(x+2,G.y-1,pal.n);
+          B.put(x+3,G.y+G.h-1,pal.k); B.put(x+3,G.y+G.h,pal.k); B.put(x+3,G.y+G.h+1,pal.k); B.put(x+1,G.y+G.h,pal.n); B.put(x+5,G.y+G.h,pal.n); }
+        B.stamp(end,pal,G.x-4,G.y-4); B.stamp(end,pal,G.x+G.w-3,G.y-4,true); B.stamp(end,pal,G.x-4,G.y+G.h-3,false,true); B.stamp(end,pal,G.x+G.w-3,G.y+G.h-3,true,true); }},
+    chains:{name:'Chains',
+      ring:function(L,x,y,G){ var hz=y<G.y+1||y>=G.y+G.h-1, m=((hz?x-G.x:y-G.y)+78)%6, li=lit(x,y,G);      /* a link lying flat, then one seen edge on */
+        if(L===1) return m===0||m===4?(li?C('#e1e6ee'):C('#8a919c')):m===5?(li?C('#aeb5bf'):C('#6c737d')):C('#15171b');
+        if(m>=1&&m<=3) return L===2?(li?C('#e1e6ee'):C('#8a919c')):C('#6c737d'); return L===0?C('#15171b'):null; },
+      deco:function(B,G,T){ var pal={k:C('#15171b'),l:C('#e1e6ee'),m:C('#8a919c'),y:C('#f0b429'),Y:C('#c98a14'),o:C('#fff0a8'),u:T.c,U:T.hi},
+          lock=['..kkkkk..','.kllllmk.','.klk.kmk.','kkkkkkkkk','kyoyyyyYk','kyyykyyYk','kyyykyYYk','kYYYYYYYk','.kkkkkkk.'],
+          ring=['.kkk.','klmmk','km.mk','kmmmk','.kkk.'];
+        B.stamp(ring,pal,G.x-3,G.y-3); B.stamp(ring,pal,G.x+G.w-2,G.y-3,true); B.stamp(ring,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(ring,pal,G.x+G.w-2,G.y+G.h-2,true,true);
+        B.stamp(lock,pal,Math.round(G.x+G.w/2)-4,G.y-7); }},
+    torches:{name:'Torches',
+      ring:function(L,x,y,G){ return L===2?C('#0f0d0c'):L===1?(lit(x,y,G)?C('#7a6654'):C('#3a3029')):C('#54463b'); },
+      deco:function(B,G,T){ var pal={k:C('#0f0d0c'),b:C('#8a5a2a'),B:C('#54361a'),i:C('#7a6654'),w:mix(T.hi,WHITE,.7),U:T.hi,u:T.c,D:T.lo},
+          torch=['...u...','..uU...','..UUu..','.uUwUu.','.UwwwU.','uUwwwUu','.uUwUu.','kiiiiik','.kbBbk.','..kBk..'],
+          stud=['.kkk.','kiiik','kiDik','kiiik','.kkk.'];
+        B.stamp(torch,pal,G.x-4,G.y-8); B.stamp(torch,pal,G.x+G.w-3,G.y-8,true);
+        B.stamp(stud,pal,G.x-3,G.y+G.h-2); B.stamp(stud,pal,G.x+G.w-2,G.y+G.h-2);
+        B.put(G.x-1,G.y-9,T.hi,.7); B.put(G.x+G.w+1,G.y-10,T.hi,.6); }},
+    crystal:{name:'Crystal',
+      ring:function(L,x,y,G,T){ var f=((x+y*2)%6+6)%6; return L===2?T.lo:L===1?(f<2?mix(T.hi,WHITE,.6):f<4?T.hi:T.c):(f<3?T.c:mix(T.c,BLACK,.3)); },
+      deco:function(B,G,T){ var dk=mix(T.lo,BLACK,.6), w=mix(T.hi,WHITE,.8), top=G.y-3, bot=G.y+G.h+2, R=G.x+G.w;
+        function shard(x,y,h,dy){ var j, yy;      /* one crystal, three wide: a lit face, a middle, a dark face, and a point */
+          for(j=0;j<h;j++){ yy=y+dy*j; if(j>=h-1){ B.put(x+1,yy,w); B.put(x,yy,dk,.8); B.put(x+2,yy,dk,.8); continue; }
+            B.put(x-1,yy,dk); B.put(x+3,yy,dk); B.put(x,yy,j===h-2?T.hi:w); B.put(x+1,yy,j>=h-3?w:T.hi); B.put(x+2,yy,j&1?T.c:T.lo); }
+          B.put(x+1,y+dy*h,dk,.8); }
+        shard(G.x+2,top,3,-1); shard(G.x-4,top+2,5,-1); shard(G.x-1,top,6,-1);
+        shard(R-5,top,4,-1); shard(R,top+1,3,-1);
+        shard(R-4,bot,3,1); shard(R+1,bot-2,5,1); shard(R-1,bot,5,1); shard(G.x-2,bot-1,3,1); shard(G.x+2,bot,2,1);
+        if(G.w>=40){ shard(Math.round(G.x+G.w*.6),top,3,-1); shard(Math.round(G.x+G.w*.6)+3,top,5,-1); shard(Math.round(G.x+G.w*.32),bot,4,1); shard(Math.round(G.x+G.w*.32)+3,bot,2,1); } }},
+    slime:{name:'Slime',
+      ring:function(L,x,y,G,T){ return L===0?T.lo:L===2&&lit(x,y,G)&&hash(x,y)>.6?mix(T.hi,WHITE,.6):L===2?T.c:mix(T.c,T.hi,.35); },
+      deco:function(B,G,T){ var n=Math.max(2,Math.round(G.w/5)), i, k, x, len, dk=mix(T.lo,BLACK,.35), sh=mix(T.hi,WHITE,.7);
+        for(i=0;i<n;i++){ x=Math.round(G.x+1+(i+hash(i,71)*.8)*(G.w-3)/n); len=Math.floor(hash(i,72)*4.6); if(!len) continue;      /* drips off the bottom lip, a fat drop at each end */
+          for(k=0;k<len;k++){ B.put(x,G.y+G.h+2+k,T.c); B.put(x+1,G.y+G.h+2+k,k<len-1||len>2?mix(T.c,T.lo,.5):T.c,k<len-1?1:len>2?1:0); }
+          if(len>2){ B.put(x-1,G.y+G.h+len,T.c); B.put(x+2,G.y+G.h+len,T.lo); B.put(x,G.y+G.h+len,sh); }
+          B.put(x,G.y+G.h+2+len,dk,.55); B.put(x-1,G.y+G.h+2,T.c); B.put(x+2,G.y+G.h+2,T.c); }
+        for(i=0;i<n;i++){ x=Math.round(G.x+2+(i+hash(i,73))*(G.w-5)/n); if(hash(i,74)>.5) continue;                                   /* blobs sitting on the top lip */
+          B.put(x,G.y-3,T.c); B.put(x+1,G.y-3,T.c); B.put(x+2,G.y-3,mix(T.c,T.lo,.4)); if(hash(i,75)>.5){ B.put(x,G.y-4,sh); B.put(x+1,G.y-4,T.c); } } }},
+    ice:{name:'Ice',
+      ring:function(L,x,y,G){ return L===2?C('#1f5580'):L===1?(lit(x,y,G)?C('#f2fbff'):C('#7cc4ee')):(((x+y)%5)===0?C('#f2fbff'):C('#a9defa')); },
+      deco:function(B,G){ var n=Math.max(3,Math.round(G.w/4)), i, k, x, len, w=C('#f2fbff'), a=C('#a9defa'), b=C('#7cc4ee'), d=C('#1f5580');
+        for(i=0;i<n;i++){ x=Math.round(G.x+(i+.2+hash(i,81)*.6)*(G.w-2)/n); len=1+Math.floor(hash(i,82)*hash(i,83)*6);                 /* icicles */
+          for(k=0;k<len;k++){ B.put(x,G.y+G.h+2+k,k===0?w:a); if(k<len-1){ B.put(x+1,G.y+G.h+2+k,b); if(k<len-3) B.put(x-1,G.y+G.h+2+k,w); } }
+          B.put(x,G.y+G.h+2+len,d,.5); }
+        for(x=G.x-1;x<=G.x+G.w;x++){ k=hash(Math.floor((x+1)/4),84); len=k>.7?3:k>.3?2:1; if((x+1)%4===0||(x+1)%4===3) len--;        /* snow lying in drifts on the top lip */
+          B.put(x,G.y-2,WHITE); for(i=0;i<len;i++) B.put(x,G.y-3-i,WHITE); B.put(x,G.y-1,a,.6); }
+        B.put(G.x-2,G.y-2,WHITE); B.put(G.x+G.w+1,G.y-2,WHITE); B.put(G.x-2,G.y-1,WHITE); B.put(G.x+G.w+1,G.y-1,WHITE); B.put(G.x-3,G.y-1,a); B.put(G.x+G.w+2,G.y-1,a); }},
+    cobweb:{name:'Cobweb',
+      ring:function(L,x,y,G){ return L===2?C('#141017'):L===1?(lit(x,y,G)?C('#6a5f72'):C('#3a3340')):C('#4a4152'); },
+      deco:function(B,G,T){ var w=C('#e9e4ef'), g=C('#a59db0'), i, pal={k:C('#141017'),s:C('#2a2230'),u:T.c,U:T.hi}, spider=['k.kkk.k','.ksssk.','kkusukk','.ksssk.','k.k.k.k'], cx=Math.round(G.x+G.w*.7);
+        function web(ox,oy,sx,sy){ var r, q;      /* a web strung across the inside of a corner: three spokes, two sagging threads */
+          B.line(ox,oy,ox+sx*5,oy+sy*5,w,.8); B.line(ox,oy,ox+sx*7,oy+sy*2,w,.75); B.line(ox,oy,ox+sx*2,oy+sy*7,w,.75);
+          for(r=4;r<=8;r+=4){ q=Math.round(r*.5); B.line(ox+sx*r,oy,ox+sx*q,oy+sy*q,g,.8); B.line(ox+sx*q,oy+sy*q,ox,oy+sy*r,g,.8); } }
+        web(G.x,G.y,1,1); web(G.x+G.w-1,G.y+G.h-1,-1,-1);
+        B.line(G.x+G.w+1,G.y-2,G.x+G.w+4,G.y-5,w,.8); B.line(G.x+G.w+1,G.y-2,G.x+G.w+5,G.y-2,g,.7); B.line(G.x+G.w+1,G.y-2,G.x+G.w+1,G.y-6,g,.7); B.line(G.x+G.w+4,G.y-2,G.x+G.w+1,G.y-5,g,.7);      /* and a scrap of one off the far corner */
+        B.put(cx+3,G.y+G.h+2,g,.9); B.stamp(spider,pal,cx,G.y+G.h+3); }},
+    runes:{name:'Runes',
+      ring:function(L,x,y,G){ return L===2?C('#0b0a12'):L===1?(lit(x,y,G)?C('#4a4266'):C('#211d30')):C('#2f2944'); },
+      deco:function(B,G,T){ var GL=[['u.u','.u.','u.u'],['uuu','.u.','.u.'],['u..','uuu','u..'],['.u.','u.u','.u.'],['u.u','uuu','..u'],['uu.','.u.','.uu'],['u.u','u.u','.u.'],['.u.','uuu','.u.']],
+          pal={u:T.hi,k:C('#0b0a12'),c:T.c,w:mix(T.hi,WHITE,.7),D:T.lo}, gem=['.kkk.','kwcck','kcccD','kccDD','.kDD.'], n=Math.max(1,Math.floor((G.w-8)/6)), m=Math.floor((G.h-6)/6), i, x0=Math.round(G.x+(G.w-n*6)/2)+1, y0=Math.round(G.y+(G.h-m*6)/2)+1;
+        for(i=0;i<n;i++){ B.stamp(GL[Math.floor(hash(i,91)*8)],pal,x0+i*6,G.y-2); B.stamp(GL[Math.floor(hash(i,92)*8)],pal,x0+i*6,G.y+G.h-1); }
+        for(i=0;i<m;i++){ B.stamp(GL[Math.floor(hash(i,93)*8)],pal,G.x-2,y0+i*6); B.stamp(GL[Math.floor(hash(i,94)*8)],pal,G.x+G.w-1,y0+i*6); }
+        B.stamp(gem,pal,G.x-3,G.y-3); B.stamp(gem,pal,G.x+G.w-2,G.y-3,true); B.stamp(gem,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(gem,pal,G.x+G.w-2,G.y+G.h-2,true,true); }},
+    mimic:{name:'Mimic',
+      ring:function(L,x,y,G){ var hz=y<G.y+1||y>=G.y+G.h-1; if(L===2) return C('#2a1608');
+        if(L===1) return lit(x,y,G)?C('#ffd75e'):C('#c98a14'); return hash(Math.floor((hz?x:y)/3),hz?y:x)>.6?C('#74441b'):C('#9c642c'); },
+      deco:function(B,G,T){ var pal={k:C('#2a1608'),w:C('#fbf5e3'),s:C('#cfc3a4'),y:C('#ffd75e'),Y:C('#c98a14'),u:T.c,U:T.hi,p:C('#ff6f9a'),P:C('#c93d6b')},
+          eye=['..kkkkk..','.kwwwwwk.','kwwuuUwwk','kwwukuwwk','kwwuuuwwk','.kwwwwwk.','..kkkkk..'], band=['kkkkk','kyyyk','kyYyk','kyyYk','kkkkk'], tongue=['kpppk','kpPpk','kpPpk','.kpk.'],
+          n=Math.max(2,Math.floor((G.w-10)/4)), x0=Math.round(G.x+(G.w-n*4)/2), i, x, cx=Math.round(G.x+G.w/2), mid;
+        for(i=0;i<n;i++){ x=x0+i*4; mid=Math.abs(x+1-cx)<7;                                           /* teeth: up off the top lip, down off the bottom one */
+          if(!mid){ B.put(x,G.y-3,pal.w); B.put(x+1,G.y-3,pal.w); B.put(x+2,G.y-3,pal.s); B.put(x+1,G.y-4,pal.w); B.put(x+1,G.y-5,pal.w,hash(i,95)>.5?1:0); }
+          if(!(G.w>=40&&Math.abs(x+1-cx)<4)){ B.put(x,G.y+G.h+2,pal.w); B.put(x+1,G.y+G.h+2,pal.w); B.put(x+2,G.y+G.h+2,pal.s); B.put(x+1,G.y+G.h+3,pal.s); } }
+        B.stamp(band,pal,G.x-3,G.y-3); B.stamp(band,pal,G.x+G.w-2,G.y-3,true); B.stamp(band,pal,G.x-3,G.y+G.h-2,false,true); B.stamp(band,pal,G.x+G.w-2,G.y+G.h-2,true,true);
+        B.stamp(eye,pal,cx-4,G.y-8); if(G.w>=40) B.stamp(tongue,pal,cx-2,G.y+G.h+2); }}
   };
 
   /* ---------------------------------------------------------------- backgrounds: how much of the colour shows at (x,y) inside the card, 0..1 */
@@ -103,13 +195,34 @@
     checker:{name:'Checks',at:function(x,y){ return ((Math.floor(x/4)+Math.floor(y/4))&1)?.28:.08; }},
     stars:{name:'Stars',at:function(x,y){ var cx=Math.floor(x/7), cy=Math.floor(y/6), sx=cx*7+1+Math.floor(hash(cx,cy)*5), sy=cy*6+1+Math.floor(hash(cy+9,cx)*4), big=hash(cx+3,cy+5)>.5, dx=Math.abs(x-sx), dy=Math.abs(y-sy);
       return dx+dy===0?.95:(big&&dx+dy===1)?.45:.05; }},
-    scales:{name:'Scales',at:function(x,y){ var row=Math.floor(y/4), xo=x+(row&1?4:0), lx=(xo%8)-3.5, ly=(y%4)+.5, d=Math.hypot(lx,ly); return Math.abs(d-4.1)<.62?.05:.14+(1-ly/4)*.22; }}
+    scales:{name:'Scales',at:function(x,y){ var row=Math.floor(y/4), xo=x+(row&1?4:0), lx=(xo%8)-3.5, ly=(y%4)+.5, d=Math.hypot(lx,ly); return Math.abs(d-4.1)<.62?.05:.14+(1-ly/4)*.22; }},
+    /* ---- second set (2026-12-06). A value over 1 is a glint: the colour at full strength, lifted towards its highlight by the part over 1. ---- */
+    cobble:{name:'Cobble',at:function(x,y){ var row=Math.floor(y/5), xo=x+Math.floor(hash(row,31)*6), col=Math.floor(xo/6), lx=xo%6, ly=y%5;
+      if(lx===5||ly===4||((lx===0||lx===4)&&(ly===0||ly===3))) return .03; return (lx<=1&&ly===0?.1:0)+.15+hash(row,col)*.2; }},
+    boards:{name:'Boards',at:function(x,y){ var col=Math.floor(x/6), lx=x%6, cut=3+Math.floor(hash(col,32)*9);
+      if(lx===5||(y+cut)%13===0) return .03; if((y+cut)%13===1&&(lx===0||lx===4)) return .5;
+      return .17+hash(col,Math.floor((y+cut)/13))*.1-(hash(col*6+lx,Math.floor(y/3)+col)>.72?.07:0); }},
+    diamonds:{name:'Diamonds',at:function(x,y){ var s=Math.abs((x%8)-3.5)+Math.abs((y%8)-3.5); return s<=1?.5:s<=3?.3:s===4?.03:.13; }},
+    waves:{name:'Waves',at:function(x,y){ var m=(((y+Math.round(Math.sin(x*Math.PI/8)*1.7))%6)+6)%6; return m===0?.55:m<3?.24:.07; }},
+    glyphs:{name:'Glyphs',at:function(x,y){ var GL=[23213,29257,31012,11114,23421,25750,21650,9362,29671,31689], cx=Math.floor(x/5), cy=Math.floor(y/7), lx=x%5-1, ly=y%7-1, h=hash(cx,cy+33);
+      if(h<.22||lx<0||lx>2||ly<0||ly>4) return .05; return (GL[Math.floor(hash(cx+7,cy)*10)]>>(14-(ly*3+lx)))&1?(h>.9?1.35:.5):.05; }},
+    skulls:{name:'Skulls',at:function(x,y){ var SK=['.#####.','#######','#..#..#','###.###','.#####.','.#.#.#.'], row=Math.floor(y/8), xo=x+(row&1?5:0), lx=xo%10-1, ly=y%8-1;
+      if(lx<0||lx>6||ly<0||ly>5) return .06; return SK[ly].charAt(lx)==='#'?.33:(ly===2?.0:.06); }},
+    magma:{name:'Magma',at:function(x,y){ var cx=Math.floor(x/7), cy=Math.floor(y/7), a=99, b=99, i, j, d, px, py;
+      for(j=-1;j<=1;j++) for(i=-1;i<=1;i++){ px=(cx+i)*7+1+hash(cx+i,cy+j+34)*5; py=(cy+j)*7+1+hash(cy+j,cx+i+35)*5; d=Math.hypot(x+.5-px,y+.5-py); if(d<a){ b=a; a=d; } else if(d<b) b=d; }
+      d=b-a; return d<.7?1.3:d<1.5?.5:d<2.4?.2:.05+hash(x,y)*.06; }},
+    zigzag:{name:'Zigzag',at:function(x,y){ var m=(y+Math.abs((x%8)-4))%6; return m<2?.34:m===2?.03:.13; }},
+    maze:{name:'Maze',at:function(x,y){ var cx=Math.floor(x/4), cy=Math.floor(y/4), lx=x%4, ly=y%4, h=hash(cx,cy+36)>.5;
+      return (lx===0&&ly===0)||(h&&ly===0)||(!h&&lx===0)?.44:.07; }},
+    drips:{name:'Drips',at:function(x,y){ var col=Math.floor(x/5), lx=x%5, len=2+Math.floor(hash(col,37)*hash(col,38)*14), fat=hash(col,39)>.4;
+      if(y<2) return y===0?.5:.36; if(lx===4||(lx===3&&!fat)||(lx===0&&!fat&&y>2)) return .06;
+      if(y<len) return lx===1&&y<len-1?.5:.36; if(y===len&&lx>=1&&lx<=2) return .36; return .06; }}
   };
 
   /* ---------------------------------------------------------------- the card itself */
   function paint(B,G,st,T){ var F=FRAMES[st.frame]||FRAMES.plain, bg=BGS[st.bg]||BGS.plain, x, y, L, c, k;
     for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,G); if(L>4) continue;
-      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k?mix(F.card||T.card,T.c,k*.62):F.card||T.card,.95); }
+      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k>1?mix(mix(F.card||T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?mix(F.card||T.card,T.c,k*.62):F.card||T.card,.95); }
       else if(L>=3) B.put(x,y,F.glow||T.c,L===3?.5:.2);
       else { c=F.ring(L,x,y,G,T); if(c) B.put(x,y,c); } }
     if(F.deco) F.deco(B,G,T); }
@@ -153,11 +266,70 @@
         for(k=1;k<pts.length;k++){ p=pts[k-1]; q=pts[k]; B.line(p.x,p.y,q.x,q.y,core,a); }
         for(k=2;k<pts.length-1;k+=2){ if(hash(k+7,seed)>.55) continue; p=pts[k]; var len=3+Math.floor(hash(k,seed+1)*(big?4:2)), bx=p.x, by=p.y, m;      /* a fork, out and along */
           for(m=0;m<len;m++){ var along=hash(m,seed+k)>.45?1:0, nx2=bx+p.nx+p.tx*along, ny2=by+p.ny+p.ty*along; B.line(bx,by,nx2,ny2,m<2?core:T.hi,a*.9); bx=nx2; by=ny2; } }
-        if(fr<3){ for(k=0;k<2;k++){ p=pts[k?pts.length-1:0]; B.put(p.x-1,p.y,WHITE,a); B.put(p.x+1,p.y,WHITE,a); B.put(p.x,p.y-1,WHITE,a); B.put(p.x,p.y+1,WHITE,a); B.put(p.x-2,p.y,T.hi,a*.7); B.put(p.x+2,p.y,T.hi,a*.7); B.put(p.x,p.y-2,T.hi,a*.7); B.put(p.x,p.y+2,T.hi,a*.7); B.put(p.x,p.y,WHITE,1); } } } }}
+        if(fr<3){ for(k=0;k<2;k++){ p=pts[k?pts.length-1:0]; B.put(p.x-1,p.y,WHITE,a); B.put(p.x+1,p.y,WHITE,a); B.put(p.x,p.y-1,WHITE,a); B.put(p.x,p.y+1,WHITE,a); B.put(p.x-2,p.y,T.hi,a*.7); B.put(p.x+2,p.y,T.hi,a*.7); B.put(p.x,p.y-2,T.hi,a*.7); B.put(p.x,p.y+2,T.hi,a*.7); B.put(p.x,p.y,WHITE,1); } } } }},
+    /* ---- second set (2026-12-06) ---- */
+    bubbles:{name:'Bubbles',draw:function(B,G,T,t){ var n=Math.round(G.w/8)+3, i, k, D8=[[2,0],[-2,0],[0,2],[0,-2],[1,1],[-1,1],[1,-1],[-1,-1]], D4=[[1,0],[-1,0],[0,1],[0,-1]];
+      for(i=0;i<n;i++){ var per=2.2+hash(i,20)*2, ph=t/per+hash(i,21), cy=Math.floor(ph), f=ph-cy, big=hash(i,cy+22)>.45, top=G.y-M+2+hash(i,cy+23)*5,
+          x=Math.round(G.x+1+hash(i,cy*3.7+24)*(G.w-2)+Math.sin(f*7+i)*1.5), y=Math.round(G.y+G.h+3-f/.9*(G.y+G.h+3-top)), a=Math.min(1,f*8)*.85;
+        if(f>.9){ var o=big?3:2, pa=(1-f)/.1; for(k=0;k<4;k++) B.put(x+D4[k][0]*o,y+D4[k][1]*o,WHITE,pa); B.put(x+o-1,y-o+1,T.hi,pa); B.put(x-o+1,y+o-1,T.hi,pa); continue; }      /* pop */
+        if(big){ for(k=0;k<8;k++) B.put(x+D8[k][0],y+D8[k][1],k===7?WHITE:T.hi,a); B.put(x,y,T.c,a*.22); }
+        else { for(k=0;k<4;k++) B.put(x+D4[k][0],y+D4[k][1],k===1?WHITE:T.hi,a); } } }},
+    fireflies:{name:'Fireflies',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=Math.round(P/34)+3, i, core=C('#f6ffb0'), halo=C('#b6f24a');
+      for(i=0;i<n;i++){ var p=rim(hash(i,25)*P+Math.sin(t*.35+i*1.9)*11+t*(hash(i,26)-.5)*5,G), off=3.2+Math.sin(t*.8+i*2.3)*3, x=Math.round(p.x+p.nx*off), y=Math.round(p.y+p.ny*off+Math.sin(t*1.7+i)*.8),
+          a=Math.max(0,Math.sin(t*(1.1+hash(i,27)*1.2)+i*5)); a=a*a; if(a<.04) continue;
+        B.put(x,y,core,Math.min(1,.25+a)); B.put(x-1,y,halo,a*.6); B.put(x+1,y,halo,a*.6); B.put(x,y-1,halo,a*.6); B.put(x,y+1,halo,a*.6);
+        if(a>.6){ B.put(x-1,y-1,halo,a*.25); B.put(x+1,y-1,halo,a*.25); B.put(x-1,y+1,halo,a*.25); B.put(x+1,y+1,halo,a*.25); } } }},
+    rain:{name:'Rain',draw:function(B,G,T,t){ var n=Math.round(B.w/3), i, k, drop=C('#a9d4ff'), lite=C('#e6f3ff');
+      for(i=0;i<n;i++){ var per=.55+hash(i,28)*.5, ph=t/per+hash(i,29), cy=Math.floor(ph), f=ph-cy, x0=hash(i,cy*1.7+30)*(B.w+6), x=x0-f*6, y=-3+f*(B.h+4), a=.35+hash(i,41)*.4;
+        for(k=0;k<3;k++) B.put(x+k*.45,y-k,k?drop:lite,a*(1-k*.25)); }
+      n=Math.round(G.w/9)+2;      /* splashes on the top lip */
+      for(i=0;i<n;i++){ var sp=.5+hash(i,42)*.5, sph=t/sp+hash(i,43), sc=Math.floor(sph), sf=(sph-sc)/.5; if(sf>=1) continue;
+        var sx=Math.round(G.x-1+hash(i,sc*2.9+44)*(G.w+2)), sy=G.y-3, sa=1-sf, r=sf<.35?1:2;
+        B.put(sx-r,sy-(sf<.7?1:0),lite,sa); B.put(sx+r,sy-(sf<.7?1:0),lite,sa); if(sf<.5) B.put(sx,sy-1-r,lite,sa*.8); if(sf<.3) B.put(sx,sy,lite,sa); } }},
+    bats:{name:'Bats',draw:function(B,G,T,t){ var n=G.w>=40?3:2, i, pal={b:C('#9a78d6'),d:C('#5d3f9a'),e:mix(T.hi,WHITE,.5)}, UP=['bb.......bb','dbb.b.b.bbd','.dbbbbbbbd.','..dbebebd..','....d.d....'], DN=['....b.b....','..bbbbbbb..','.dbbebebbd.','dbd.....dbd','d.........d'], GL=['....b.b....','dbbbbbbbbbd','..dbebebd..'];
+      for(i=0;i<n;i++){ var per=3.4+hash(i,45)*2.4, ph=t/per+hash(i,46), cy=Math.floor(ph), f=(ph-cy)/.8; if(f>=1) continue;
+        var dir=hash(i,cy+47)>.5, lane=hash(i,cy+48), x=Math.round(-12+f*(B.w+24)), y=Math.round((lane<.7?G.y-8+lane*4:G.y+G.h+2)+Math.sin(f*11+i*2)*1.4), fl=Math.floor(t*9+i*1.7)%4;
+        if(dir) x=B.w-11-x; B.stamp(fl===0?UP:fl===2?DN:GL,pal,x,y,dir); } }},
+    blaze:{name:'Blaze',draw:function(B,G,T,t){ var tk=Math.floor(t*14), x, j, hot=mix(T.hi,WHITE,.75), i, n=Math.round(G.w/9)+2;
+      for(x=G.x-1;x<=G.x+G.w;x++){ var w1=Math.sin(x*.9+t*8.5+hash(x,49)*6.28), w2=Math.sin(x*.31-t*3.1), h=1.2+(.5+.5*w1)*(.55+.45*w2)*5.2+hash(x,tk)*1.3, lean=Math.sin(t*2.3+x*.2)*.5;
+        if(x<G.x+1||x>G.x+G.w-2) h*=.55;
+        for(j=0;j<h;j++){ var q=j/h; B.put(x+Math.round(lean*j*.5),G.y-3-j,h>4.2&&q<.34?hot:q<.5?T.hi:q<.82?T.c:T.lo,q<.62?1:1-(q-.62)*1.6); } }
+      for(i=0;i<n;i++){ var per=.7+hash(i,50)*.8, ph=t/per+hash(i,51), cy=Math.floor(ph), f=ph-cy; B.put(G.x+hash(i,cy*3.3+52)*G.w+Math.sin(f*8+i)*1.2,G.y-5-f*(M-2),f<.4?hot:T.hi,1-f); } }},
+    shine:{name:'Shine',draw:function(B,G,T,t){ var per=2.8, ph=t/per, cy=Math.floor(ph), f=(ph-cy)/.42, x, y, u, d, P=2*(G.w+G.h), i, p;
+      if(f<1){ var pos=-10+f*(G.w+G.h*.7+22);
+        for(y=G.y-2;y<G.y+G.h+2;y++) for(x=G.x-2;x<G.x+G.w+2;x++){ if(ringAt(x,y,G)>2) continue; u=x-G.x+(G.y+G.h-y)*.7; d=u-pos;
+          var edge=ringAt(x,y,G)>=0, a=Math.abs(d)<1.5?(edge?.95:.42):Math.abs(d)<3.5?(edge?.5:.17):(d>-9&&d<-6)?(edge?.6:.2):0; if(a) B.put(x,y,WHITE,a); } }
+      for(i=0;i<3;i++){ var sp=per, sph=t/sp+.18+i*.11, sf=(sph-Math.floor(sph))/.2; if(sf>=1) continue;      /* a glint left on the rim as the gleam passes */
+        p=rim((hash(i,Math.floor(sph)*5.1+53))*P,G); var s=1-Math.abs(2*sf-1), gx=p.x+p.nx, gy=p.y+p.ny;
+        B.put(gx,gy,WHITE,Math.min(1,.3+s)); if(s>.3){ B.put(gx-1,gy,WHITE,s); B.put(gx+1,gy,WHITE,s); B.put(gx,gy-1,WHITE,s); B.put(gx,gy+1,WHITE,s); }
+        if(s>.75){ B.put(gx-2,gy,T.hi,.8); B.put(gx+2,gy,T.hi,.8); B.put(gx,gy-2,T.hi,.8); B.put(gx,gy+2,T.hi,.8); } } }},
+    ghosts:{name:'Ghosts',draw:function(B,G,T,t){ var n=Math.round(G.w/24)+2, i, pal={w:mix(T.hi,WHITE,.8),s:T.hi,k:INK}, A=['.www.','wwwws','wkwks','wwwws','wwwss','w.w.s'], Z=['.www.','wwwws','wkwks','wwwws','wwwss','.w.s.'];
+      for(i=0;i<n;i++){ var per=3+hash(i,54)*1.6, ph=t/per+hash(i,55), cy=Math.floor(ph), f=ph-cy,
+          x=G.x-2+hash(i,cy*4.3+56)*(G.w-1)+Math.sin(f*6+i*2)*2.4, y=G.y-3-f*(M-4), a=f<.2?f/.2:f>.65?(1-f)/.35:1;
+        B.stamp(Math.floor(t*4+i)&1?A:Z,pal,Math.round(x),Math.round(y),Math.sin(f*6+i*2+1.57)<0,false,a*.92); } }},
+    confetti:{name:'Confetti',draw:function(B,G,T,t){ var COL=[C('#ff5f7a'),C('#ffd75e'),C('#5fe08a'),C('#5fc8ff'),C('#c58bff'),WHITE], n=Math.round(G.w/3)+8, i, per=2.6;
+      for(i=0;i<n;i++){ var side=i&1, ph=t/per+(side?.5:0), cy=Math.floor(ph), f=(ph-cy)/.85; if(f>=1) continue;      /* a popper at each top corner, turn about */
+        var sp=.25+hash(i,cy+57)*.75, A=3+hash(i,cy+58)*5, x0=side?G.x+G.w+1:G.x-2, dir=side?-1:1, up=.22,
+            x=x0+dir*sp*(G.w*.62+4)*(1-Math.pow(1-f,2.2))+Math.sin(f*14+i)*1.1, y=f<up?G.y-2-A*(1-Math.pow(1-f/up,2)):G.y-2-A+(A+G.h+9)*Math.pow((f-up)/(1-up),1.7)*(.55+hash(i,cy+59)*.45),
+            c=COL[Math.floor(hash(i,cy+60)*6)], tw=Math.floor(t*7+i*1.3)&1, a=f>.8?(1-f)/.2:1;
+        B.put(x,y,c,a); if(tw) B.put(x+1,y,c,a*.9); else B.put(x,y+1,c,a*.9); }
+      for(i=0;i<2;i++){ var bp=t/per+(i?.5:0), bf=(bp-Math.floor(bp))/.08; if(bf<1){ var bx=i?G.x+G.w+1:G.x-2, by=G.y-2, r=Math.round(1+bf*2); B.put(bx,by,WHITE,1-bf); B.put(bx-r,by-r,WHITE,1-bf); B.put(bx+r,by-r,WHITE,1-bf); B.put(bx-r,by+r,WHITE,1-bf); B.put(bx+r,by+r,WHITE,1-bf); } } }},
+    eyes:{name:'Eyes',draw:function(B,G,T,t){ var P=2*(G.w+G.h), n=Math.round(P/38)+2, i, w=mix(T.hi,WHITE,.85);
+      for(i=0;i<n;i++){ var per=2.6+hash(i,61)*2, ph=t/per+hash(i,62), cy=Math.floor(ph), f=(ph-cy)/.8; if(f>=1) continue;      /* something in the dark opens its eyes, looks about, blinks, and is gone */
+        var p=rim(hash(i,cy*6.1+63)*P,G), off=4+hash(i,cy+64)*2, x=Math.round(p.x+p.nx*off)-2, y=Math.round(p.y+p.ny*off), look=f<.35?0:f<.6?1:f<.8?-1:0,
+            shut=f<.07||f>.93||(f>.47&&f<.53), a=f<.07?f/.07:f>.93?(1-f)/.07:1, e, ex;
+        for(e=0;e<2;e++){ ex=x+e*4;
+          if(shut){ B.put(ex,y,T.c,a); B.put(ex+1,y,T.c,a); continue; }
+          B.put(ex,y-1,T.c,a*.8); B.put(ex+1,y-1,T.c,a*.8); B.put(ex,y,w,a); B.put(ex+1,y,w,a); B.put(ex,y+1,T.c,a*.8); B.put(ex+1,y+1,T.c,a*.8); B.put(ex-1,y,T.c,a*.5); B.put(ex+2,y,T.c,a*.5);
+          B.put(ex+(look>0?1:look<0?0:e),y,INK,a); } } }},
+    pulse:{name:'Pulse',draw:function(B,G,T,t){ var per=1.9, i, x, y, L;
+      for(i=0;i<2;i++){ var ph=t/per+i*.5, f=ph-Math.floor(ph), d=3+Math.floor(f*6), a=(1-f)*(1-f);
+        for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,G); if(L===d) B.put(x,y,f<.25?mix(T.hi,WHITE,.6):T.hi,a*.95); else if(L===d-1&&d>3) B.put(x,y,T.c,a*.45); } }
+      var bt=t/per, bf=(bt-Math.floor(bt))/.16; if(bf<1){ var P=2*(G.w+G.h), k, p; for(k=0;k<P;k++){ p=rim(k,G); B.put(p.x,p.y,WHITE,(1-bf)*.75); } } }}
   };
 
   var BASICS=['#e8324a','#ff7a1a','#ffb23a','#ffe14d','#9be22a','#2fbf4f','#19c7b0','#3db8ff','#4f74ff','#9a4dff','#ff5fc4','#f0ead8'];
-  var ENGINE={M:M,Buf:Buf,paint:paint,FRAMES:FRAMES,BGS:BGS,FX:FX,BASICS:BASICS,tones:tones,rgb:rgb,hex:hex,mix:mix,hash:hash};
+  var ENGINE={M:M,Buf:Buf,paint:paint,ringAt:ringAt,FRAMES:FRAMES,BGS:BGS,FX:FX,BASICS:BASICS,tones:tones,rgb:rgb,hex:hex,mix:mix,hash:hash};
   if(typeof module!=='undefined'&&module.exports){ module.exports=ENGINE; }
   root.CDBOX=ENGINE;                         /* the challenges draw their chatbox rewards with the same engine */
   if(typeof document==='undefined') return;
@@ -294,7 +466,7 @@
           paint(B,m.G,{frame:'plain',bg:'plain'},dim);
           for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,TT); if(c) B.put(x,y,c); } }
           if(F.deco) F.deco(B,m.G,TT); }
-        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
+        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k>1?mix(mix(TT.card,TT.c,.8),TT.hi,Math.min(1,k-1)):k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
         else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(TT.c,[38,33,28],.82)));
         m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
       if(m.g==='effect'){ m.L.B.d.set(B.d); FX[m.id].draw(m.L.B,m.G,TT,t+m.G.w); m.L.show(); } });
