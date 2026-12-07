@@ -18,11 +18,12 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0;
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, TAB = Math.random().toString(36).slice(2);
+  window.addEventListener('pagehide', function(){ letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 5, WARN = 15, LISTEN = 10, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 8, POOL_MAX = 200, MIN_LETTERS = 3;
+  var TIMER = 5, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 10, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 8, POOL_MAX = 200, MIN_LETTERS = 3;
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1 };
   /* chat.py chatter_only: plainly not a request, never read (keep in step) */
   var REACTION = ('lol lul lel lmao lmfao kek kekw xd haha hahaha ha hah omg omfg wtf rip gg ggs w l bruh bro pog poggers pogchamp lets go letsgo ' +
@@ -120,9 +121,10 @@
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
-      if(r.ok) return true;
+      if(r.ok){ log('bot posted "' + line + '" in #' + channel); return true; }
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
-      if(r.error) log('bot: ' + r.error + (r.error === 'not allowed' ? ' (sign in with Twitch again to allow the bot)' : ''));
+      log('bot could not post "' + line + '" in #' + channel + ': ' + (r.error || (r.wait > 0 ? 'no free slot (Twitch\'s shared limit)' : 'status ' + r.status)) +
+          (r.reason ? ' (' + r.reason + ')' : '') + (r.error === 'not allowed' ? ': sign in with Twitch again and allow the bot' : ''));
       return false;
     });
   }
@@ -140,14 +142,32 @@
     return (function wait(){ if(gs.run !== run || !on) return Promise.resolve(false); if(Date.now() >= end) return Promise.resolve(true);
       return sleep(250).then(wait); })(); }
   function never(){ return false; }   /* (chat.py's bot never waits its turn in timer mode: pool_can_call needs room fights) */
+  /* heads-up, then GO; the window opens when the bot's GO shows up in this chat (chat.py: right after the post lands),
+     not on a timer of our own. GO waits its turn on the shared bot budget (Twitch: 20 lines / 30 s for ALL channels,
+     public.bot_slot keeps it) for up to OPEN_WAIT s; the heads-up never waits. */
   async function windowOpen(run){
     await bot('warn', WARN, never); banner('warn', WARN);
     if(!await rest(WARN * 1000, run)) return null;
-    await bot('open', LISTEN, never); var opened = Date.now(); banner('open', LISTEN);
-    if(!await rest(LISTEN * 1000, run)) return null;
+    var asked = Date.now();
+    var posted = await bot('open', LISTEN, function(){ return on && gs.run === run && Date.now() - asked < OPEN_WAIT * 1000; });
+    if(!on || gs.run !== run) return null;
+    if(posted){ var by = Date.now() + 4000; while(botSeenAt < asked && Date.now() < by) await sleep(100); }
+    var opened = botSeenAt >= asked ? botSeenAt : Date.now();
+    banner('open', LISTEN);
+    if(!await rest(Math.max(0, LISTEN * 1000 - (Date.now() - opened)), run)) return null;
     banner('closed');
     return opened;
   }
+  /* one roulette per channel: with the game open in two tabs only the tab holding this lock runs windows and posts */
+  function lockName(){ return 'cdRoulette:' + channel; }
+  function readLock(){ try{ return JSON.parse(load(lockName()) || '{}') || {}; }catch(e){ return {}; } }
+  function leader(){
+    var v = readLock(), now = Date.now();
+    if(v.tab && v.tab !== TAB && now - (v.at || 0) < LOCK_STALE) return false;
+    store(lockName(), JSON.stringify({ tab: TAB, at: now }));
+    return readLock().tab === TAB;
+  }
+  function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
     var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
@@ -195,7 +215,7 @@
         if(gs.frozen && calm) calm += now - last;   /* (time stopped in the game: the countdown holds) */
         last = now;
         if(gs.run !== run){ run = gs.run; calm = 0; }
-        if(gs.building || !canCall()){ calm = 0; next = gs.building ? -2 : -1; }
+        if(gs.building || !canCall() || !leader()){ calm = 0; next = gs.building ? -2 : -1; }
         else { calm = calm || now; var left = TIMER * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
         await sleep(250);
       }
@@ -221,6 +241,7 @@
     ask({ type: 'poll', nextSpawn: next, twitch: 1, label: channel }, 3000).then(function(r){
       misses = r ? 0 : misses + 1;
       if(r) gs.open = true; else if(misses >= 4) gs.open = false;
+      if(readLock().tab === TAB) store(lockName(), JSON.stringify({ tab: TAB, at: Date.now() }));   /* (keeps the lock while busy) */
       setTimeout(pollLoop, 1000);
     });
   }
@@ -237,11 +258,12 @@
     pollLoop();
     if(!looping){ looping = true; timerLoop(); }
   };
-  CD.stop = function(){ on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
+  CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
   CD.line = function(tags, login, text){
     if(!on || !window.unityInstance || !bridgeUp) return;
     login = String(login || '').toLowerCase();
+    if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
     tags = tags || {};
     var user = tags['display-name'] || login, color = tags.color || '', badges = String(tags.badges || '').split(',').filter(Boolean);
