@@ -1507,7 +1507,7 @@ html.lobby body{background:#17121f}
 .sf-stage{flex:1 1 auto;min-width:0;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(255,178,58,.18),rgba(10,8,16,0) 65%),#08050c}
 .sf-cb{position:relative;display:flex;align-items:center;color:#fff;white-space:nowrap;font-family:var(--body)}
 .sf-cb img{position:absolute;image-rendering:pixelated}
-.sf-cb span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.8)}
+.sf-cb span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.8);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sf-inf{flex:0 0 230px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 16px;border-left:2px solid #000}
 .sf-inf b{font-family:var(--display);font-weight:500;font-size:22px;color:var(--parch)}
 .sf-inf small{font:400 13px var(--body);color:#8a7f96;margin-bottom:6px}
@@ -3706,7 +3706,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     try{ if(a[0]==='bg'&&E.BGS[a[1]]){ for(y=0;y<H;y++) for(x=0;x<W;x++){ k=E.BGS[a[1]].at(x,y); B.put(x,y,k?E.mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
       else { E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7+G.w); } }catch(e){}
     return '<img class="lk" alt="" src="'+sfPng(B)+'">'; }
-  function sfSample(item){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), z=2, w=118, h=21, M=E.M, B=new E.Buf(w+2*M,h+2*M), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb('#ffb23a'));
+  /* the sample chatbox is as wide as its line (Mott 2026-12-06: long names did not fit), never wider than the preview */
+  function sfSampleW(z){ var w=118; try{ var m=document.createElement('span'); m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:15px var(--body)'; m.innerHTML='<b>'+esc(shownName()||'you')+'</b>: a goose with a gun';
+      document.body.appendChild(m); var tw=m.getBoundingClientRect().width; m.remove(); var pv=$('sfpv'), room=pv&&pv.clientWidth?pv.clientWidth-40:520;
+      w=Math.max(118,Math.min(Math.ceil((tw+2)/z)+14,Math.floor(Math.min(room,500)/z))); }catch(e){} return w; }
+  function sfSample(item){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), z=2, w=sfSampleW(z), h=21, M=E.M, B=new E.Buf(w+2*M,h+2*M), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb('#ffb23a'));
     try{ E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:a[0]==='bg'&&E.BGS[a[1]]?a[1]:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7); }catch(e){}
     return '<div class="sf-cb" style="width:'+w*z+'px;height:'+h*z+'px;padding:0 '+7*z+'px;font-size:15px"><img alt="" src="'+sfPng(B)+'" style="left:'+(-M*z)+'px;top:'+(-M*z)+'px;width:'+B.w*z+'px;height:'+B.h*z+'px"><span><b style="color:'+E.hex(T.name)+'">'+esc(shownName()||'you')+'</b>: a goose with a gun</span></div>'; }
   function sfKind(o){ return o.kind==='look'?String(o.item).split(':')[0]:o.kind; }
