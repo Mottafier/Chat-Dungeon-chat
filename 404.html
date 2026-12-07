@@ -1593,6 +1593,27 @@ button.sf-ti.pk .sf-stk.usd{position:static;transform:none;height:auto;padding:0
 .sf-say{flex:0 0 auto;min-height:34px;display:flex;align-items:center;padding:0 16px;border-top:2px solid #000;background:#0f0b15}
 .sf-say .bubble{all:unset;font:500 13px var(--body);color:var(--parch-dim)}
 .sf-say .bubble.bad{color:var(--bad)}
+/* ---- Shop colours: "Sunset market" (Mott 2026-12-07: the near-black Shop felt depressing; he picked this from six
+   mockups). Only panel colours change: warm rose panels, gold headings; tiles stay dark so the items stand out. ---- */
+#sf{--sfR:#4a1f33;--sfM:#7a3148;--sfT:#240e1a;--sfTx:#fff0e6;--sfDim:#f0bfc0;--sfSel:#9c4560;--sfLine:#200a14;--sfAcc:#ffd978}
+#sf .sf-rail{background:var(--sfR);border-right-color:var(--sfLine)}
+#sf .sf-rail button{color:var(--sfDim)}#sf .sf-rail button:hover{color:var(--sfTx)}
+#sf .sf-rail button[aria-selected=true]{background:var(--sfSel);color:var(--sfAcc);box-shadow:inset 3px 0 0 var(--sfAcc)}
+#sf .sf-rail hr{border-top-color:var(--sfLine)}
+#sf .sf-col{background:var(--sfM)}
+#sf .sf-pv{background:var(--sfR);border-bottom-color:var(--sfLine);box-shadow:none}
+#sf .sf-stage{background:radial-gradient(ellipse at 50% 50%,rgba(255,150,120,.35),transparent 68%),#2e1220}
+#sf .sf-inf{border-left-color:var(--sfLine)}#sf .sf-inf b{color:var(--sfTx)}#sf .sf-inf small{color:var(--sfDim)}
+#sf .sf-sec{color:var(--sfAcc)}#sf .sf-sec small,#sf .sf-none{color:var(--sfDim)}
+#sf .sf-hd span{color:var(--sfDim)}
+#sf .sf-ti{background-color:var(--sfT)}
+#sf .sf-ti.pk{background:radial-gradient(ellipse 85% 60% at 50% 52%,rgba(var(--g),.42),rgba(var(--g),0) 72%),var(--sfT)}
+#sf .sf-buy.own,#sf .sf-buy.gone{background:var(--sfM);color:var(--sfDim);box-shadow:inset 0 0 0 1px var(--sfLine),0 2px 0 rgba(0,0,0,.5)}
+#sf .sf-say{background:var(--sfR);border-top-color:var(--sfLine)}#sf .sf-say .bubble{color:var(--sfDim)}#sf .sf-say .bubble.bad{color:#ffd0d0}
+#sf .sf-mn{scrollbar-color:#b0607a transparent}
+html.lobby body,html.lobby .room.online .side:has(.shopv:not([hidden])),html.lobby .side:has(.shopv:not([hidden])) .stabs{background:#4a1f33}
+html.lobby .side:has(.shopv:not([hidden])) .stabs button[aria-selected=true]{background:#4a1f33;color:#ffd978}
+.shopout .so-card{background:#7a3148}.shopout .so-card .so-hd{background:#3a1728;border-bottom-color:#200a14}
 .shopv .shoptw.sf-tw{margin:0 0 4px;align-self:stretch;min-height:42px}
 @container sf (max-width:699px){
   .sf{flex-direction:column}
