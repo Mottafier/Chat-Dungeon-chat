@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-<title>Stream Chat Dungeon · Request access</title>
-<meta name="description" content="Ask to play Chat Dungeon on your own stream.">
+<title>Stream Chat Dungeon · Stream key</title>
+<meta name="description" content="Get a stream key to play Chat Dungeon on your own stream.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -40,7 +40,7 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);
 <a class="sign" href="./">Chat Dungeon</a>
 <div class="card">
   <h1>Play Chat Dungeon on your stream</h1>
-  <p class="dim">Chat Dungeon is invite only while it's young. Sign in with your Twitch, tell us a little about your stream, and you'll be let in by hand.</p>
+  <p class="dim">Sign in with your Twitch to get your stream key for the PC game.</p>
   <div id="box"><p class="dim">Loading...</p></div>
   <p id="err" class="err"></p>
 </div>
@@ -70,26 +70,26 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);
   function tok(){ return get('cdTwTok'); }
   function failed(e){ var m=(e&&e.message)||String(e);
     if(m==='bad twitch'){ try{ localStorage.removeItem('cdTwTok'); }catch(x){} draw(null); err('Your Twitch sign-in ran out: sign in again.'); return; }
-    err(m==='slow down'?'Slow down a moment and try again.':m==='no twitch check'?"Couldn't reach Twitch to check your sign-in. Try again in a minute.":m==='not approved'?"You're not approved yet.":'Something went wrong: '+m); }
+    err(m==='slow down'?'Slow down a moment and try again.':m==='no twitch check'?"Couldn't reach Twitch to check your sign-in. Try again in a minute.":m==='not approved'?"Your access was turned off.":'Something went wrong: '+m); }
   function draw(s){
     if(!tok()||!s){ box.innerHTML='<div class="row"><button class="tw" id="si">Sign in with Twitch</button></div><p class="dim">We only use it to know which Twitch channel is asking.</p>';
       document.getElementById('si').onclick=signIn; return; }
     var who='<p>Signed in as <b>'+esc(s.login)+'</b>.</p>';
-    if(!s.status){
-      box.innerHTML=who+'<p>Tell us about your stream (what you play, roughly how many viewers, anything else):</p><textarea id="msg" maxlength="600"></textarea><div class="row"><button id="ask">Request access</button></div>';
-      document.getElementById('ask').onclick=function(){ var b=this; b.disabled=true; err('');
-        rpc('access_request',{q_twitch_token:tok(),q_message:document.getElementById('msg').value}).then(load,function(e){ b.disabled=false; failed(e); }); };
-    } else if(s.status==='pending'){
-      box.innerHTML=who+'<p class="status">Request sent: waiting for approval</p><p class="dim">Come back to this page later. Once you are approved, your stream key will be here.</p>';
+    if(!s.status||s.status==='pending'||s.status==='denied'){
+      /* open to everyone since 2026-12-07: signing in is the whole ask (access_request approves at once) */
+      box.innerHTML=who+'<p class="dim">Getting your stream key ready...</p>';
+      rpc('access_request',{q_twitch_token:tok(),q_message:''}).then(function(r){ var x=r&&r[0];
+        if(x&&x.status==='approved') load();
+        else box.innerHTML=who+'<p class="status">Almost ready</p><p class="dim">Stream keys open up shortly. Come back to this page in a little while.</p>'; },failed);
     } else if(s.status==='approved'){
-      box.innerHTML=who+'<p class="status">You are approved!</p><p>Get your stream key and paste it into the game when it asks. Getting a new key turns off the old one.</p><div id="k"></div><div class="row"><button id="gk">'+(s.has_key?'Get a new stream key':'Get my stream key')+'</button></div>';
+      box.innerHTML=who+'<p>Get your stream key and paste it into the game when it asks. Getting a new key turns off the old one.</p><div id="k"></div><div class="row"><button id="gk">'+(s.has_key?'Get a new stream key':'Get my stream key')+'</button></div>';
       document.getElementById('gk').onclick=function(){ var b=this; b.disabled=true; err('');
         rpc('access_key',{q_twitch_token:tok()}).then(function(k){ b.disabled=false;
           document.getElementById('k').innerHTML='<div class="key" id="kv">'+esc(k)+'</div><p class="dim">Copy it now: it is only shown once. Keep it private, like a password.</p><div class="row"><button id="cp">Copy key</button></div>';
           document.getElementById('cp').onclick=function(){ try{ navigator.clipboard.writeText(k); this.textContent='Copied'; }catch(e){} };
         },function(e){ b.disabled=false; failed(e); }); };
     } else {
-      box.innerHTML=who+'<p class="status">'+(s.status==='revoked'?'Your access was turned off.':'Your request was not approved this time.')+'</p>';
+      box.innerHTML=who+'<p class="status">Your access was turned off.</p>';
     }
   }
   function load(){ err(''); if(!tok()){ draw(null); return; }
