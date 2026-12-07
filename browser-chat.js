@@ -121,9 +121,10 @@
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
-      if(r.ok) return true;
+      if(r.ok){ log('bot posted "' + line + '" in #' + channel); return true; }
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
-      if(r.error) log('bot: ' + r.error + (r.error === 'not allowed' ? ' (sign in with Twitch again to allow the bot)' : ''));
+      log('bot could not post "' + line + '" in #' + channel + ': ' + (r.error || (r.wait > 0 ? 'no free slot (Twitch\'s shared limit)' : 'status ' + r.status)) +
+          (r.reason ? ' (' + r.reason + ')' : '') + (r.error === 'not allowed' ? ': sign in with Twitch again and allow the bot' : ''));
       return false;
     });
   }
