@@ -569,9 +569,11 @@ main>section{position:relative;z-index:1}
 </main>
 <nav class="foot2" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
 
+<script src="browser-chat.js"></script>
 <script>
 (function(){
   var ON={"url": "https://qxjrcdkiygobzhjvopvl.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA", "room": "MOTT", "twitch": "mottafierr"};
+  if(window.CDChat) CDChat.setup(ON.url,ON.key);   /* (the browser game's chat: browser-chat.js) */
   var $=function(id){ return document.getElementById(id); };
   var PAL={k:'#0b0706',w:'#f4ecd8',s:'#b9ad94',r:'#e8324a',R:'#b3122d',d:'#6e0a1f',p:'#ff8a9c',P:'#ffd6dc',y:'#ffc93a',Y:'#f08a12',o:'#ffe9a6',
     b:'#5a2e08',n:'#8a5a2b',N:'#6b4220',m:'#c9962e',g:'#6f6a66',G:'#47423e',l:'#a8a29a',u:'#4aa3ff',U:'#1e5fc4',c:'#9fe6ff',i:'#dff4ff',
@@ -1119,13 +1121,15 @@ main>section{position:relative;z-index:1}
   function chatOpen(ch){ if(chatWs||!window.WebSocket) return; var box=$('dlive'), ws;
     if(chatFor!==ch){ chatFor=ch; box.innerHTML='<div class="dl sys">Welcome to the chat room!</div>'; }
     try{ ws=chatWs=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ return; }
-    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); };
+    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.start(ch); };
     ws.onmessage=function(ev){ String(ev.data).split('\r\n').forEach(function(l){
       if(l.indexOf('PING')===0){ ws.send('PONG :tmi.twitch.tv'); return; }
       var m=/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/.exec(l), tags={}; if(!m) return;
       String(m[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) tags[kv.slice(0,i)]=kv.slice(i+1); });
-      chatLine(box,tags['display-name']||m[2],m[3].replace(/^\u0001ACTION |\u0001$/g,''),m[2]==='chatdungeonio'?'bot':'',tags.color); }); };
-    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); } if(document.body.classList.contains('playing')&&twitchName()===ch) setTimeout(function(){ if(document.body.classList.contains('playing')) chatOpen(ch); },5000); };
+      var said=m[3].replace(/^\u0001ACTION |\u0001$/g,'');
+      chatLine(box,tags['display-name']||m[2],said,m[2]==='chatdungeonio'?'bot':'',tags.color);
+      if(window.CDChat) CDChat.line(tags,m[2],said); }); };   /* (into the browser game: browser-chat.js) */
+    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.stop(); } if(document.body.classList.contains('playing')&&twitchName()===ch) setTimeout(function(){ if(document.body.classList.contains('playing')) chatOpen(ch); },5000); };
   }
   function railMode(){ var b=document.body, on=b.classList.contains('playing'), ch=on?twitchName():'', rl=$('rail'), he=$('enter');
     if(!on) b.classList.remove('nochat');
