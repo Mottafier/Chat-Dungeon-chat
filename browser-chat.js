@@ -19,7 +19,7 @@
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, TAB = Math.random().toString(36).slice(2);
-  window.addEventListener('pagehide', function(){ letGo(); });
+  window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
@@ -246,6 +246,130 @@
     });
   }
 
+  /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
+  function heard(user, color, badges, text, emotes){
+    var call = gs.call, at = Date.now();
+    return ask({ type: 'chat', user: user, color: color, badges: badges || [], text: text }).then(function(r){
+      if(!r || !r.ok || !r.id) return r;
+      if(r.clowned || r.genie || r.spoken) return r;                     /* (chat.py's own features: not read here) */
+      if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
+      if(!call || chatterOnly(text)) return r;                            /* nothing asked for, or plainly just chat */
+      var words = designWords(text, emotes);
+      if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
+      pool.push({ id: r.id, user: user, words: words, shown: text, at: at });
+      if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
+      return r;
+    });
+  }
+
+  /* ---- the streamer's website room (chat.py online_requests, keep in step) ----
+     While the streamer is LIVE on Twitch (Mott: stream pages only while someone streams) the page keeps their own room
+     open (browser_room, every 30 s, 90 s expiry), so they show in Fill the Dungeon and their /live/<name> page takes
+     sends. Every 2 s it takes the room's website sends (browser_take_requests) and plays chat.py's part: plain lines
+     are chat (the roulette may read them in a window), spawn cards are built by the cloud designer, drops and the genie
+     go straight in. What the browser can't do yet (team sends, random items without a pick, weapon cards) is answered
+     "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
+  var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false;
+  var SITE_IDS = 1000000000, TWITCH_CLIENT = 'limhjxofyw8odv6vm0dgqg2ucowusl';
+  var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
+  function rpc(name, args, keep){
+    return fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: headers(), body: JSON.stringify(args || {}), keepalive: !!keep })
+      .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) log(name + ': ' + ((j && j.message) || r.status)); return r.ok ? j : null; }); },
+            function(){ return null; });
+  }
+  function isLive(){
+    var tok = load('cdTwTok'), cid = load('cdTwCid') || TWITCH_CLIENT;
+    if(!/^[A-Za-z0-9]+$/.test(tok)) return Promise.resolve(false);
+    return fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(channel), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return !!(j && j.data && j.data.length); }, function(){ return false; });
+  }
+  function closeRoom(keep){ var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
+  async function roomLoop(){
+    while(on){
+      await sleep(2000);
+      if(!on) break;
+      var want = gs.open && !gs.chatOff && leader();
+      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live; live = await isLive(); if(live !== was) log(live ? '#' + channel + ' is live on Twitch' : '#' + channel + ' is not live on Twitch: no room'); }
+      if(room && (!want || !live)){ closeRoom(); continue; }
+      if(!want || !live) continue;
+      var k = await streamKey(false);
+      if(!k) continue;
+      if(Date.now() - roomAt > 30000){
+        var c = await rpc('browser_room', { stream_key: k, q_open: true });
+        if(typeof c === 'string' && c){ if(room !== c) log('room ' + c + ' is open: #' + channel + ' shows in Fill the Dungeon and the website can send to this game'); room = c; roomAt = Date.now(); }
+        else roomAt = Date.now() - 20000;   /* (again in 10 s) */
+      }
+      if(room) await takeSends(k);
+    }
+    closeRoom();
+    looping2 = false;
+  }
+  async function takeSends(k){
+    var rows = await rpc('browser_take_requests', { stream_key: k, k: 20 });
+    if(!Array.isArray(rows) || !rows.length) return;
+    var answers = [];
+    for(var i = 0; i < rows.length; i++){
+      var r = rows[i] || {}, act = String(r.paid_action || '');
+      var text = String(r.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 500);
+      var user = String(r.chatter || '').replace(/[^\w]/g, '').slice(0, 25) || 'web_viewer';
+      if(!r.id || (!text && act !== 'team')) continue;
+      if(act === 'spawn' || act === 'boss'){ siteSpawn(k, r, user, text, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
+      if(SITE_ACTIONS[act]){ siteAction(k, r, user, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
+      if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
+      var said = await heard(user, '', [], text, '');
+      answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
+    }
+    if(answers.length) rpc('browser_answer_requests', { stream_key: k, rows: answers });
+  }
+  function cleanTitle(t){ return String(t || '').replace(/[^A-Za-z0-9 '.!-]/g, '').split(/\s+/).filter(Boolean).join(' ').slice(0, 16); }
+  async function siteSpawn(k, r, user, text, act){
+    if(String(r.kind || '') === 'weapon'){ mark(k, r.id, 'failed', 'weapon', ''); return; }   /* (weapon cards: not yet) */
+    if(gs.finale || gs.call === 'boss'){ mark(k, r.id, 'failed', 'enemy', ''); return; }
+    var id = SITE_IDS + (r.id % 100000000);
+    var b = await ask({ type: 'site_build', id: id, user: user, text: text });
+    if(!(b && b.ok)){ mark(k, r.id, 'failed', 'enemy', ''); return; }
+    mark(k, r.id, 'building', 'enemy', '');
+    var d = await keyed('design-enemy', { action: 'design', text: text }, 150000);
+    var g = { type: 'grant', id: id, kind: 'spawn', immediate: true, text: text };
+    if(d.ok && d.design){ var des = d.design, title = cleanTitle(r.title); if(act === 'boss') des.tier = 'ultimate'; if(title) des.name = title;
+      g.model = des; g.madeBy = des.madeBy || ''; }
+    else { g.kind = 'none'; g.reason = "Claude couldn't design it"; }
+    var a = await ask(g, 10000);
+    var ok = g.kind === 'spawn' && a && a.ok;
+    log('website spawn from ' + user + ' "' + text + '": ' + (ok ? (g.model.name || 'spawned') : 'failed (refunded)'));
+    mark(k, r.id, ok ? 'spawned' : 'failed', 'enemy', ok ? String(g.model.name || '').slice(0, 60) : '');
+  }
+  async function siteAction(k, r, user, act){
+    var pick = (r.pick && typeof r.pick === 'object') ? r.pick : {}, a = null, status = 'failed', kind = '', thing = '';
+    try{
+      if(act === 'random' || act === 'random_enemy' || act === 'drop_enemy'){
+        var m = { type: 'site_enemy', user: user, color: '' };
+        if(act === 'drop_enemy' && pick.creation){
+          var got = await rpc('creation_by_id', { q_id: +pick.creation }), made = Array.isArray(got) ? got[0] : null;
+          if(!made || !made.design){ mark(k, r.id, 'failed', 'enemy', ''); return; }
+          if(typeof made.design === 'object' && !made.design.creator) made.design.creator = made.creator || '';
+          m.design = made.design; m.danger = made.danger || ''; m.creator = made.creator || '';
+        }
+        a = await ask(m, 10000);
+        if(a && a.ok){ status = 'spawned'; kind = 'enemy'; thing = String(a.message || '').slice(0, 60); }
+      } else if(act === 'genie'){
+        a = await ask({ type: 'site_genie', user: user, color: '' }, 10000);
+        if(a && a.ok){ status = 'spawned'; kind = 'ally'; thing = 'genie'; }
+      } else {   /* a drop the viewer picked: pick.cat / pick.preset from the drop catalogue */
+        var cat = String(pick.cat || ''), preset = String(pick.preset || ''), name = String(pick.name || preset).slice(0, 48);
+        var g = { type: 'site_gift', id: 0, user: user, genie: false, immediate: true, madeBy: '', text: name + ' from ' + user };
+        if(act === 'drop_item' && cat === 'run_item' && /^[A-Za-z0-9_]{1,60}$/.test(preset)){ g.kind = 'run_item'; g.runItem = preset; g.site = 'random_item'; }
+        else if(act === 'drop_item' && cat === 'limes'){ g.kind = 'limes'; g.runItem = ''; g.site = 'random_item'; name = name || 'Limes'; }
+        else if(act === 'drop_gun' && cat === 'weapon' && preset){ g.kind = 'weapon'; g.weapon = { name: name, preset: preset, look: '' }; g.site = 'random_gun'; }
+        else if(act === 'drop_event' && cat === 'curse' && preset){ g.kind = 'curse'; g.curse = { name: name, preset: preset }; g.site = 'random_event'; }
+        if(g.kind){ a = await ask(g, 10000); if(a && a.ok){ status = 'spawned'; thing = name; kind = (g.kind === 'weapon' || g.kind === 'curse') ? g.kind : ''; } }
+      }
+    }catch(e){ log('website ' + act + ' failed: ' + e); }
+    log('website ' + act + ' from ' + user + ': ' + (status === 'spawned' ? (thing || 'in') : 'failed (refunded)'));
+    mark(k, r.id, status, kind, thing);
+  }
+
   /* ---- what the page calls ---- */
   CD.setup = function(url, key){ cfg.url = String(url || '').replace(/\/+$/, ''); cfg.key = String(key || ''); };
   /* the signed-in streamer's chat is open (their own channel) */
@@ -257,6 +381,7 @@
     log('chat for #' + ch + ' goes into the game');
     pollLoop();
     if(!looping){ looping = true; timerLoop(); }
+    if(!looping2){ looping2 = true; roomLoop(); }
   };
   CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
@@ -266,18 +391,7 @@
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
     tags = tags || {};
-    var user = tags['display-name'] || login, color = tags.color || '', badges = String(tags.badges || '').split(',').filter(Boolean);
-    var call = gs.call, at = Date.now();
-    ask({ type: 'chat', user: user, color: color, badges: badges, text: text }).then(function(r){
-      if(!r || !r.ok || !r.id) return;
-      if(r.clowned || r.genie || r.spoken) return;                       /* (chat.py's own features: not read here) */
-      if(r.ballot && /^#?[123]$/.test(String(text).trim())) return;
-      if(!call || chatterOnly(text)) return;                              /* nothing asked for, or plainly just chat */
-      var words = designWords(text, tags.emotes);
-      if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return; }
-      pool.push({ id: r.id, user: user, words: words, shown: text, at: at });
-      if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
-    });
+    heard(tags['display-name'] || login, tags.color || '', String(tags.badges || '').split(',').filter(Boolean), text, tags.emotes);
   };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
