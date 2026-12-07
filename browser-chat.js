@@ -84,6 +84,7 @@
     if('call' in r) gs.call = r.call === 'event' ? 'curse' : (r.call || '');
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
+    if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
   }
@@ -283,7 +284,7 @@
     return fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(channel), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
       .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return !!(j && j.data && j.data.length); }, function(){ return false; });
   }
-  function closeRoom(keep){ var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function closeRoom(keep){ var k = load(keyName()); teamCloseAll('game_closed'); teamDropWaiting(k); if(k && teamReports.length) rpc('browser_team_report', { stream_key: k, rows: teamReports.splice(0, 100) }, keep); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
     while(on){
@@ -300,7 +301,7 @@
         if(typeof c === 'string' && c){ if(room !== c) log('room ' + c + ' is open: #' + channel + ' shows in Fill the Dungeon and the website can send to this game'); room = c; roomAt = Date.now(); }
         else roomAt = Date.now() - 20000;   /* (again in 10 s) */
       }
-      if(room) await takeSends(k);
+      if(room){ await takeSends(k); await teamRetry(); await teamFlush(k); }
     }
     closeRoom();
     looping2 = false;
@@ -315,6 +316,7 @@
       var user = String(r.chatter || '').replace(/[^\w]/g, '').slice(0, 25) || 'web_viewer';
       if(!r.id || (!text && act !== 'team')) continue;
       if(act === 'spawn' || act === 'boss'){ siteSpawn(k, r, user, text, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
+      if(act === 'team'){ siteTeam(k, r, user, false); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(SITE_ACTIONS[act]){ siteAction(k, r, user, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
       var said = await heard(user, '', [], text, '');
@@ -368,6 +370,74 @@
     }catch(e){ log('website ' + act + ' failed: ' + e); }
     log('website ' + act + ' from ' + user + ': ' + (status === 'spawned' ? (thing || 'in') : 'failed (refunded)'));
     mark(k, r.id, status, kind, thing);
+  }
+
+  /* ---- pet (team) sends: chat.py site_team / team_note / team_flush, keep in step ---- */
+  var teamActive = {}, teamReports = [], teamWaiting = [], teamLeft = {}, teamRetryAt = 0;
+  var TEAM_WHYS = { killed: 1, floor_end: 1, run_end: 1, game_closed: 1, despawned: 1 };
+  function num(v, lo, hi){ v = +v; if(!isFinite(v)) v = 0; if(lo != null && v < lo) v = lo; if(hi != null && v > hi) v = hi; return v; }
+  function teamSide(v){ v = String(v || '').trim().toLowerCase(); return v === 'help' || v === 'attack' ? v : ''; }
+  async function siteTeam(k, r, user, retry){
+    var info = await rpc('browser_team_send_info', { stream_key: k, q_request: +r.id });
+    if(Array.isArray(info)) info = info[0];
+    var form = info && typeof info.form === 'object' ? info.form : null, design = form && form.design;
+    if(!design || typeof design !== 'object' || !design.parts){ mark(k, r.id, 'failed', 'enemy', ''); log('pet send ' + r.id + ': not found'); return 'failed'; }
+    var owner = String(info.owner || '').replace(/[^\w]/g, '').slice(0, 25) || user, title = cleanTitle(info.title);
+    var nxt = info.next && typeof info.next === 'object' ? info.next : {}, nextDesign = nxt.design && nxt.design.parts ? nxt.design : null;
+    var evolve = !!info.evolve && !!nextDesign, egg = !!info.egg;
+    var formName = String(form.name || design.name || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 60);
+    var name = title || (egg ? 'Egg' : formName) || 'Team Member', side = egg ? '' : (teamSide(info.side) || 'attack');
+    if(side === 'help' && !retry && teamWaiting.length){ teamWaiting.push({ r: r, user: user }); return 'wait'; }
+    if(gs.finale || gs.call === 'boss'){ mark(k, r.id, 'failed', 'enemy', ''); return 'failed'; }
+    mark(k, r.id, 'building', 'enemy', name);
+    var a = await ask({ type: 'team_spawn', req: +r.id, card: +info.card || 0, owner: owner, title: title, egg: egg, hue: (info.hue | 0) % 360,
+                        evolve: evolve, formN: +form.n || 1, formName: formName, form: design,
+                        nextN: evolve ? (+nxt.n || 0) : 0, nextName: evolve ? String(nxt.name || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 60) : '',
+                        next: evolve ? nextDesign : null, side: side }, 10000);
+    if(a && a.wait){ if(!retry) teamWaiting.push({ r: r, user: user }); return 'wait'; }
+    if(a && a.ok){ teamActive[r.id] = { owner: owner, name: name, started: Date.now(), live: {} }; mark(k, r.id, 'spawned', 'enemy', name); log('pet ' + name + ' (' + owner + ') joined, ' + (side || 'egg')); return 'ok'; }
+    mark(k, r.id, 'failed', 'enemy', ''); log('pet send ' + r.id + ': ' + ((a && a.message) || 'the game is gone'));
+    return 'failed';
+  }
+  async function teamRetry(){
+    if(!teamWaiting.length || Date.now() < teamRetryAt) return;
+    teamRetryAt = Date.now() + 5000;
+    var k = load(keyName()); if(!k) return;
+    while(teamWaiting.length){ var w = teamWaiting[0]; if(await siteTeam(k, w.r, w.user, true) === 'wait') break; teamWaiting.shift(); }
+  }
+  function teamDropWaiting(k){ var gone = teamWaiting.splice(0); if(k) gone.forEach(function(w){ mark(k, w.r.id, 'failed', 'enemy', ''); }); }
+  function teamNote(events, live){
+    (live || []).forEach(function(snap){ if(snap && teamActive[snap.id]) teamActive[snap.id].live = snap; });
+    (events || []).forEach(function(e){
+      if(!e || !e.id) return;
+      var rid = +e.id, ev = String(e.event || ''), row;
+      if(ev === 'hatch'){ row = { id: rid, event: ev }; if(teamSide(e.side)) row.side = teamSide(e.side); teamReports.push(row); }
+      else if(ev === 'evolve') teamReports.push({ id: rid, event: ev });
+      else if(ev === 'left' && !teamLeft[rid]){
+        teamLeft[rid] = 1; delete teamActive[rid];
+        var why = String(e.why || 'despawned');
+        row = { id: rid, event: 'left', alive_s: Math.round(num(e.alive_s) * 10) / 10, hearts: Math.round(num(e.hearts) * 2) / 2, ko: !!e.ko,
+                soaked: Math.round(num(e.soaked, 0, 1) * 100) / 100, died: !!e.died, why: TEAM_WHYS[why] ? why : 'despawned' };
+        var hpMax = Math.round(num(e.hp_max));
+        if(hpMax > 0){ row.hp_max = hpMax; row.hp = row.died ? 0 : Math.min(hpMax, Math.round(num(e.hp))); }
+        if(teamSide(e.side)) row.side = teamSide(e.side);
+        row.dealt = Math.round(num(e.dealt, 0, 10000000)); row.kos = Math.round(num(e.kos, 0, 1000));
+        teamReports.push(row);
+      }
+    });
+    if(teamReports.length > 300) teamReports.splice(0, teamReports.length - 300);
+  }
+  function teamCloseAll(why){
+    var rows = [];
+    for(var id in teamActive){ var m = teamActive[id], lv = m.live || {};
+      rows.push(Object.assign({}, lv, { id: +id, event: 'left', died: false, why: why, alive_s: lv.alive_s != null ? lv.alive_s : (Date.now() - m.started) / 1000 })); }
+    if(rows.length) teamNote(rows, null);
+  }
+  async function teamFlush(k){
+    if(!teamReports.length) return;
+    var rows = teamReports.splice(0, 100);
+    var res = await rpc('browser_team_report', { stream_key: k, rows: rows });
+    if(res == null){ teamReports.unshift.apply(teamReports, rows); if(teamReports.length > 300) teamReports.splice(300); }
   }
 
   /* ---- what the page calls ---- */
