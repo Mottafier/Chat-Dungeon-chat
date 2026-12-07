@@ -1680,7 +1680,7 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
       <nav class="foot" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
     </section>
 
-    <section class="room" id="room" hidden aria-label="Chat room">
+    <section class="room cardsok" id="room" hidden aria-label="Chat room">
       <div class="topbar" id="topbar">
         <a class="tb-logo" href="./" title="Chat Dungeon"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="tb-name">Chat Dungeon</span></a>
         <span class="tb-room"><b id="tbroom"></b><i id="tblive">LIVE</i></span>
@@ -1722,7 +1722,7 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
             <div class="ehint" id="ehint"></div>
             <a class="adbtn" id="adbtn" href="?recharge" target="_blank" rel="noopener" hidden title="Watch a short ad for 2 more pips"></a>
           </div>
-          <div class="points" id="points" hidden aria-label="Juice">
+          <div class="points cardsok" id="points" hidden aria-label="Juice">
             <div class="dpbar">
               <span class="dpico" id="dpico" data-px="suns:36"></span>
               <span class="dpnum"><b id="pnum">0</b><small class="dpcap" id="dpcap" hidden>/1000</small></span>
@@ -1737,7 +1737,7 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
               </div>
               <button type="button" class="dpplus" id="dpplus" hidden title="Get more Juice" aria-label="Get more Juice">+</button>
             </div>
-            <div class="pstore" id="pstore">
+            <div class="pstore cardsok" id="pstore">
               <div class="ptabs" id="ptabs" role="tablist" aria-label="Store">
                 <button type="button" role="tab" data-pt="spawn" aria-selected="true"><span data-px="drop:24"></span>Drops</button>
                 <button type="button" role="tab" data-pt="deck" aria-selected="false"><span data-px="cards:24"></span>Deck</button>
@@ -3482,7 +3482,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
   setTimeout(meterPoll,1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
-  var cards={ok:false,tried:false,acct:null,price:30,max:6,recharge:100,titleMax:16/*the name cap until the database sends title_max (private.name_cap())*/,making:null,list:[],t:0,from:'chat'}, ptNow='spawn', cardNew=0;
+  var cards={ok:true/*the page opens in the tabbed layout (Mott 2026-12-06: no flash of the old one); there is no fallback to the old buttons any more*/,tried:false,acct:null,price:30,max:6,recharge:100,titleMax:16/*the name cap until the database sends title_max (private.name_cap())*/,making:null,list:[],t:0,from:'chat'}, ptNow='spawn', cardNew=0;
   function hue(t){ var h=0; t=String(t||''); for(var i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%360; return h; }
   /* a card's picture: the 32x32 pixel sprite the database drew for it (my_cards' sprite, a base64 PNG), else a tinted face */
   function cardArt(c,n){ var sp=c&&typeof c.sprite==='string'&&c.sprite.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(c.sprite)?c.sprite:'';
@@ -3509,7 +3509,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       +'<span class="cost">'+SUN_SVG+'<i>'+(c.cost|0)+'</i></span></'+tag+'>'; }
   function myCards(){ if(!ON) return; rpc('my_cards',withTok({q_name:me})).then(function(j){ cardsIn(j); }).catch(function(){ setTimeout(function(){ cards.tried=false; },60000); }); }
   function cardsIn(j,quiet){ if(!j||typeof j!=='object'||!j.cards) return; var now=Date.now(), mk;
-    if(!quiet) cards.ok=true; cards.price=(j.price|0)||cards.price; cards.wprice=j.weapon_price|0; cards.anyPrice=j.any_price|0; cards.max=(j.max|0)||cards.max; cards.recharge=(j.recharge|0)||cards.recharge; cards.titleMax=(j.title_max|0)||cards.titleMax;
+    cards.price=(j.price|0)||cards.price; cards.wprice=j.weapon_price|0; cards.anyPrice=j.any_price|0; cards.max=(j.max|0)||cards.max; cards.recharge=(j.recharge|0)||cards.recharge; cards.titleMax=(j.title_max|0)||cards.titleMax;
     mk=cards.making=j.making||null;
     /* (an egg ordered before the Make tab went away: it goes straight to the Pets tab when it's ready) */
     if(mk&&mk.ready&&cards.eggIn!==mk.id&&window.CDX&&typeof window.CDX.eggReady==='function'&&typeof window.CDX.teamOn==='function'&&window.CDX.teamOn()){ cards.eggIn=mk.id; try{ window.CDX.eggReady(mk); }catch(e){} }
