@@ -3126,7 +3126,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function pmsg(t,cls){ clearTimeout(pCurT); pCur=t?[t,cls||'']:null; if(t) pCurT=setTimeout(function(){ pCur=null; pline(); },10000); pline(); }
   /* the keeper's speech bubble in the shop, typed out */
   var sayT=0;
-  function smsg(t,cls){ var m=$('shopmsg'), i=0; clearInterval(sayT); m.className='bubble'+(cls==='bad'?' bad':''); t=t||(LOBBY?'Welcome in!':'Bloobs buy Juice.');
+  function smsg(t,cls){ var m=$('shopmsg'), i=0; clearInterval(sayT); m.className='bubble'+(cls==='bad'?' bad':''); t=t||(LOBBY?'Welcome in!':'');   /* (Mott: no idle line on the stream page's Shop) */
     if(still){ m.textContent=t; return; } m.textContent=''; sayT=setInterval(function(){ i+=2; m.textContent=t.slice(0,i); if(i>=t.length) clearInterval(sayT); },22);
     if(cls){ var k=$('keeper'); k.classList.remove('nod'); void k.offsetWidth; k.classList.add('nod'); } }
   function once(el,cls,ms){ if(!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function(){ el.classList.remove(cls); },ms||600); }
