@@ -732,7 +732,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .tbb.rubyc b{font-size:22px;line-height:1}
 /* 2026-12-06 (Mott): the blueberry is bigger than its button and pokes out of it; the count is smaller */
 .tbb.rubyc{overflow:visible;padding-left:4px;gap:1px}
-.tbb.rubyc .pomi{width:38px;height:38px;margin:-12px 0 -8px -7px;position:relative;z-index:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
+.tbb.rubyc .pomi{width:38px;height:38px;margin:-12px 0 -8px -7px;position:relative;z-index:1}   /* (no CSS filter on the blueberry: a filtered image that also animates shows as a black square on some graphics drivers; the art has its own dark outline) */
 .tbb.rubyc b{font-size:19px}
 /* 2026-12-06 (Mott): the Shop's numbers use the same Jersey 15 digits (letters in these fall back to the body font) */
 .sf-hd b,.sf-stk,.sf-ti.pk .am,.sf-ti.pk .usd,.sf-sec small,.shopout .so-hd .so-pom{font-family:'Jersey 15',var(--body)!important;font-weight:400!important;letter-spacing:.03em;font-variant-numeric:tabular-nums}
@@ -1549,7 +1549,7 @@ html.lobby body{background:#17121f}
 .sf-stk .pomi,.sf-buy .pomi{content:url(/berry/small.png);image-rendering:pixelated;width:28px;height:26px;flex:none}
 .sf-stk:not(.own):not(.usd){height:30px;padding:0 11px 0 4px;gap:5px;font-size:24px;line-height:1;
   background:linear-gradient(#2f8068,#1d5a4a 60%,#144237);box-shadow:inset 0 0 0 1px #58b598,inset 0 2px 0 rgba(255,255,255,.2),0 3px 0 #000}
-.sf-stk:not(.own):not(.usd) .pomi{margin:-8px 0 -4px -12px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.sf-stk:not(.own):not(.usd) .pomi{margin:-8px 0 -4px -12px}
 .sf-buy .pomi{margin:-4px 0}
 /* Mott: red on a price reads as "bad"; blueberry prices and Buy are a muted teal green (not Christmas green) */
 .sf-buy:not(.own):not(.gone){background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.22) 47%,rgba(255,255,255,0) 54%),linear-gradient(#3a9a7c,#237060 55%,#185446)}
