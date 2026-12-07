@@ -1360,10 +1360,13 @@ main>section{position:relative;z-index:1}
        handed those bytes, never a second download. Never before: they'd slow the files it waits on. */
     var pre=null, preStarted=false, preGot={};
     function preKey(u){ try{ return new URL(u,location.href).href.replace(/[?#].*$/,''); }catch(e){ return ''; } }
-    function prefetch(){ if(preStarted||!pre||!pre.length||!window.Worker||!rawFetch) return; preStarted=true;
-      var wk; try{ wk=new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){var l=e.data;(function n(){var u=l.shift();if(!u)return;fetch(u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){postMessage({u:u,b:b},[b]);},function(){postMessage({u:u,b:null});}).then(n);})();};'],{type:'text/javascript'}))); }catch(e){ return; }
-      pre.forEach(function(u){ var k=preKey(u), it=preGot[k]={}; it.p=new Promise(function(res){ it.res=res; }); });
-      wk.onmessage=function(e){ var it=preGot[preKey(e.data.u)]; if(it) it.res(e.data.b); };
+    function prefetch(){ if(preStarted||!pre||!pre.length||!window.Worker) return; preStarted=true;
+      /* (2026-12-07: measured, a first visit waited ~3 s more for the 16 MB of sounds, which the game only asks for once
+         its floor is built, 6-7 s after the click. The worker reads them into the browser's HTTP cache and throws the
+         bytes away, as the cache warmer does: the game's own fetch then comes from that cache. No bytes are handed
+         over, so nothing can hang as the 2026-12-05 handover did.) */
+      var wk; try{ wk=new Worker(URL.createObjectURL(new Blob(['onmessage=function(e){var l=e.data;(function n(){var u=l.shift();if(!u){postMessage("done");return;}fetch(u).then(function(r){if(!r.ok||!r.body)return;var d=r.body.getReader();return(function g(){return d.read().then(function(x){if(!x.done)return g();});})();}).catch(function(){}).then(n);})();};'],{type:'text/javascript'}))); }catch(e){ return; }
+      wk.onmessage=function(){ wk.terminate(); };
       wk.postMessage(pre.map(function(u){ return new URL(u,location.href).href; })); }
     /* the game's fetch of a prefetched file: the worker's bytes, or its own download if the worker's failed */
     function fromPrefetch(url,args,self){ var k=preKey(url), it=preGot[k];
@@ -1398,7 +1401,7 @@ main>section{position:relative;z-index:1}
       if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); }
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
-      pre=null; /* (2026-12-05: the worker's handover hung the game's sound fetch on a second visit, the bar held at 95%; the game fetches them itself) */
+      pre=(cfg.prefetch||[]).slice(); /* (cache warming only, never a handover: see prefetch) */
       boot=function(){ if(state!=='idle') return; if(warmer){ warmer.terminate(); warmer=false; } bootGame(cfg); };
       show('idle'); warmLater(cfg);
     }).catch(function(){ show('soon'); });
