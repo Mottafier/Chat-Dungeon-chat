@@ -1476,6 +1476,12 @@ main>section{position:relative;z-index:1}
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!box.hidden) close(); });
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||!fr||e.source!==fr.contentWindow) return; var d=e.data||{};
       if(d.cd==='close'){ close(); return; }
+      /* a look bought in the popup flies to the name menu, where Customize lives (Mott 2026-12-06) */
+      if(d.cd==='got'){ var to=$('apill'), fq=fr.getBoundingClientRect(); if(!to||!to.offsetParent||!/^data:image\/png/.test(String(d.art||''))||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+        var tq=to.getBoundingClientRect(), z=document.createElement('img'); z.alt=''; z.src=d.art;
+        z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:68px;height:40px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-34)+'px,'+(fq.top+(+d.y||0)-20)+'px)';
+        document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-34)+'px,'+(tq.top+tq.height/2-20)+'px) scale(.5)'; },30);
+        setTimeout(function(){ z.remove(); try{ to.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{duration:320}); }catch(e){} },760); return; }
       if(d.cd!=='lobby') return;
       if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
       var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
