@@ -1521,6 +1521,10 @@ html.lobby body{background:#17121f}
 .sf-mn{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px 18px 22px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:#472d38 transparent}
 .sf-sec{display:flex;align-items:baseline;gap:10px;margin:0;font-family:var(--display);font-weight:500;font-size:17px;color:var(--parch-dim)}
 .sf-sec small{margin-left:auto;font:600 13px var(--body);color:#8a7f96;font-variant-numeric:tabular-nums}
+.sf-col{min-height:0}   /* (stacked on a phone the page must scroll inside, not grow past the screen) */
+.sf-part{display:flex;flex-direction:column;gap:12px;flex:0 0 auto}.sf-part+.sf-part{margin-top:14px;padding-top:18px;border-top:2px solid rgba(0,0,0,.35)}
+.sf-h{display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:500;font-size:22px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6)}
+.sf-h i{display:flex;align-items:center}.sf-h i img{width:34px;height:auto;image-rendering:pixelated}
 .sf-none{margin:20px 0;text-align:center;font:400 14px var(--body);color:#8a7f96}
 .sf-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 14px;padding-bottom:14px}
 .sf-gr.pk{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 14px;grid-auto-rows:188px;padding-bottom:16px}
@@ -3633,7 +3637,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* ---- the Shop as a popout on a stream page: the Storefront's panel moves out of the side column into a card over the
      page. sideTab('shop') opens it (so everything that used to send people to the Shop tab still works). ---- */
   var SHOPOUT=null;
-  $('dpplus').addEventListener('click',function(){ SF.tab='juice'; SF.user=true; SF.sel=null; SF.key=''; shopOpen(); });
+  $('dpplus').addEventListener('click',function(){ SF.jump='juice'; SF.user=true; shopOpen(); });
   function shopOpen(){ if(LOBBY) return; var v=document.querySelector('.sview.shopv'); if(!v) return;
     if(!SHOPOUT){ SHOPOUT=document.createElement('div'); SHOPOUT.className='shopout'; SHOPOUT.hidden=true; SHOPOUT.setAttribute('role','dialog'); SHOPOUT.setAttribute('aria-modal','true'); SHOPOUT.setAttribute('aria-label','Shop');
       SHOPOUT.innerHTML='<div class="so-card"><div class="so-hd"><h2>'+pix('cart',24)+'Shop</h2><span class="so-sp"></span><span class="so-pom" id="sopom" hidden>'+RUBY_SVG+'<b id="sopomn">0</b></span><button type="button" class="so-x" aria-label="Close">&times;</button></div></div>';
@@ -3739,15 +3743,16 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
     var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold',34,20)],['bg','Backgrounds',sfLook('bg:checker',34,20)],['effect','Effects',sfLook('effect:sparkles',34,20)],null,['blueberries','Bloobs',pix('ruby',24)]];
     if(!LOBBY) tabs.push(['juice','Juice',pix('suns',24)]);
-    if(!SF.user||!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab=dly.length||wky.length?'deals':alw.length?'frame':'blueberries';
-    var key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.tab,SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); if(SF.key===key) return; SF.key=key;
+    if(!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab='deals';
+    var key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); if(SF.key===key){ if(SF.jump&&mn.clientHeight) sfGo(SF.jump); return; } SF.key=key; var keepY=mn.scrollTop;
     rail.textContent=''; tabs.forEach(function(t){ if(!t){ rail.appendChild(document.createElement('hr')); return; } var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',t[0]===SF.tab?'true':'false');
-      b.innerHTML='<i>'+t[2]+'</i>'+t[1]; b.addEventListener('click',function(){ SF.tab=t[0]; SF.user=true; SF.sel=null; smsg(''); sfDraw(); }); rail.appendChild(b); });
+      b.innerHTML='<i>'+t[2]+'</i>'+t[1]; b.setAttribute('data-sf',t[0]); b.addEventListener('click',function(){ SF.user=true; smsg(''); sfGo(t[0],true); }); rail.appendChild(b); });
     var tw=$('shoptw'); if(tw&&tw.parentNode===mn) document.querySelector('.sf-old').appendChild(tw);
-    mn.textContent=''; var looks=[];
-    function sec(name,ends){ var h=document.createElement('h3'); h.className='sf-sec'; h.innerHTML=esc(name)+(ends?'<small class="dleft" data-ends="'+esc(ends)+'" title="New deals then">'+dealLeft(ends)+'</small>':''); mn.appendChild(h); }
-    function grid(cls){ var g=document.createElement('div'); g.className='sf-gr'+(cls?' '+cls:''); mn.appendChild(g); return g; }
-    function none(t){ var p=document.createElement('p'); p.className='sf-none'; p.textContent=t; mn.appendChild(p); }
+    mn.textContent=''; var looks=[], box=mn;
+    function part(t){ box=document.createElement('section'); box.className='sf-part'; box.setAttribute('data-sf',t[0]); var h=document.createElement('h2'); h.className='sf-h'; h.innerHTML='<i>'+t[2]+'</i>'+esc(t[1]); box.appendChild(h); mn.appendChild(box); }
+    function sec(name,ends){ var h=document.createElement('h3'); h.className='sf-sec'; h.innerHTML=esc(name)+(ends?'<small class="dleft" data-ends="'+esc(ends)+'" title="New deals then">'+dealLeft(ends)+'</small>':''); box.appendChild(h); }
+    function grid(cls){ var g=document.createElement('div'); g.className='sf-gr'+(cls?' '+cls:''); box.appendChild(g); return g; }
+    function none(t){ var p=document.createElement('p'); p.className='sf-none'; p.textContent=t; box.appendChild(p); }
     function lookTile(g,o){ var k=sfKind(o), own=!!o.owned, gone=o.left===0, off=o.was?Math.round(100-100*o.price/o.was):0, b=document.createElement('button'); b.type='button'; looks.push(o);
       b.className='sf-ti '+k+(own?' own':'')+(gone?' gone':''); b.setAttribute('aria-pressed',SF.sel===o.id?'true':'false'); b.title=dealName(o);
       b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+sfLook(o.item,44,26)+'<span class="nm">'+(k==='bg'?'<b>'+esc(sfShort(o))+'</b>':esc(sfShort(o)))+'</span>'+
@@ -3757,24 +3762,39 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       b.innerHTML=(rib?'<span class="sf-rib">'+esc(rib)+'</span>':'')+'<span class="art">'+art+'</span><span class="am">'+amount+'</span><span class="sf-stk '+tagCls+'">'+tag+'</span>'; b.addEventListener('click',function(){ onclick(b); }); g.appendChild(b); return b; }
     function offers(list){ var g=null; list.forEach(function(o){ if(o.kind==='power'){ if(LOBBY) return; g=g||grid(); packTile(g,'or',pix(PACK_ART[o.item>=1000?2:o.item>=300?1:0],72),'+'+esc((+o.item||0).toLocaleString('en-US'))+SUN_SVG,o.left===0?'Sold out':RUBY_SVG+(o.was?'<s>'+esc(o.was)+'</s>':'')+esc(o.price),o.left===0?'own':'',o.was?'-'+Math.round(100-100*o.price/o.was)+'%':'',function(b){ buyDeal(o,b); },pts.rubies<o.price?'poor':''); }
         else { g=g||grid(); lookTile(g,o); } }); return !!g; }
-    if(SF.tab==='deals'){ var any=false;
+    /* one page (Mott 2026-12-07): every section under the last, the tabs jump to a section and follow the scroll */
+    tabs.forEach(function(T){ if(!T) return; part(T); var tab=T[0];
+    if(tab==='deals'){ var any=false;
       if(dly.length){ sec('Daily deals',(j.daily||{}).ends); any=offers(dly)||any; }
       if(wky.length){ sec('Weekly deals',(j.weekly||{}).ends); any=offers(wky)||any; }
       if(!any) none('No deals right now. Come back soon.'); }
-    else if(SF.tab==='blueberries'){ var hd=document.createElement('div'); hd.className='sf-hd'; hd.innerHTML='<b>'+RUBY_SVG.replace('width="24" height="24"','width="44" height="44"')+esc((pts.rubies|0).toLocaleString('en-US'))+'</b><span>Your Bloobs</span>'; if(pts.account) mn.appendChild(hd); var g=grid('pk'), k=0;
+    else if(tab==='blueberries'){ var hd=document.createElement('div'); hd.className='sf-hd'; hd.innerHTML='<b>'+RUBY_SVG.replace('width="24" height="24"','width="44" height="44"')+esc((pts.rubies|0).toLocaleString('en-US'))+'</b><span>Your Bloobs</span>'; if(pts.account) box.appendChild(hd); var g=grid('pk'), k=0;
       [].forEach.call(document.querySelectorAll('#rubypacks button.rp:not(.ad)'),function(ob){ var n=ob.getAttribute('data-n'), art=''; k++; (POM_PILE[k-1]||POM_PILE[5]).forEach(function(f){ art+='<img alt="" class="'+f+'" src="/berry/'+f+'.png">'; });
         packTile(g,'',art,esc(n)+RUBY_SVG,'$'+esc(ob.getAttribute('data-usd')),'usd',ob.classList.contains('best')?'Best value':'',function(){ ob.click(); }); }); }
-    else if(SF.tab==='juice'){ var g2=grid('pk'), ks=Object.keys(pts.packs||{}).sort(function(a,b){ return a-b; }), over=powerOver();
+    else if(tab==='juice'){ var g2=grid('pk'), ks=Object.keys(pts.packs||{}).sort(function(a,b){ return a-b; }), over=powerOver();
       if(!ks.length) none('Open a stream to buy Juice for it.');
       ks.forEach(function(k,i){ packTile(g2,'or',pix(PACK_ART[Math.min(i,2)],72),'+'+esc((+k).toLocaleString('en-US'))+SUN_SVG,RUBY_SVG+esc(pts.packs[k]),'','',function(b){ var ob=document.querySelector('#dppacks [data-pack="'+k+'"]'); if(ob) ob.click(); },over?'lock':pts.rubies<(pts.packs[k]|0)?'poor':''); }); }
-    else { var mine=alw.filter(function(o){ return sfKind(o)===SF.tab; }); if(mine.length){ var g3=grid(); mine.forEach(function(o){ lookTile(g3,o); }); } else none('Nothing here yet. New ones are on the way.'); }
+    else { var mine=alw.filter(function(o){ return sfKind(o)===tab; }); if(mine.length){ var g3=grid(); mine.forEach(function(o){ lookTile(g3,o); }); } else none('Nothing here yet. New ones are on the way.'); }
+    });
+    sfFit();
     /* the picked look, big, with its Buy button (the first one for sale when nothing is picked) */
-    var cur=null; looks.forEach(function(o){ if(o.id===SF.sel) cur=o; }); if(!cur&&looks.length){ cur=looks.filter(function(o){ return !o.owned&&o.left!==0; })[0]||looks[0]; SF.sel=cur.id; [].forEach.call(mn.querySelectorAll('.sf-ti:not(.pk)'),function(b,i){ b.setAttribute('aria-pressed',looks[i]===cur?'true':'false'); }); SF.key=''; SF.key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.tab,SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); }
+    var cur=null; looks.forEach(function(o){ if(o.id===SF.sel) cur=o; }); if(!cur&&looks.length){ cur=looks.filter(function(o){ return !o.owned&&o.left!==0; })[0]||looks[0]; SF.sel=cur.id; [].forEach.call(mn.querySelectorAll('.sf-ti:not(.pk)'),function(b,i){ b.setAttribute('aria-pressed',looks[i]===cur?'true':'false'); }); SF.key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); }
     pv.hidden=!cur; pv.textContent='';
     if(cur){ var own=!!cur.owned, gone=cur.left===0; pv.innerHTML='<div class="sf-stage">'+sfSample(cur.item)+'</div><div class="sf-inf"><b>'+esc(sfShort(cur))+'</b><small>'+esc({frame:'Frame',bg:'Background',effect:'Effect'}[sfKind(cur)]||'')+' for your chats</small></div>';
       var bb=document.createElement('button'); bb.type='button'; bb.className='sf-buy'+(own?' own':gone?' gone':''); bb.innerHTML=own?'Owned':gone?'Sold out':'Buy <span class="tag">'+RUBY_SVG+esc(cur.price)+'</span>';
       bb.addEventListener('click',function(){ buyDeal(cur,bb); }); pv.lastChild.appendChild(bb); }
-    if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); } }
+    if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); }
+    mn.scrollTop=keepY; if(!mn.sfSpy){ mn.sfSpy=1; mn.addEventListener('scroll',sfSpy,{passive:true}); }
+    if(SF.jump) sfGo(SF.jump); else sfSpy(); }
+  /* the tab of the section at the top of the page is the lit one; a tab click (or the Juice +) scrolls to its section */
+  function sfMark(id){ SF.tab=id; [].forEach.call(document.querySelectorAll('#sfrail [data-sf]'),function(b){ var on=b.getAttribute('data-sf')===id; if((b.getAttribute('aria-selected')==='true')!==on){ b.setAttribute('aria-selected',on?'true':'false'); if(on&&b.scrollIntoView&&b.parentNode.scrollWidth>b.parentNode.clientWidth) try{ b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.clientWidth/2+b.offsetWidth/2; }catch(e){} } }); }
+  function sfFit(){ var mn=$('sfmn'), ps=mn?mn.querySelectorAll('.sf-part'):[]; if(ps.length&&mn.clientHeight) ps[ps.length-1].style.minHeight=Math.max(0,mn.clientHeight-40)+'px'; }   /* (so the last section can reach the top) */
+  function sfTop(mn,p){ return p.getBoundingClientRect().top-mn.getBoundingClientRect().top+mn.scrollTop; }
+  function sfSpy(){ var mn=$('sfmn'); if(!mn||SF.going>Date.now()) return; sfFit(); var y=mn.scrollTop+mn.clientHeight*.3, id='';
+    [].forEach.call(mn.querySelectorAll('.sf-part'),function(p){ if(!id||sfTop(mn,p)<=y) id=p.getAttribute('data-sf'); }); if(id) sfMark(id); }
+  function sfGo(id,smooth){ var mn=$('sfmn'), p=mn&&mn.querySelector('.sf-part[data-sf="'+id+'"]'); if(!p||!mn.clientHeight){ SF.jump=id; return; } SF.jump=''; sfFit();
+    var y=sfTop(mn,p)-(p===mn.querySelector('.sf-part')?mn.scrollHeight:8); sfMark(id); SF.going=Date.now()+(smooth&&!still?700:0);
+    try{ mn.scrollTo({top:Math.max(0,y),behavior:smooth&&!still?'smooth':'auto'}); }catch(e){ mn.scrollTop=Math.max(0,y); } }
   setInterval(function(){ var v=document.querySelector('.sview.shopv'); if(!v||v.hidden||document.hidden||(SHOPOUT&&SHOPOUT.hidden)) return; var due=false; sfDraw(); shopPom();
     [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
