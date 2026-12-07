@@ -484,7 +484,7 @@ main>section{position:relative;z-index:1}
   <span class="sp"></span>
   <a class="ib" id="qpill" hidden title="Quests" aria-label="Quests" href="#shop" data-shop="quests"><span data-px="scroll:18"></span><i class="dot" id="qdot" hidden></i></a>
   <a class="pill shopb" id="shpill" title="Open the Shop" href="#shop" data-shop="shop"><span data-px="cart:18"></span><span class="lbl">Shop</span></a>
-  <a class="pill ruby" id="rpill" hidden title="Your blueberries: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
+  <a class="pill ruby" id="rpill" hidden title="Your Bloobs: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
   <div class="am" id="am" hidden>
     <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
     <div class="amenu" id="amenu" role="menu" hidden>
@@ -1456,7 +1456,7 @@ main>section{position:relative;z-index:1}
     }).catch(function(){ er.textContent='Couldn\'t reach the dungeon. Try again in a moment.'; }); });
   (function(){ var m=/[?&]join=([A-Za-z0-9]{4})/.exec(location.search); if(m){ $('code').value=m[1].toUpperCase(); } })();
 
-  /* ---------- the top right: your blueberries, your name with its menu, quests; signed out, one Twitch button ---------- */
+  /* ---------- the top right: your Bloobs, your name with its menu, quests; signed out, one Twitch button ---------- */
   var lastPoms=null;
   function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('nudge','got'); void e.offsetWidth; e.classList.add(c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
