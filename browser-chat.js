@@ -289,8 +289,9 @@
      The clown sells spins for lemons. The game asks for one with "gunRoulette" on its replies (the spin's number) and says
      "building" meanwhile, so no enemy window starts; one under way and not yet read is called off ("cancel"). The gun
      window runs as any window (the bot's gun lines, the game's herald and box in their gun skin); ONLY its lines are
-     read, in the one "read" call (the CHAT READ RULE); every idea in it is a gun idea, one per chatter, one picked at
-     random. No idea: pool_draw [] with gun (the clown gives the lemons back). A pick: begin_loot roulette + gun; from
+     read, in the one "read" call (the CHAT READ RULE); each line gets its kind (gun: true has the reader call only
+     GUNS "weapon") and ONLY guns enter the draw (Mott, 2026-12-08: no melee, no enemy ideas made into guns), one per
+     chatter, one picked at random. No gun: pool_draw [] with gun (the clown gives the lemons back). A pick: begin_loot roulette + gun; from
      then the enemy roulette goes on, and the gun is designed meanwhile (kind weapon; with clown: true the designer also
      writes what the clown says about it), its card building beside the clown. */
   function gunWanted(){ return on && gs.open && !gs.ended && gs.gun > gunDone; }
@@ -305,14 +306,14 @@
     var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
     pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
     if(!lines.length){ log('GUN ROULETTE: nobody sent a line'); await none(); return; }
-    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }) }, 45000);
+    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), gun: true }, 45000);
     if(gs.run !== run) return;
     var ideas = [], seen = {}, users = {};
     (r.results || []).forEach(function(x){
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
       var u = l.user.toLowerCase();
-      if(x.kind === 'thing' && !users[u]){ users[u] = 1; l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push(l); }
-      else ask({ type: 'grant', id: l.id, kind: 'none', reason: x.kind === 'thing' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea') });
+      if(x.kind === 'weapon' && !users[u]){ users[u] = 1; l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push(l); }
+      else ask({ type: 'grant', id: l.id, kind: 'none', reason: x.kind === 'weapon' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea') });
     });
     log('GUN ROULETTE: ' + lines.length + ' lines read, ' + ideas.length + ' gun ideas' + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     if(!ideas.length){ await none(); return; }
