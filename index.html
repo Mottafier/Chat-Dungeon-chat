@@ -1141,9 +1141,12 @@ main>section{position:relative;z-index:1}
   function chatOpen(ch){ if(chatWs||!window.WebSocket) return; var box=$('dlive'), ws;
     if(chatFor!==ch){ chatFor=ch; box.innerHTML='<div class="dl sys">Welcome to the chat room!</div>'; }
     try{ ws=chatWs=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ return; }
-    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.start(ch); };
+    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.start(ch); };
     ws.onmessage=function(ev){ String(ev.data).split('\r\n').forEach(function(l){
       if(l.indexOf('PING')===0){ ws.send('PONG :tmi.twitch.tv'); return; }
+      var n=/^(?:@(\S+) )?:\S+ USERNOTICE #\w+/.exec(l), p=/^:(\w+)!\S+ PART #/.exec(l);   /* (raids and leavers: browser-chat.js CDChat.notice / part) */
+      if(n&&window.CDChat&&CDChat.notice){ var nt={}; String(n[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) nt[kv.slice(0,i)]=kv.slice(i+1); }); CDChat.notice(nt); return; }
+      if(p&&window.CDChat&&CDChat.part){ CDChat.part(p[1]); return; }
       var m=/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/.exec(l), tags={}; if(!m) return;
       String(m[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) tags[kv.slice(0,i)]=kv.slice(i+1); });
       var said=m[3].replace(/^\u0001ACTION |\u0001$/g,'');

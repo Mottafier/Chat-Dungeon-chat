@@ -149,8 +149,231 @@
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
+    if(r.prints && r.prints.length) printNote(r.prints);
+    if(r.drops && r.drops.length) dropNote(r.drops);
+    if(r.ward && (r.ward.run | 0) > 0 && (r.ward.run | 0) !== asked.ward){ asked.ward = r.ward.run | 0; wardCast(r.ward); }
+    if(r.voidCredits && (r.voidCredits.run | 0) > 0 && (r.voidCredits.run | 0) !== asked.credits){ asked.credits = r.voidCredits.run | 0; voidCredits(r.voidCredits); }
   }
-  function newRun(){ pool = []; made = []; log('new run: everything waiting is dropped'); }
+
+  /* ---- chat.py's one-shot asks (the cloud's action "ask": its own prompt and schema for each, keep the prompts here in
+     step with chat.py). Each game run asks once: the reply's "run" says which. */
+  var asked = { ward: 0, credits: 0 };
+  function askCloud(which, prompt, ms){ return keyed('design-enemy', { action: 'ask', which: which, prompt: prompt }, ms); }
+  /* The wizard's spell (chat.py ward_director / ward_prompt): while a wizard casts, every reply says so until it comes;
+     too slow and the game casts one of its own */
+  async function wardCast(w){
+    var made = (w.made || []).map(function(m){
+      var line = '- ' + m.kind + ': ' + m.name;
+      if((m.count | 0) > 1) line += ' (made ' + m.count + ' times)';
+      if(m.kind === 'enemy') line += ' [' + (m.state || 'dead') + ']';
+      if((m.damage | 0) > 0) line += ', has taken ' + m.damage + ' HP off ' + (channel || 'the streamer');
+      if(m.asked) line += '; chat said: "' + m.asked + '"';
+      if(m.tags && m.tags.length) line += '; tags: ' + m.tags.join(', ');
+      return line; }).join('\n') || '(nothing yet)';
+    var wrong = (w.troubles || []).map(function(t){ return '- ' + t; }).join('\n') || '(nothing)';
+    var spells = (w.spells || []).map(function(t){ return '- ' + t; }).join('\n') || '(none)';
+    var prompt = 'What chat has made this run, oldest first:\n' + made + '\n\nWrong with ' + (channel || 'the streamer') + ' right now:\n' + wrong +
+      '\n\nSpells they already have:\n' + spells + '\n\nCast your spell.';
+    log('WIZARD: working out a spell...');
+    var r = await askCloud('ward', prompt, 50000);
+    if(!(r.ok && r.reply && typeof r.reply === 'object')){ log("WIZARD: no spell (" + (r.error || r.status) + "); the game casts its own"); return; }
+    var a = await ask({ type: 'ward', run: w.run | 0, ward: r.reply }, 10000);
+    log('WIZARD: "' + (r.reply.name || '') + '": ' + ((a && a.message) || 'the game is gone'));
+  }
+  /* One Floor's end credits (chat.py credits_director): a funny "went on to..." line for each of the run's creatures */
+  async function voidCredits(v){
+    var cast = (v.creatures || []).filter(function(c){ return c && c.name; });
+    if(!cast.length) return;
+    var prompt = 'The creatures:\n' + cast.map(function(c){ return '- ' + c.name + ' (made by ' + (c.by || 'chat') + '; chat asked for: ' + (c.about || c.name) + ')'; }).join('\n');
+    log('CREDITS: writing the end credits for ' + cast.length + ' creatures...');
+    var r = await askCloud('credits', prompt.slice(0, 19000), 95000);
+    if(!(r.ok && r.reply && Array.isArray(r.reply.lines))){ log("CREDITS: failed (" + (r.error || r.status) + "); the game uses its own lines"); return; }
+    var lines = r.reply.lines.filter(function(l){ return l && typeof l === 'object'; }).map(function(l){ return { name: String(l.name || ''), line: String(l.line || '') }; });
+    var a = await ask({ type: 'void_credits', run: v.run | 0, lines: lines }, 10000);
+    log('CREDITS: ' + lines.length + ' lines: ' + ((a && a.message) || 'the game is gone'));
+  }
+
+  /* ---- enemies' designed drops (2026-12-08; chat.py drop_maker, keep in step). The game lists each one ("drops") from
+     the moment its enemy spawns until "drop_done" comes: chat's own words for a weapon or item it drops, and the enemy's
+     model of it. The cloud designs it (drop: true adds the drop note for the designer only, so the same words saved before
+     are reused and a new one is saved under them; an item with no look of its own takes the enemy's parts). Not ready when
+     the enemy dies: it drops lemons, and this still finishes it (it's saved for next time). */
+  var DROP_MAKERS = 3, dropsSeen = {}, dropQueue = [], dropBusy = 0;
+  function dropNote(drops){
+    drops.forEach(function(d){
+      var did = d && (d.id | 0); if(!did || !String(d.text || '').trim() || (d.kind !== 'item' && d.kind !== 'weapon')) return;
+      var k = gs.run + ':' + did; if(dropsSeen[k]) return; dropsSeen[k] = 1;
+      dropQueue.push(d);
+    });
+    while(dropBusy < DROP_MAKERS && dropQueue.length){ dropBusy++; dropOne(dropQueue.shift()).catch(function(e){ log('drop: ' + e); }).then(function(){ dropBusy--; dropNote([]); }); }
+  }
+  async function dropOne(d){
+    var did = d.id | 0, kind = d.kind, text = String(d.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
+    var user = String(d.user || '').trim().slice(0, 40), started = Date.now();
+    var parts = kind === 'item' && Array.isArray(d.parts) && d.parts.length ? d.parts : null;
+    log('drop for ' + (d.enemy || 'an enemy') + ': ' + kind + ' "' + text + '"');
+    var body = { action: 'design', kind: kind, text: text, drop: true, reuse: true, source: 'twitch' };
+    if(parts) body.parts = parts;
+    if(user) body.chatter = user; else body.save = false;
+    var r = await keyed('design-enemy', body, 150000), des = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+    if(des && kind === 'weapon' && String(des.melee || 'none') !== 'none'){
+      if(r.reused){ body.reuse = false; r = await keyed('design-enemy', body, 150000); des = r.ok && r.design && typeof r.design === 'object' ? r.design : null; }
+      if(des) des.melee = 'none';   /* (chat.py gun_design: a dropped weapon is a gun) */
+    }
+    if(!des){ log('drop "' + text + '": the design failed, it drops lemons (' + (r.error || r.status) + ')');
+      return ask({ type: 'drop_done', id: did, kind: 'none', reason: 'the design failed' }, 10000); }
+    var done = { type: 'drop_done', id: did };
+    if(kind === 'item'){ if(parts && !(des.parts && des.parts.length)) des.parts = parts; var g = itemGrant(des); done.kind = g[0]; done[g[1]] = g[2]; des = g[2]; }
+    else { done.kind = 'weapon'; done.weapon = des; }
+    done.madeBy = des.madeBy || '';
+    var a = await ask(done, 10000);
+    log('drop "' + text + '" -> ' + done.kind + ' "' + (des.name || '') + '"' + (r.reused ? ' (reused #' + r.reused + ')' : '') + ' in ' +
+      Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
+  }
+
+  /* ---- item printers (2026-12-08, Mott: "I DIDNT KNOW PRINTERS WERE OFF IN BROWSER. FIX"): chat.py print_maker, keep in step.
+     The game lists the chats fed to its printers on every reply ("prints") until "print_done" comes. Each one, once: the
+     cloud's print_read reads that ONE line (the chat read rule's one exception), then the kind's designer makes it and
+     print_done hands it to the waiting printer; kind "none" jams it (the game gives the chat back). Every tab runs its own
+     game, so every tab makes its own game's prints. */
+  var PRINT_MAKERS = 5, printsSeen = {}, printQueue = [], printBusy = 0;
+  var PRINT_DESIGN_KIND = { weapon: 'weapon', item: 'item', friend: 'enemy', enemy: 'enemy' };
+  var PRINT_FIELD = { weapon: 'weapon', enemy: 'model' };
+  var ITEM_USES = { drink: 1, throw: 1 };
+  function printNote(prints){
+    prints.forEach(function(p){
+      var pid = p && (p.id | 0); if(!pid || !String(p.text || '').trim()) return;
+      var k = gs.run + ':' + pid;   /* (print numbers start again each game) */
+      if(printsSeen[k]) return; printsSeen[k] = 1;
+      printQueue.push(p);
+    });
+    while(printBusy < PRINT_MAKERS && printQueue.length){ printBusy++; printOne(printQueue.shift()).catch(function(e){ log('printer: ' + e); }).then(function(){ printBusy--; printNote([]); }); }
+  }
+  /* chat.py item_grant: a harmful item is a wish that goes off at once (curse), a throw a throwable, the rest a powerup */
+  function itemGrant(d){
+    var harmful = d.harmful === true, use = ITEM_USES[d.use] ? d.use : 'drink', trigger = harmful || use === 'throw' ? 'now' : 'use';
+    (d.abilities || []).forEach(function(a){ if(a && typeof a === 'object') a.trigger = trigger; });
+    if(harmful) return ['curse', 'curse', { name: d.name || '', preset: '', abilities: d.abilities || [], madeBy: d.madeBy || '' }];
+    return use === 'throw' ? ['throwable', 'throwable', d] : ['powerup', 'powerup', d];
+  }
+  async function printOne(p){
+    var pid = p.id | 0, text = String(p.text || '').trim().slice(0, MAX_MESSAGE), user = String(p.user || '').trim().slice(0, 40), fresh = !!p.fresh;
+    var run = gs.run, started = Date.now();
+    function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); return ask({ type: 'print_done', id: pid, kind: 'none', reason: why }, 10000); }
+    var read = await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
+    if(gs.run !== run) return;
+    if(!read.ok) return jam("it couldn't read the chat");
+    var kind = (PRINT_DESIGN_KIND[read.kind] || read.kind === 'junk') ? read.kind : 'junk';
+    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40), emoji: String(read.emoji || '').slice(0, 16) };
+    log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
+    if(kind !== 'junk'){
+      var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
+      /* (as chat.py run_design: the same words saved before are reused, not for a friend or the printer test; a real
+         chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
+      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh && !friend, source: 'twitch' };
+      if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
+      var d = null;
+      for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
+        var r = await keyed('design-enemy', body, 150000);
+        if(gs.run !== run) return;
+        d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+        if(d && dkind === 'weapon'){ if(r.reused && String(d.melee || 'none') !== 'none'){ d = null; body.reuse = false; } else d.melee = 'none'; }   /* (chat.py gun_design: a printed weapon is a gun) */
+        if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
+      }
+      if(!d) return jam('the design failed');
+      if(dkind === 'item'){ var g = itemGrant(d); done.kind = g[0]; done[g[1]] = g[2]; d = g[2]; }
+      else done[PRINT_FIELD[dkind]] = d;
+      done.madeBy = d.madeBy || '';
+    }
+    var a = await ask(done, 10000);
+    log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
+  }
+  /* ---- a website genie's wishes (chat.py genie_wish / grant_wish, keep in step): one quick read (the cloud's ask "genie":
+     what kind, the nearest preset, a name, a gun's look and paint), then custom made by the cloud designer (wish: true,
+     nothing modelled) with the preset as the fallback; armor, gear and charms are the preset. One wish a genie at a time. */
+  var GENIE_KINDS = { weapon: 1, throwable: 1, powerup: 1, armor: 1, gear: 1, curse: 1, charm: 1 };
+  var WISH_CUSTOM = { weapon: 'weapon', throwable: 'item', powerup: 'item', curse: 'item' };
+  var WISH_FIELD = { weapon: 'weapon', powerup: 'powerup', armor: 'armor', gear: 'gear', throwable: 'throwable', curse: 'curse' };
+  var GENIE_MIN_MS = 1200;   /* (the bar over the genie flashes up for at least this long) */
+  var genieBusy = {};
+  async function genieWish(id, user, text){
+    if(letters(text) < MIN_LETTERS || genieBusy[user]) return;
+    genieBusy[user] = true;
+    var run = gs.run, started = Date.now();
+    try{
+      var q = await askCloud('genie', 'The genie says: ' + String(text).slice(0, MAX_MESSAGE), 45000);
+      if(gs.run !== run || stale(id)) return;
+      var read = q.ok && q.reply && typeof q.reply === 'object' ? q.reply : {};
+      var kind = read.kind === 'happening' || read.kind === 'wish' ? 'curse' : String(read.kind || '');
+      if(!GENIE_KINDS[kind]){ log('GENIE ' + user + ': "' + text + '" (just talking)'); ask({ type: 'genie_talk', user: user, id: id }); return; }
+      var preset = String(read.preset || ''), name = String(read.name || text).trim().slice(0, 40);
+      log('GENIE ' + user + ' WISHES: "' + text + '" -> ' + kind + ' ' + preset + ': ' + name);
+      ask({ type: 'genie_making', user: user, id: id, kind: kind, label: name });
+      var spec = { name: name, preset: preset }, custom = null;
+      if(WISH_CUSTOM[kind]){
+        var d = await keyed('design-enemy', { action: 'design', kind: WISH_CUSTOM[kind], text: text, wish: true, save: false }, 90000);
+        if(gs.run !== run || stale(id)) return;
+        custom = d.ok && d.design && typeof d.design === 'object' && (d.design.abilities || []).length ? d.design : null;
+        log('GENIE ' + user + ': ' + (custom ? 'custom made in ' + Math.round((Date.now() - started) / 1000) + 's' : "couldn't be custom made, so it's the preset"));
+      }
+      if(custom){
+        if(WISH_CUSTOM[kind] === 'item'){ var g = itemGrant(custom); kind = g[0]; custom = g[2]; if(kind === 'curse') wishSummons(custom, text); }
+        else custom.melee = custom.melee || 'none';
+        spec = custom; spec.name = String(custom.name || name).trim().slice(0, 48);
+        if(Array.isArray(spec.parts)) spec.parts = [];
+        if(spec.projectile && typeof spec.projectile === 'object') spec.projectile.parts = [];
+      }
+      if(kind === 'weapon' && !(spec.parts || []).length){   /* (never modelled: held as the ready-made gun the reader picked, in the wish's colours) */
+        spec.look = String(read.look || '') || (spec.preset ? '' : preset);
+        var colors = {};
+        ['primary', 'secondary', 'trim', 'glow'].forEach(function(role){ if(/^#[0-9A-Fa-f]{6}$/.test(String(read[role] || ''))) colors[role] = read[role]; });
+        if(Object.keys(colors).length) spec.colors = colors;
+      }
+      if(kind === 'armor' && !spec.slot) spec.slot = read.slot || 'head';
+      var grant = { type: 'grant', id: id, kind: kind, immediate: true, genie: true, text: text, madeBy: (custom && custom.madeBy) || '' };
+      if(WISH_FIELD[kind]) grant[WISH_FIELD[kind]] = spec;
+      var wait = GENIE_MIN_MS - (Date.now() - started);
+      if(wait > 0) await new Promise(function(res){ setTimeout(res, wait); });
+      var a = await ask(grant, 10000);
+      log('GENIE ' + user + ': ' + ((a && a.message) || 'the game is gone'));
+    }catch(e){ log('GENIE ' + user + ': something went wrong (' + e + ')'); }
+    finally{ delete genieBusy[user]; }
+  }
+  /* The creatures a wish calls in (chat.py start_wish_summons / _model_wish_summon, keep in step): each summon step that
+     names a creature the game can't make itself gets a key in its `look`; each KIND (two at most) is designed by the
+     cloud while the wish plays and sent as "summon_model" (the game's build orb forms it then; WishSummons). */
+  var WISH_SUMMON_KINDS = 2, summonSerial = 0;
+  var GAME_SPAWNS = { '': 1, copy: 1, minion: 1, mott: 1, clone: 1, mott_clone: 1, clone_of_mott: 1, player: 1, player_clone: 1, motta: 1, enemy: 1, enemies: 1, past_enemy: 1, chat_enemy: 1 };
+  function gameHasModel(spawn){ var w = String(spawn || '').trim().toLowerCase().replace(/[ -]/g, '_'); return !!GAME_SPAWNS[w] || w.indexOf('enemy:') === 0; }
+  function wishSummons(design, text){
+    var kinds = {}, n = 0;
+    (design.abilities || []).forEach(function(a){
+      if(!a || typeof a !== 'object') return;
+      [a.steps || []].concat((a.branches || []).map(function(b){ return (b && b.steps) || []; })).forEach(function(steps){
+        for(var i = 0; i < steps.length; i++){
+          var st = steps[i];
+          if(!st || typeof st !== 'object' || st.op !== 'summon' || gameHasModel(st.spawn)) continue;
+          var what = String(st.spawn).trim().slice(0, 300);
+          if(!kinds[what]){
+            if(n >= WISH_SUMMON_KINDS){ steps.splice(i--, 1); continue; }
+            kinds[what] = 'wish_' + (++summonSerial) + '_' + (Math.floor(Date.now() / 1000) % 100000); n++;
+          }
+          st.look = kinds[what];
+        }
+      });
+    });
+    Object.keys(kinds).forEach(function(what){ modelSummon(kinds[what], what, text); });
+  }
+  async function modelSummon(key, what, text){
+    var started = Date.now();
+    var d = await keyed('design-enemy', { action: 'design', kind: 'enemy', text: what, save: false,
+      note: "\nChat's whole wish, word for word: " + String(text).slice(0, 1500) + '\nMake ONE of these creatures (the game spawns the copies).' }, 130000);
+    var spec = d.ok && d.design && typeof d.design === 'object' ? d.design : null;
+    if(spec) spec.count = 1;
+    var a = await ask(spec ? { type: 'summon_model', key: key, model: spec } : { type: 'summon_model', key: key, failed: true }, 10000);
+    log('WISH: "' + what.slice(0, 60) + '" modelled in ' + Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
+  }
+  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -169,12 +392,15 @@
   function streamKey(fresh){
     var k = load(keyName()); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
+    if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
     if(Date.now() - keyAsked < 70000) return Promise.resolve(k);  /* (access_key: one new key a minute) */
     keyAsked = Date.now();
-    return fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
+    return keyWait = fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
       .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(), j); return j; }
-        log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; });
+        log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; })
+      .then(function(v){ keyWait = null; return v; });
   }
+  var keyWait = null;
   /* a cloud call with the key; a refused key gets a new one once (its old one may have been replaced elsewhere) */
   function keyed(fn, body, ms){
     return streamKey(false).then(function(k){ if(!k) return { ok: false, status: 401, error: 'no stream key' };
@@ -324,7 +550,7 @@
     }
     if(!began){ if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first) */
-    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true }, 150000);
+    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test }, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
     if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name);
@@ -373,18 +599,23 @@
   }
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes, replyTo){
+  function heard(user, color, badges, text, emotes, replyTo, wish, test){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
     return ask(msg).then(function(r){
       if(!r || !r.ok || !r.id) return r;
-      if(r.clowned || r.genie || r.spoken) return r;                     /* (chat.py's own features: not read here) */
+      if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
+        if(r.starWish) return r;
+        if(wish) genieWish(r.id, user, text); else ask({ type: 'genie_talk', user: user, id: r.id });
+        return r;
+      }
+      if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = designWords(text, emotes);
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      pool.push({ id: r.id, user: user, words: words, shown: text, at: at });
+      pool.push({ id: r.id, user: user, words: words, shown: text, at: at, test: !!test });
       if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
       return r;
     });
@@ -468,6 +699,10 @@
       if(act === 'spawn' || act === 'boss'){ siteSpawn(k, r, user, text, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(act === 'team'){ siteTeam(k, r, user, false); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(SITE_ACTIONS[act]){ siteAction(k, r, user, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
+      if(act === 'genie_wish'){   /* (the website genie's wish box: its line, read as a wish) */
+        var w = await heard(user, '', [], text, '', undefined, true);
+        answers.push({ id: r.id, ok: !!(w && w.ok), message: (w && w.ok) ? 'sent' : ((w && w.message) || 'the game is busy') }); continue;
+      }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
       var said = await heard(user, '', [], text, '');
       answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
@@ -614,8 +849,23 @@
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id']);
+    var who = tags['display-name'] || login, said = String(text || '').trim();
+    /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
+    if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
+    if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1');   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
   };
+  /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
+     (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */
+  function untag(v){ return String(v || '').replace(/\\(s|:|\\)/g, function(m, c){ return c === 's' ? ' ' : c === ':' ? ';' : '\\'; }); }
+  CD.notice = function(tags){
+    if(!on || !bridgeUp || !gs.open || !tags || tags['msg-id'] !== 'raid') return;
+    var user = untag(tags['msg-param-displayName'] || tags['display-name'] || tags['msg-param-login'] || tags.login || '');
+    var viewers = parseInt(tags['msg-param-viewerCount'], 10) || 1;
+    log('RAID: ' + user + ' with ' + viewers + ' viewer(s)');
+    ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
+  };
+  CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
   /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
   CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
