@@ -200,7 +200,7 @@
       if(m==='claimed'||m==='not done'){ setTimeout(function(){ eggClose(); poll(); },1400); } else inp.focus(); }); }
 
   /* ---------- the database's answer ---------- */
-  function stateIn(j){ j=j&&j.length?j[0]:j; S.on=!!(j&&j.on); document.documentElement.classList.toggle('qz-on',S.on);
+  function stateIn(j){ j=j&&j.length?j[0]:j; S.got=true; S.on=!!(j&&j.on); document.documentElement.classList.toggle('qz-on',S.on);
     if(!S.on){ el.btn.hidden=true; if(tab) tab.hidden=true; if(X.sideNow==='quests') X.sideTab('chat'); return; }
     j.daily=j.daily||[]; j.quests=j.quests||[]; S.data=j; S.until=Date.now()+(j.reset_in|0)*1000; draw(); }
   function poll(){ if(DEMO){ if(!S.data) stateIn(demoState()); return; }
