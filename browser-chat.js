@@ -288,6 +288,57 @@
     var a = await ask(done, 10000);
     log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
   }
+  /* ---- a website genie's wishes (chat.py genie_wish / grant_wish, keep in step): one quick read (the cloud's ask "genie":
+     what kind, the nearest preset, a name, a gun's look and paint), then custom made by the cloud designer (wish: true,
+     nothing modelled) with the preset as the fallback; armor, gear and charms are the preset. One wish a genie at a time. */
+  var GENIE_KINDS = { weapon: 1, throwable: 1, powerup: 1, armor: 1, gear: 1, curse: 1, charm: 1 };
+  var WISH_CUSTOM = { weapon: 'weapon', throwable: 'item', powerup: 'item', curse: 'item' };
+  var WISH_FIELD = { weapon: 'weapon', powerup: 'powerup', armor: 'armor', gear: 'gear', throwable: 'throwable', curse: 'curse' };
+  var GENIE_MIN_MS = 1200;   /* (the bar over the genie flashes up for at least this long) */
+  var genieBusy = {};
+  async function genieWish(id, user, text){
+    if(letters(text) < MIN_LETTERS || genieBusy[user]) return;
+    genieBusy[user] = true;
+    var run = gs.run, started = Date.now();
+    try{
+      var q = await askCloud('genie', 'The genie says: ' + String(text).slice(0, MAX_MESSAGE), 45000);
+      if(gs.run !== run || stale(id)) return;
+      var read = q.ok && q.reply && typeof q.reply === 'object' ? q.reply : {};
+      var kind = read.kind === 'happening' || read.kind === 'wish' ? 'curse' : String(read.kind || '');
+      if(!GENIE_KINDS[kind]){ log('GENIE ' + user + ': "' + text + '" (just talking)'); ask({ type: 'genie_talk', user: user, id: id }); return; }
+      var preset = String(read.preset || ''), name = String(read.name || text).trim().slice(0, 40);
+      log('GENIE ' + user + ' WISHES: "' + text + '" -> ' + kind + ' ' + preset + ': ' + name);
+      ask({ type: 'genie_making', user: user, id: id, kind: kind, label: name });
+      var spec = { name: name, preset: preset }, custom = null;
+      if(WISH_CUSTOM[kind]){
+        var d = await keyed('design-enemy', { action: 'design', kind: WISH_CUSTOM[kind], text: text, wish: true, save: false }, 90000);
+        if(gs.run !== run || stale(id)) return;
+        custom = d.ok && d.design && typeof d.design === 'object' && (d.design.abilities || []).length ? d.design : null;
+        log('GENIE ' + user + ': ' + (custom ? 'custom made in ' + Math.round((Date.now() - started) / 1000) + 's' : "couldn't be custom made, so it's the preset"));
+      }
+      if(custom){
+        if(WISH_CUSTOM[kind] === 'item'){ var g = itemGrant(custom); kind = g[0]; custom = g[2]; }
+        else custom.melee = custom.melee || 'none';
+        spec = custom; spec.name = String(custom.name || name).trim().slice(0, 48);
+        if(Array.isArray(spec.parts)) spec.parts = [];
+        if(spec.projectile && typeof spec.projectile === 'object') spec.projectile.parts = [];
+      }
+      if(kind === 'weapon' && !(spec.parts || []).length){   /* (never modelled: held as the ready-made gun the reader picked, in the wish's colours) */
+        spec.look = String(read.look || '') || (spec.preset ? '' : preset);
+        var colors = {};
+        ['primary', 'secondary', 'trim', 'glow'].forEach(function(role){ if(/^#[0-9A-Fa-f]{6}$/.test(String(read[role] || ''))) colors[role] = read[role]; });
+        if(Object.keys(colors).length) spec.colors = colors;
+      }
+      if(kind === 'armor' && !spec.slot) spec.slot = read.slot || 'head';
+      var grant = { type: 'grant', id: id, kind: kind, immediate: true, genie: true, text: text, madeBy: (custom && custom.madeBy) || '' };
+      if(WISH_FIELD[kind]) grant[WISH_FIELD[kind]] = spec;
+      var wait = GENIE_MIN_MS - (Date.now() - started);
+      if(wait > 0) await new Promise(function(res){ setTimeout(res, wait); });
+      var a = await ask(grant, 10000);
+      log('GENIE ' + user + ': ' + ((a && a.message) || 'the game is gone'));
+    }catch(e){ log('GENIE ' + user + ': something went wrong (' + e + ')'); }
+    finally{ delete genieBusy[user]; }
+  }
   function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
@@ -514,13 +565,18 @@
   }
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes, replyTo){
+  function heard(user, color, badges, text, emotes, replyTo, wish){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
     return ask(msg).then(function(r){
       if(!r || !r.ok || !r.id) return r;
-      if(r.clowned || r.genie || r.spoken) return r;                     /* (chat.py's own features: not read here) */
+      if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
+        if(r.starWish) return r;
+        if(wish) genieWish(r.id, user, text); else ask({ type: 'genie_talk', user: user, id: r.id });
+        return r;
+      }
+      if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = designWords(text, emotes);
@@ -609,6 +665,10 @@
       if(act === 'spawn' || act === 'boss'){ siteSpawn(k, r, user, text, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(act === 'team'){ siteTeam(k, r, user, false); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(SITE_ACTIONS[act]){ siteAction(k, r, user, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
+      if(act === 'genie_wish'){   /* (the website genie's wish box: its line, read as a wish) */
+        var w = await heard(user, '', [], text, '', undefined, true);
+        answers.push({ id: r.id, ok: !!(w && w.ok), message: (w && w.ok) ? 'sent' : ((w && w.message) || 'the game is busy') }); continue;
+      }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
       var said = await heard(user, '', [], text, '');
       answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
