@@ -317,7 +317,7 @@
         log('GENIE ' + user + ': ' + (custom ? 'custom made in ' + Math.round((Date.now() - started) / 1000) + 's' : "couldn't be custom made, so it's the preset"));
       }
       if(custom){
-        if(WISH_CUSTOM[kind] === 'item'){ var g = itemGrant(custom); kind = g[0]; custom = g[2]; }
+        if(WISH_CUSTOM[kind] === 'item'){ var g = itemGrant(custom); kind = g[0]; custom = g[2]; if(kind === 'curse') wishSummons(custom, text); }
         else custom.melee = custom.melee || 'none';
         spec = custom; spec.name = String(custom.name || name).trim().slice(0, 48);
         if(Array.isArray(spec.parts)) spec.parts = [];
@@ -338,6 +338,40 @@
       log('GENIE ' + user + ': ' + ((a && a.message) || 'the game is gone'));
     }catch(e){ log('GENIE ' + user + ': something went wrong (' + e + ')'); }
     finally{ delete genieBusy[user]; }
+  }
+  /* The creatures a wish calls in (chat.py start_wish_summons / _model_wish_summon, keep in step): each summon step that
+     names a creature the game can't make itself gets a key in its `look`; each KIND (two at most) is designed by the
+     cloud while the wish plays and sent as "summon_model" (the game's build orb forms it then; WishSummons). */
+  var WISH_SUMMON_KINDS = 2, summonSerial = 0;
+  var GAME_SPAWNS = { '': 1, copy: 1, minion: 1, mott: 1, clone: 1, mott_clone: 1, clone_of_mott: 1, player: 1, player_clone: 1, motta: 1, enemy: 1, enemies: 1, past_enemy: 1, chat_enemy: 1 };
+  function gameHasModel(spawn){ var w = String(spawn || '').trim().toLowerCase().replace(/[ -]/g, '_'); return !!GAME_SPAWNS[w] || w.indexOf('enemy:') === 0; }
+  function wishSummons(design, text){
+    var kinds = {}, n = 0;
+    (design.abilities || []).forEach(function(a){
+      if(!a || typeof a !== 'object') return;
+      [a.steps || []].concat((a.branches || []).map(function(b){ return (b && b.steps) || []; })).forEach(function(steps){
+        for(var i = 0; i < steps.length; i++){
+          var st = steps[i];
+          if(!st || typeof st !== 'object' || st.op !== 'summon' || gameHasModel(st.spawn)) continue;
+          var what = String(st.spawn).trim().slice(0, 300);
+          if(!kinds[what]){
+            if(n >= WISH_SUMMON_KINDS){ steps.splice(i--, 1); continue; }
+            kinds[what] = 'wish_' + (++summonSerial) + '_' + (Math.floor(Date.now() / 1000) % 100000); n++;
+          }
+          st.look = kinds[what];
+        }
+      });
+    });
+    Object.keys(kinds).forEach(function(what){ modelSummon(kinds[what], what, text); });
+  }
+  async function modelSummon(key, what, text){
+    var started = Date.now();
+    var d = await keyed('design-enemy', { action: 'design', kind: 'enemy', text: what, save: false,
+      note: "\nChat's whole wish, word for word: " + String(text).slice(0, 1500) + '\nMake ONE of these creatures (the game spawns the copies).' }, 130000);
+    var spec = d.ok && d.design && typeof d.design === 'object' ? d.design : null;
+    if(spec) spec.count = 1;
+    var a = await ask(spec ? { type: 'summon_model', key: key, model: spec } : { type: 'summon_model', key: key, failed: true }, 10000);
+    log('WISH: "' + what.slice(0, 60) + '" modelled in ' + Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
   }
   function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
