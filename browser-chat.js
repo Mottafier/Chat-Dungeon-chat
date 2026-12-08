@@ -194,7 +194,7 @@
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
      game's herald (pool_window warn, 15 s), GO and the box (open, 10 s), closed (the box spins). The window's lines are
-     read ONCE; one idea per chatter, new ones before repeats, one picked at random: begin_build lands the box on it, the
+     read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random: begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
   function rest(ms, run){ var end = Date.now() + ms, last = Date.now();
@@ -230,6 +230,23 @@
     return readLock().tab === TAB;
   }
   function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
+  /* Recent winners (chat.py recent_wins, keep in step; Mott 2026-12-08): a line whose exact words (case and spaces evened
+     out) won on this channel in the last 20 minutes is only drawn when the draw has nothing else. Kept in localStorage per
+     channel, so it outlives deaths, new runs and reloads. Plain text matching, nothing reads chat for it. */
+  var RECENT_WIN_MS = 20 * 60 * 1000;
+  function winKey(t){ return String(t || '').toLowerCase().split(/\s+/).filter(Boolean).join(' '); }
+  function recentWins(now){
+    now = now || Date.now(); var all = {}, out = {};
+    try{ all = JSON.parse(load('cdRecentWins:' + channel.toLowerCase()) || '{}') || {}; }catch(e){}
+    Object.keys(all).forEach(function(k){ var t = +all[k]; if(isFinite(t) && now - t < RECENT_WIN_MS) out[k] = t; });
+    return out;
+  }
+  function noteWin(words, now){
+    var k = winKey(words); if(!k) return;
+    now = now || Date.now(); var wins = recentWins(now); wins[k] = now;
+    store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
+  }
+  CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin };   /* (for the page's own checks) */
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
     var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
@@ -245,8 +262,12 @@
     });
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); } });
-    var news = fresh.filter(function(i){ return !i.repeat; }), from = news.length ? news : fresh;
+    /* new first, then repeats of things in the game, then this channel's last 20 minutes' winners (recentWins) */
+    var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
+    var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
+    var from = fresh.filter(function(i){ return rank(i) === best; });
     var pick = from.length ? from[Math.floor(Math.random() * from.length)].line : null;
+    if(pick) noteWin(pick.words);
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
     log('window: ' + lines.length + ' lines read, ' + fresh.length + ' ideas' + (pick ? ', picked "' + pick.words + '"' : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
