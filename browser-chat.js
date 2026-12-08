@@ -240,7 +240,7 @@
     var ideas = [], seen = {};
     (r.results || []).forEach(function(x){
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
-      if(x.kind === 'thing') ideas.push({ line: l, repeat: !!x.repeat });
+      if(x.kind === 'thing'){ l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push({ line: l, repeat: !!x.repeat }); }
       else if(x.kind === 'none') ask({ type: 'grant', id: l.id, kind: 'none', reason: x.reason || 'not a request' });
     });
     var first = {}, fresh = [];
@@ -252,7 +252,19 @@
     log('window: ' + lines.length + ' lines read, ' + fresh.length + ' ideas' + (pick ? ', picked "' + pick.words + '"' : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     return { pick: pick, others: shown.filter(function(l){ return l !== pick; }).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; }) };
   }
+  /* chat.py send_highlights: the reader's key words go orange on the winner card; only words really in the line, 5 at most,
+     and only for a line of 20+ words (Mott 2026-11-17) */
+  var HIGHLIGHT_MIN_WORDS = 20, HIGHLIGHT_MAX = 5;
+  function highlight(line){
+    var said = String(line.shown || ''), low = said.toLowerCase();
+    if(said.split(/\s+/).filter(Boolean).length < HIGHLIGHT_MIN_WORDS) return;
+    var words = [];
+    (line.hl || []).forEach(function(w){ w = String(w || '').trim(); var lw = w.toLowerCase();
+      if(w.length > 1 && w.length <= 60 && lw !== low.trim() && low.indexOf(lw) >= 0 && words.length < HIGHLIGHT_MAX && words.indexOf(w) < 0) words.push(w); });
+    if(words.length) ask({ type: 'highlight', id: line.id, words: words });
+  }
   async function spawn(pick, others, run){
+    highlight(pick);
     var began = false, giveUp = Date.now() + 60000;
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run){
       var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others });
@@ -261,7 +273,7 @@
       await sleep(2000);
     }
     if(!began){ if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
-    var r = await keyed('design-enemy', { action: 'design', text: pick.words }, 150000);
+    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette' }, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
     if(r.ok && r.design){ g.model = r.design; g.madeBy = r.design.madeBy || ''; log('designed "' + pick.words + '": ' + (r.design.name || '')); }
@@ -413,7 +425,7 @@
     var b = await ask({ type: 'site_build', id: id, user: user, text: text });
     if(!(b && b.ok)){ mark(k, r.id, 'failed', 'enemy', ''); return; }
     mark(k, r.id, 'building', 'enemy', '');
-    var d = await keyed('design-enemy', { action: 'design', text: text }, 150000);
+    var d = await keyed('design-enemy', { action: 'design', text: text, chatter: user, source: 'site' }, 150000);
     var g = { type: 'grant', id: id, kind: 'spawn', immediate: true, text: text };
     if(d.ok && d.design){ var des = d.design, title = cleanTitle(r.title); if(act === 'boss') des.tier = 'ultimate'; if(title) des.name = title;
       g.model = des; g.madeBy = des.madeBy || ''; }
