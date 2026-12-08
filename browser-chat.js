@@ -715,8 +715,23 @@
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
+    var who = tags['display-name'] || login, said = String(text || '').trim();
+    /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
+    if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
+    if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
     heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id']);
   };
+  /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
+     (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */
+  function untag(v){ return String(v || '').replace(/\\(s|:|\\)/g, function(m, c){ return c === 's' ? ' ' : c === ':' ? ';' : '\\'; }); }
+  CD.notice = function(tags){
+    if(!on || !bridgeUp || !gs.open || !tags || tags['msg-id'] !== 'raid') return;
+    var user = untag(tags['msg-param-displayName'] || tags['display-name'] || tags['msg-param-login'] || tags.login || '');
+    var viewers = parseInt(tags['msg-param-viewerCount'], 10) || 1;
+    log('RAID: ' + user + ' with ' + viewers + ' viewer(s)');
+    ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
+  };
+  CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
   /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
   CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
