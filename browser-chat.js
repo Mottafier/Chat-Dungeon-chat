@@ -18,7 +18,7 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, pausedAt = 0, gap = Math.max(5, +load('cdRouletteGap') || 5), TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = Math.max(5, +load('cdRouletteGap') || 5), TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
@@ -366,7 +366,7 @@
      are chat (the roulette may read them in a window), spawn cards are built by the cloud designer, drops and the genie
      go straight in. What the browser can't do yet (team sends, random items without a pick, weapon cards) is answered
      "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
-  var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false;
+  var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
@@ -394,18 +394,23 @@
         .then(function(j){ return j ? !!(j.data && j.data.length) : null; }, function(e){ log('Twitch live check failed: ' + e); return null; });
     });
   }
-  function closeRoom(keep){ var k = load(keyName()); teamCloseAll('game_closed'); teamDropWaiting(k); if(k && teamReports.length) rpc('browser_team_report', { stream_key: k, rows: teamReports.splice(0, 100) }, keep); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); teamCloseAll('game_closed'); teamDropWaiting(k); if(k && teamReports.length) rpc('browser_team_report', { stream_key: k, rows: teamReports.splice(0, 100) }, keep); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
     while(on){
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(), talking = Date.now() - chatAt < 600000;
-        /* Twitch's answer alone can't close a room: Helix sometimes says "not live" for a channel that is streaming
-           (2026-12-08 it closed licky_t's room mid-stream). The game up + its chat talking in the last 10 min = live. */
-        live = got !== false || talking;
-        if(live !== was || got !== true) log(got === true ? '#' + channel + ' is live on Twitch' : live ? (got === null ? 'could not ask Twitch if #' + channel + ' is live' : 'Twitch says #' + channel + ' is not live') + (talking ? ', but its chat is talking: counted as live' : ': counted as live') : '#' + channel + ' is not live on Twitch and its chat is quiet: no room'); }
+      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+        /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
+           because "can't ask Twitch" and the ChatDungeonio bot's own lines counted as live). Once open, one bad answer
+           can't close it (2026-12-08 Helix said "not live" mid-stream for licky_t): it stays while Twitch said live in
+           the last 10 min, or real people talked in the last 10 min, but never past 30 min without a "live" answer. */
+        if(got === true) sawLiveAt = now;
+        live = got === true || (!!room && now - sawLiveAt < 1800000 && (now - sawLiveAt < 600000 || talking));
+        if(live !== was || got !== true) log(got === true ? '#' + channel + ' is live on Twitch'
+          : (got === null ? 'could not ask Twitch if #' + channel + ' is live' : 'Twitch says #' + channel + ' is not live')
+            + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
       var k = await streamKey(false);
@@ -573,9 +578,9 @@
   CD.line = function(tags, login, text){
     if(!on || !window.unityInstance || !bridgeUp) return;
     login = String(login || '').toLowerCase();
-    chatAt = Date.now();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
+    peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
     heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes);
