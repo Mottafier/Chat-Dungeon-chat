@@ -151,6 +151,46 @@
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
     if(r.prints && r.prints.length) printNote(r.prints);
     if(r.drops && r.drops.length) dropNote(r.drops);
+    if(r.ward && (r.ward.run | 0) > 0 && (r.ward.run | 0) !== asked.ward){ asked.ward = r.ward.run | 0; wardCast(r.ward); }
+    if(r.voidCredits && (r.voidCredits.run | 0) > 0 && (r.voidCredits.run | 0) !== asked.credits){ asked.credits = r.voidCredits.run | 0; voidCredits(r.voidCredits); }
+  }
+
+  /* ---- chat.py's one-shot asks (the cloud's action "ask": its own prompt and schema for each, keep the prompts here in
+     step with chat.py). Each game run asks once: the reply's "run" says which. */
+  var asked = { ward: 0, credits: 0 };
+  function askCloud(which, prompt, ms){ return keyed('design-enemy', { action: 'ask', which: which, prompt: prompt }, ms); }
+  /* The wizard's spell (chat.py ward_director / ward_prompt): while a wizard casts, every reply says so until it comes;
+     too slow and the game casts one of its own */
+  async function wardCast(w){
+    var made = (w.made || []).map(function(m){
+      var line = '- ' + m.kind + ': ' + m.name;
+      if((m.count | 0) > 1) line += ' (made ' + m.count + ' times)';
+      if(m.kind === 'enemy') line += ' [' + (m.state || 'dead') + ']';
+      if((m.damage | 0) > 0) line += ', has taken ' + m.damage + ' HP off ' + (channel || 'the streamer');
+      if(m.asked) line += '; chat said: "' + m.asked + '"';
+      if(m.tags && m.tags.length) line += '; tags: ' + m.tags.join(', ');
+      return line; }).join('\n') || '(nothing yet)';
+    var wrong = (w.troubles || []).map(function(t){ return '- ' + t; }).join('\n') || '(nothing)';
+    var spells = (w.spells || []).map(function(t){ return '- ' + t; }).join('\n') || '(none)';
+    var prompt = 'What chat has made this run, oldest first:\n' + made + '\n\nWrong with ' + (channel || 'the streamer') + ' right now:\n' + wrong +
+      '\n\nSpells they already have:\n' + spells + '\n\nCast your spell.';
+    log('WIZARD: working out a spell...');
+    var r = await askCloud('ward', prompt, 50000);
+    if(!(r.ok && r.reply && typeof r.reply === 'object')){ log("WIZARD: no spell (" + (r.error || r.status) + "); the game casts its own"); return; }
+    var a = await ask({ type: 'ward', run: w.run | 0, ward: r.reply }, 10000);
+    log('WIZARD: "' + (r.reply.name || '') + '": ' + ((a && a.message) || 'the game is gone'));
+  }
+  /* One Floor's end credits (chat.py credits_director): a funny "went on to..." line for each of the run's creatures */
+  async function voidCredits(v){
+    var cast = (v.creatures || []).filter(function(c){ return c && c.name; });
+    if(!cast.length) return;
+    var prompt = 'The creatures:\n' + cast.map(function(c){ return '- ' + c.name + ' (made by ' + (c.by || 'chat') + '; chat asked for: ' + (c.about || c.name) + ')'; }).join('\n');
+    log('CREDITS: writing the end credits for ' + cast.length + ' creatures...');
+    var r = await askCloud('credits', prompt.slice(0, 19000), 95000);
+    if(!(r.ok && r.reply && Array.isArray(r.reply.lines))){ log("CREDITS: failed (" + (r.error || r.status) + "); the game uses its own lines"); return; }
+    var lines = r.reply.lines.filter(function(l){ return l && typeof l === 'object'; }).map(function(l){ return { name: String(l.name || ''), line: String(l.line || '') }; });
+    var a = await ask({ type: 'void_credits', run: v.run | 0, lines: lines }, 10000);
+    log('CREDITS: ' + lines.length + ' lines: ' + ((a && a.message) || 'the game is gone'));
   }
 
   /* ---- enemies' designed drops (2026-12-08; chat.py drop_maker, keep in step). The game lists each one ("drops") from
