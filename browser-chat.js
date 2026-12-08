@@ -16,7 +16,8 @@
   var CD = window.CDChat = {};
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
+  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0 };
+  var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
@@ -145,6 +146,7 @@
     if('call' in r) gs.call = r.call === 'event' ? 'curse' : (r.call || '');
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
+    gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
@@ -373,7 +375,7 @@
     var a = await ask(spec ? { type: 'summon_model', key: key, model: spec } : { type: 'summon_model', key: key, failed: true }, 10000);
     log('WISH: "' + what.slice(0, 60) + '" modelled in ' + Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
   }
-  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; log('new run: everything waiting is dropped'); }
+  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; gunDone = 0; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -419,7 +421,7 @@
       return false;
     });
   }
-  function banner(kind, seconds){ ask({ type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }); }
+  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; return ask(m); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
@@ -427,27 +429,30 @@
      read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random: begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
-  function rest(ms, run){ var end = Date.now() + ms, last = Date.now();
-    return (function wait(){ if(gs.run !== run || !on) return Promise.resolve(false); var now = Date.now(); if(paused()) end += now - last; last = now;
+  function rest(ms, run, stop){ var end = Date.now() + ms, last = Date.now();
+    return (function wait(){ if(gs.run !== run || !on || (stop && stop())) return Promise.resolve(false); var now = Date.now(); if(paused()) end += now - last; last = now;
       if(now >= end) return Promise.resolve(true);
       return sleep(250).then(wait); })(); }
   function never(){ return false; }   /* (chat.py's bot never waits its turn in timer mode: pool_can_call needs room fights) */
   /* heads-up, then GO; the window opens when the bot's GO shows up in this chat (chat.py: right after the post lands),
      not on a timer of our own. GO waits its turn on the shared bot budget (Twitch: 20 lines / 30 s for ALL channels,
      public.bot_slot keeps it) for up to OPEN_WAIT s; the heads-up never waits. */
-  async function windowOpen(run){
-    await bot('warn', WARN, never); banner('warn', WARN);
-    if(!await rest(WARN * 1000, run)) return null;
+  async function windowOpen(run, gun){
+    /* gun: the clown's GUN ROULETTE, the same window with the bot's gun lines and the game's gun skin. An enemy window
+       is called off midway (null) the moment the clown sells a spin: the gun roulette goes first. */
+    var stop = gun ? null : gunWanted;
+    await bot(gun ? 'gun_warn' : 'warn', WARN, never); banner('warn', WARN, gun);
+    if(!await rest(WARN * 1000, run, stop)) return null;
     while(on && gs.run === run && paused()) await sleep(250);   /* (no GO into a paused game) */
-    if(!on || gs.run !== run || gs.ended){ if(gs.ended) banner('closed'); return null; }   /* (died during the heads-up: no GO) */
+    if(!on || gs.run !== run || gs.ended){ if(gs.ended) banner('closed', 0, gun); return null; }   /* (died during the heads-up: no GO) */
     var asked = Date.now();
-    var posted = await bot('open', LISTEN, function(){ return on && gs.run === run && Date.now() - asked < OPEN_WAIT * 1000; });
-    if(!on || gs.run !== run) return null;
+    var posted = await bot(gun ? 'gun_open' : 'open', LISTEN, function(){ return on && gs.run === run && Date.now() - asked < OPEN_WAIT * 1000 && !(stop && stop()); });
+    if(!on || gs.run !== run || (stop && stop())) return null;
     if(posted){ var by = Date.now() + 4000; while(botSeenAt < asked && Date.now() < by) await sleep(100); }
     var opened = botSeenAt >= asked ? botSeenAt : Date.now();
-    banner('open', LISTEN);
-    if(!await rest(Math.max(0, LISTEN * 1000 - (Date.now() - opened)), run)) return null;
-    banner('closed');
+    banner('open', LISTEN, gun);
+    if(!await rest(Math.max(0, LISTEN * 1000 - (Date.now() - opened)), run, stop)) return null;
+    banner('closed', 0, gun);
     return opened;
   }
   /* one roulette per channel: with the game open in two tabs only the tab holding this lock runs windows and posts */
@@ -558,6 +563,54 @@
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status)); }
     await ask(g, 10000);
   }
+  /* ---- the clown's GUN ROULETTE (chat.py gun_roulette, keep in step; the game: World/ClownGuns.cs) ----
+     The clown sells spins for lemons. The game asks for one with "gunRoulette" on its replies (the spin's number) and says
+     "building" meanwhile, so no enemy window starts; one under way and not yet read is called off ("cancel"). The gun
+     window runs as any window (the bot's gun lines, the game's herald and box in their gun skin); ONLY its lines are
+     read, in the one "read" call (the CHAT READ RULE); every idea in it is a gun idea, one per chatter, one picked at
+     random. No idea: pool_draw [] with gun (the clown gives the lemons back). A pick: begin_loot roulette + gun; from
+     then the enemy roulette goes on, and the gun is designed meanwhile (kind weapon; with clown: true the designer also
+     writes what the clown says about it), its card building beside the clown. */
+  function gunWanted(){ return on && gs.open && !gs.ended && gs.gun > gunDone; }
+  function callOff(){ log('window called off: the clown\'s gun roulette goes first'); return ask({ type: 'pool_window', kind: 'cancel', nextSpawn: 0 }); }
+  async function gunRoulette(run){
+    var req = gs.gun; gunDone = req; next = -2;
+    log('GUN ROULETTE: the clown sold spin ' + req);
+    var none = function(){ return ask({ type: 'pool_draw', ids: [], gun: true }); };
+    var opened = await windowOpen(run, true);
+    if(gs.run !== run) return;
+    if(opened === null){ await none(); return; }
+    var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
+    pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
+    if(!lines.length){ log('GUN ROULETTE: nobody sent a line'); await none(); return; }
+    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }) }, 45000);
+    if(gs.run !== run) return;
+    var ideas = [], seen = {}, users = {};
+    (r.results || []).forEach(function(x){
+      var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
+      var u = l.user.toLowerCase();
+      if(x.kind === 'thing' && !users[u]){ users[u] = 1; l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push(l); }
+      else ask({ type: 'grant', id: l.id, kind: 'none', reason: x.kind === 'thing' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea') });
+    });
+    log('GUN ROULETTE: ' + lines.length + ' lines read, ' + ideas.length + ' gun ideas' + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
+    if(!ideas.length){ await none(); return; }
+    var pick = ideas[Math.floor(Math.random() * ideas.length)];
+    var others = ideas.filter(function(l){ return l !== pick; }).slice(-(BOX_SHOWN - 1)).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; });
+    highlight(pick);
+    var b = await ask({ type: 'begin_loot', roulette: true, gun: true, id: pick.id, kind: 'weapon', user: pick.user, text: pick.shown, label: pick.words, options: others });
+    if(!b || !b.ok){   /* (refused once is final: the game gives the lemons back) */
+      ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't take a gun right now" }); return; }
+    log('GUN ROULETTE: "' + pick.words + '" becomes the clown\'s gun');
+    /* designed while the enemy roulette goes on (Mott, 2026-12-08): nothing here waits for it */
+    keyed('design-enemy', { action: 'design', kind: 'weapon', clown: true, text: pick.words, chatter: pick.user, source: 'roulette' }, 150000).then(function(d){
+      if(stale(pick.id) || gs.run !== run) return;
+      var g = { type: 'grant', id: pick.id, kind: 'weapon', immediate: true, text: pick.words };
+      if(d.ok && d.design){ g.weapon = d.design; g.madeBy = d.design.madeBy || ''; if(d.clownLine) g.clownLine = String(d.clownLine).slice(0, 140);
+        log('designed the clown\'s gun "' + pick.words + '": ' + (d.design.name || '')); }
+      else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('gun design failed for "' + pick.words + '": ' + (d.error || d.status)); }
+      ask(g, 10000);
+    });
+  }
   async function timerLoop(){
     while(on){
       if(!gs.open || gs.roomFights){ next = -1; await sleep(500); continue; }
@@ -567,16 +620,20 @@
         if(gs.frozen && calm) calm += now - last;   /* (time stopped in the game: the countdown holds) */
         last = now;
         if(gs.run !== run){ run = gs.run; calm = 0; }
+        if(gunWanted() && !paused() && leader()){ go = true; break; }   /* (the clown's gun roulette goes before anything else) */
         if(gs.building || !canCall() || !leader()){ calm = 0; next = gs.building ? -2 : -1; }
         else { calm = calm || now; var left = Math.max(TIMER, gap) * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
         await sleep(250);
       }
       if(!go) break;
       next = -1;
-      if(!await streamKey(false)){ offUntil = Date.now() + 60000; log('no stream key yet (sign in with Twitch again): roulette waits a minute'); continue; }
+      if(!await streamKey(false)){ offUntil = Date.now() + 60000; log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
+      if(gunWanted()){ await gunRoulette(run); continue; }
       var opened = await windowOpen(run);
-      if(gs.run !== run || opened === null) continue;
-      while(on && gs.building && gs.run === run) await sleep(250);
+      if(gs.run !== run) continue;
+      if(opened === null){ if(gunWanted()) await callOff(); continue; }
+      while(on && gs.building && gs.run === run && !gunWanted()) await sleep(250);
+      if(gunWanted()){ await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
       var w = await readWindow(opened, run);
       if(gs.run !== run) continue;
       if(!w.pick){ await ask({ type: 'pool_draw', ids: [] }); await rest(QUIET * 1000, run); continue; }
@@ -584,7 +641,7 @@
       await spawn(w.pick, w.others, run);
       await sleep(2000);
       var giveUp = Date.now() + BUILD_WAIT * 1000;
-      while(on && gs.building && Date.now() < giveUp) await sleep(500);
+      while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);   /* (the clown's spin doesn't wait for the spawn) */
     }
     looping = false;
   }
