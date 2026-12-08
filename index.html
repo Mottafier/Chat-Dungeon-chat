@@ -454,10 +454,12 @@ main>section{position:relative;z-index:1}
 .tb .pill:hover,.tb .ib:hover,.am.open .acct{filter:brightness(1.25);border-color:var(--edge)}
 .pill .num{font-family:'Jersey 15',var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em}
 .pill.ruby{overflow:visible;padding-left:4px}
-.pill .pom{display:block;width:36px;height:36px;margin:-12px -5px -8px -7px;transform-origin:50% 100%;position:relative;z-index:1}   /* (no CSS filter on the blueberry: a filtered image that also animates shows as a black square on some graphics drivers; the art has its own dark outline) */
+.pill .pom{display:block;width:36px;height:36px;margin:-12px -5px -8px -7px;transform-origin:50% 100%;position:relative;z-index:1}
 .pill.ruby:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
-.pill .pom.nudge{animation:pomnudge .7s ease-in-out}
-.pill .pom.got{animation:pomgot .22s ease-out}
+/* (own class names: the page already has a .nudge class, the Play nudge card, whose padding and dark background turned the
+   blueberry into an empty dark square the first time it stirred; Mott 2026-12-08) */
+.pill .pom.pom-nudge{animation:pomnudge .7s ease-in-out}
+.pill .pom.pom-got{animation:pomgot .22s ease-out}
 @keyframes pomhop{0%{transform:none}20%{transform:scale(1.2,.8)}55%{transform:translateY(-7px) scale(.9,1.14) rotate(-7deg)}80%{transform:scale(1.14,.86) rotate(4deg)}100%{transform:none}}
 @keyframes pomnudge{0%,100%{transform:none}30%{transform:scale(1.06,.94)}65%{transform:translateY(-1px) scale(.97,1.04)}}
 @keyframes pomgot{0%{transform:none}50%{transform:scale(1.22,.8)}100%{transform:none}}
@@ -1485,7 +1487,7 @@ main>section{position:relative;z-index:1}
 
   /* ---------- the top right: your Bloobs, your name with its menu, quests; signed out, one Twitch button ---------- */
   var lastPoms=null;
-  function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('nudge','got'); void e.offsetWidth; e.classList.add(c); }
+  function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
   function signedOut(){ $('am').hidden=true; $('twin').hidden=false; $('rpill').hidden=true; $('qpill').hidden=true; closeMenu(); }
   function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t||load('cdGuest')){ $('aname').textContent=''; signedOut(); return; }
