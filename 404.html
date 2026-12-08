@@ -1440,6 +1440,7 @@ html.lobby #wall,html.lobby #topbar,html.lobby .head,html.lobby .lcol,html.lobby
 html.lobby .shopv h3:has(#pwhere),html.lobby #dppacks,html.lobby #dppacks+.plank,html.lobby #deals .deal:not(.look),
 html.lobby .stabs [data-side=chat],html.lobby .stabs [data-side=rewards],html.lobby .stabs [data-side=pets],html.lobby .stabs [data-side=avatar]{display:none!important}
 html.lobby .app.inroom{overflow:hidden}
+html.lobby .lwait{margin:24px 0;text-align:center;color:var(--parch-dim)}
 html.lobby .app.inroom .room.online{height:100dvh;min-height:0;overflow:hidden}
 html.lobby .room.online .stage{display:flex!important;flex:1 1 auto;min-height:0;padding:0!important;gap:0}
 html.lobby .room.online .side{flex:1 1 auto;width:100%;height:auto!important;margin:0;border:0;box-shadow:none}
@@ -3472,11 +3473,22 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      for another tab or a fresh count with a message. &connect goes straight to Twitch's sign-in for a guest. ---- */
   var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account)$/, lobbyWant='shop', lobbyConnect=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyConnect=lq.has('connect'); }catch(e){}
-  function lobbyTab(t){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0;
-    (function pick(){ var c=t; if(c==='collection'||c==='bag'){ var a=document.querySelector('.stabs [data-side=collection]'), b=document.querySelector('.stabs [data-side=bag]'); c=a&&!a.hidden?'collection':b&&!b.hidden?'bag':c; }
+  /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
+     once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
+     popup to the Shop if they're off. Customize and Bag wait for their scripts as long as it takes (30 s at most), unless
+     another tab has been asked for or clicked since. (It used to give up after 5 s and open the Shop: a slow answer from
+     the database sent Quests to the Shop.) */
+  var lobbySeq=0;
+  function lobbyTab(t){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq;
+    if(t==='quests'){ var qs=window.CDQUESTS&&window.CDQUESTS.S, tb=document.querySelector('.stabs [data-side=quests]'), vw=document.querySelector('.sview[data-view=quests]');
+      if(qs&&qs.got&&!qs.on){ sideTab('shop'); return; }
+      if(tb) tb.hidden=false; if(vw&&!vw.firstChild) vw.innerHTML='<div class="qz-list"><p class="lwait">Loading quests\u2026</p></div>';
+      sideTab('quests'); return; }
+    (function pick(){ if(seq!==lobbySeq) return; var c=t; if(c==='collection'||c==='bag'){ var a=document.querySelector('.stabs [data-side=collection]'), b=document.querySelector('.stabs [data-side=bag]'); c=a&&!a.hidden?'collection':b&&!b.hidden?'bag':c; }
       var sb=document.querySelector('.stabs [data-side="'+c+'"]');
       if(sb&&!sb.hidden){ sideTab(c); return; }
-      if(++n<20) setTimeout(pick,250); else sideTab('shop'); })(); }   /* (Quests and Bag show their tabs once their own scripts have asked the database) */
+      if(++n<120) setTimeout(pick,250); else sideTab('shop'); })(); }
+  if(LOBBY) [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ lobbySeq++; }); });
   function lobbyTell(){ if(window.parent===window) return; var acc=pts.account||locked;
     try{ window.parent.postMessage({cd:'lobby',known:!!pts.known,rubies:pts.rubies|0,name:acc&&!isGuest()?String(me||''):'',twitch:!twitchNeeded()},location.origin); }catch(e){} }
   function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant); drawTop();
@@ -3947,7 +3959,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 </script>
 <script defer src="/team.js?v=20"></script>
 <script defer src="/custom.js?v=13"></script>
-<script defer src="/quests.js?v=7"></script>
+<script defer src="/quests.js?v=8"></script>
 <script defer src="/drops.js?v=9"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
