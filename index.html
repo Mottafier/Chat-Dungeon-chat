@@ -1382,6 +1382,7 @@ main>section{position:relative;z-index:1}
       window.fetch=function(input){ var url=typeof input==='string'?input:(input&&input.url)||'';
         var got=fromPrefetch(url,arguments,this); if(got) return got;
         if(!/\/Build\/[^?#]*\.unityweb([?#]|$)/.test(url)) return rawFetch.apply(this,arguments);
+        try{ if(new URL(url,location.href).origin!==location.origin) return rawFetch.apply(this,arguments); }catch(e){}   /* (play.chatdungeon.io sends Content-Encoding: the browser unzips it itself) */
         return rawFetch.apply(this,arguments).then(function(r){
           if(r.status!==200||!r.body||r.headers.get('Content-Encoding')) return r;
           var it=dl[url]={got:0,all:+r.headers.get('Content-Length')||0}, h=new Headers(r.headers); h.delete('Content-Length');
@@ -1403,18 +1404,47 @@ main>section{position:relative;z-index:1}
       window.__warmStart=Date.now(); warmer.postMessage(list); }
     function warmLater(cfg){ var go=function(){ setTimeout(function(){ if(window.requestIdleCallback) requestIdleCallback(function(){ warm(cfg); },{timeout:4000}); else warm(cfg); },1500); };
       if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); }
+    /* The game's files from Cloudflare (2026-12-07): play/cdn.json names a copy of this exact build on
+       play.chatdungeon.io (R2, one folder per build: real Content-Encoding so the browser unzips as it downloads, and
+       a year's cache instead of GitHub's 10 minutes). It is used only when it names the same framework, code and data
+       as play.json, so a new build pushed here without a new upload simply plays from here as before. The page first
+       fetches the loader from there (2.5 s at most, and it warms the cache); if that fails, or the loader script
+       won't load, the game plays from this site's play/ folder. If the game itself fails from there, this tab
+       remembers and the next try plays from here. ?cdn=0 forces this site's copy. */
+    var NOCDN='cdNoCdn';
+    function cdnOff(){ try{ return /[?&]cdn=0\b/.test(location.search)||sessionStorage.getItem(NOCDN)==='1'; }catch(e){ return false; } }
+    function onCdn(cfg,c){ if(!c||typeof c.base!=='string'||!/^https:\/\/[^/]+\/.+\/$/.test(c.base)||!c['for']) return null;
+      var keys=['loaderUrl','frameworkUrl','codeUrl','dataUrl'], out={}, k;
+      for(k=0;k<4;k++) if(cfg[keys[k]]&&c['for'][keys[k]]!==cfg[keys[k]]) return null;   /* (another build: stay here) */
+      var to=function(u){ return c.base+String(u).replace(/^play\//,'').replace(/[?#].*$/,''); };
+      for(k in cfg) out[k]=cfg[k];
+      keys.forEach(function(x){ if(cfg[x]) out[x]=to(cfg[x]); });
+      out.streamingAssetsUrl=to(cfg.streamingAssetsUrl||'play/StreamingAssets');
+      out.prefetch=(cfg.prefetch||[]).map(to); out.cdn=c.base; return out; }
+    function probe(cc){ return new Promise(function(ok){ var done=false, end=function(v){ if(!done){ done=true; ok(v); } };
+      setTimeout(function(){ end(false); },2500);
+      fetch(cc.loaderUrl,{mode:'cors'}).then(function(r){ if(!r.ok) return end(false); return r.text().then(function(t){ end(t.indexOf('createUnityInstance')>=0); }); }).catch(function(){ end(false); }); }); }
+    var chosen=null;
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
-      pre=(cfg.prefetch||[]).slice(); /* (cache warming only, never a handover: see prefetch) */
-      boot=function(){ if(state!=='idle') return; if(warmer){ warmer.terminate(); warmer=false; } bootGame(cfg); };
-      show('idle'); warmLater(cfg);
+      chosen=cdnOff()?Promise.resolve(cfg):fetch('play/cdn.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(c){
+        var cc=onCdn(cfg,c); if(!cc) return cfg;
+        return probe(cc).then(function(good){ if(!good) console.warn('Game files: play.chatdungeon.io unreachable, using this site'); return good?cc:cfg; }); });
+      chosen.then(function(use){ window.__gameFrom=use.cdn||'site';
+        pre=(use.prefetch||[]).slice(); /* (cache warming only, never a handover: see prefetch) */
+        warmLater(use); });
+      boot=function(){ if(state!=='idle') return; if(warmer){ warmer.terminate(); warmer=false; } show('load'); prog(0,true); chosen.then(function(use){ bootGame(use,cfg); }); };
+      show('idle');
     }).catch(function(){ show('soon'); });
-    function bootGame(cfg){
-      show('load'); prog(0,true); dlTick=setInterval(showProg,100);
+    function bootGame(cfg,local){
+      show('load'); prog(0,true); clearInterval(dlTick); dlTick=setInterval(showProg,100);
       cfg.showBanner=function(msg,type){ if(lockError(msg)) return; if(type==='error') console.warn(String(msg).replace(/<[^>]+>/g,'')); };
-      var sc=document.createElement('script'); sc.src=cfg.loaderUrl; sc.onerror=fail;
-      sc.onload=function(){ if(typeof createUnityInstance!=='function') return fail();
-        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(fail); };
+      /* from Cloudflare and something broke: this tab plays from this site from now on */
+      var miss=function(){ if(cfg.cdn){ try{ sessionStorage.setItem(NOCDN,'1'); }catch(e){} } fail(); };
+      var sc=document.createElement('script'); sc.src=cfg.loaderUrl;
+      sc.onerror=function(){ if(cfg.cdn&&local){ try{ sessionStorage.setItem(NOCDN,'1'); }catch(e){} window.__gameFrom='site'; pre=(local.prefetch||[]).slice(); bootGame(local,null); } else fail(); };
+      sc.onload=function(){ if(typeof createUnityInstance!=='function') return miss();
+        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(miss); };
       document.head.appendChild(sc);
     }
   })();
