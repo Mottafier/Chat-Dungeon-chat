@@ -226,11 +226,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dsend{flex:0 0 auto;display:flex;align-items:center;gap:8px}
 .dsend button{flex:0 0 auto;height:30px;padding:0 10px;border:0;border-radius:4px;background:#9146ff;color:#fff;font:600 13px/1 var(--body);cursor:pointer;transition:background-color .12s}
 .dsend button:hover{background:#772ce8}
-.dbotsw{display:none;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;font:600 13px/1 var(--body);color:var(--parch-dim)}
-body.playing.linked .rail .dbotsw{display:flex}
-.dbotsw button{flex:0 0 auto;height:26px;min-width:52px;padding:0 10px;border:0;border-radius:4px;background:#9146ff;color:#fff;font:600 13px/1 var(--body);cursor:pointer;transition:background-color .12s}
-.dbotsw button:hover{background:#772ce8}
-.dbotsw button[aria-checked="false"],.dbotsw button[aria-checked="false"]:hover{background:var(--slab);color:var(--parch-dim);box-shadow:inset 0 0 0 2px var(--mortar)}
+.dgap{display:none;flex:0 0 auto;flex-direction:column;gap:6px;padding:2px 2px 0;font:600 13px/1 var(--body);color:var(--parch-dim)}
+body.playing.linked .rail .dgap{display:flex}
+.dgap .row{display:flex;justify-content:space-between;gap:8px}
+.dgap b{color:var(--parch);font-weight:600}
+.dgap input{width:100%;margin:0;accent-color:#9146ff;cursor:pointer}
 .dlinks{flex:0 0 auto;display:flex;justify-content:center;gap:18px;margin:2px 0 -4px;font-family:var(--display);font-size:13px;letter-spacing:.03em}
 .dlinks a{color:var(--edge);text-decoration:none}
 .dlinks a:hover,.dlinks a:focus-visible{color:var(--parch)}
@@ -540,7 +540,7 @@ main>section{position:relative;z-index:1}
       <div class="dchat" id="dchat" aria-hidden="true"></div>
       <div class="dsend"><input class="dsay" id="dsay" type="text" placeholder="Send a message" aria-label="Send a message to the practice chat" maxlength="60" autocomplete="off"><button type="button" id="dgo">Chat</button></div>
       <div class="dchat dlive" id="dlive" aria-live="off"></div>
-      <div class="dbotsw" id="dbotsw"><span>ChatDungeonio bot in your chat</span><button type="button" id="dbotbtn" role="switch" aria-checked="true">On</button></div>
+      <label class="dgap" id="dgap"><span class="row"><span>Time between roulettes</span><b id="dgapv">5 s</b></span><input type="range" id="dgapr" min="0" max="11" step="1" value="0" aria-label="Time between roulettes"></label>
       <div class="dempty" id="dempty">
         <div class="dl sys">Welcome to the chat room!</div>
         <div class="dl bot" id="dbotempty"></div>
@@ -1149,10 +1149,13 @@ main>section{position:relative;z-index:1}
     if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} if(window.__gate) window.__gate(); }
     setTimeout(function(){ if(window.__fitRoom) window.__fitRoom(); },470); }
   $('rhide').addEventListener('click',function(){ document.body.classList.toggle('nochat'); railMode(); });
-  /* the streamer's bot switch (browser-chat.js CDChat.botOff): off = the bot stops posting in their chat, the roulette still runs */
-  (function(){ var b=$('dbotbtn'); if(!b||!window.CDChat||!CDChat.botOff) return;
-    function draw(){ var off=CDChat.botOff(); b.textContent=off?'Off':'On'; b.setAttribute('aria-checked',off?'false':'true'); }
-    b.addEventListener('click',function(){ CDChat.botOff(!CDChat.botOff()); draw(); }); draw(); })();
+  /* the streamer's slider (browser-chat.js CDChat.gap): how long the bot waits after an enemy before asking chat again; 5 s is the fastest */
+  (function(){ var r=$('dgapr'), v=$('dgapv'), S=[5,10,15,20,30,45,60,90,120,180,240,300]; if(!r||!window.CDChat||!CDChat.gap) return;
+    function txt(n){ var m=Math.floor(n/60), x=n%60; return m?(m+' min'+(x?' '+x+' s':'')):n+' s'; }
+    function at(n){ var k=0; S.forEach(function(x,i){ if(x<=n) k=i; }); return k; }
+    r.value=at(CDChat.gap()); v.textContent=txt(S[r.value]);
+    r.addEventListener('input',function(){ v.textContent=txt(S[r.value]); });
+    r.addEventListener('change',function(){ CDChat.gap(S[r.value]); }); })();
 
   $('dbotempty').innerHTML=BOT+'<b style="color:var(--flame)">ChatDungeonio</b>: It\'s quiet in here. Sign in with Twitch to let your chat make the enemies.';
   (function(){ var W=[[52,150],[70,96],[44,190],[62,120],[80,170],[48,84],[66,140],[56,200],[74,110],[50,160],[60,130],[46,180]], h=''; W.forEach(function(w){ h+='<span><i style="width:'+w[0]+'px"></i><i style="width:'+w[1]+'px"></i></span>'; }); $('dghost').innerHTML=h; })();

@@ -18,7 +18,7 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, pausedAt = 0, botOff = load('cdBotOff') === '1', TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, pausedAt = 0, gap = Math.max(5, +load('cdRouletteGap') || 5), TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
@@ -124,7 +124,6 @@
   }
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
-    if(botOff){ log('bot is off: "' + line + '" not posted'); return Promise.resolve(false); }   /* (the streamer turned it off: the roulette still runs, the game shows the window) */
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
       if(r.ok){ log('bot posted "' + line + '" in #' + channel); return true; }
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
@@ -222,7 +221,7 @@
         last = now;
         if(gs.run !== run){ run = gs.run; calm = 0; }
         if(gs.building || !canCall() || !leader()){ calm = 0; next = gs.building ? -2 : -1; }
-        else { calm = calm || now; var left = TIMER * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
+        else { calm = calm || now; var left = Math.max(TIMER, gap) * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
         await sleep(250);
       }
       if(!go) break;
@@ -487,7 +486,7 @@
     tags = tags || {};
     heard(tags['display-name'] || login, tags.color || '', String(tags.badges || '').split(',').filter(Boolean), text, tags.emotes);
   };
-  /* the streamer's switch: the bot stops posting in their chat (kept in this browser) */
-  CD.botOff = function(v){ if(arguments.length){ botOff = !!v; store('cdBotOff', botOff ? '1' : ''); log('bot ' + (botOff ? 'off' : 'on')); } return botOff; };
+  /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
+  CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
