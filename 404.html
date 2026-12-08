@@ -1686,7 +1686,7 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
         <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="KQ7F">
         <div class="gap"></div>
         <label for="name">Your name</label>
-        <input id="name" name="username" maxlength="20" autocomplete="username" placeholder="What Mott will see">
+        <input id="name" name="username" maxlength="20" autocomplete="username" placeholder="What the streamer will see">
         <div id="passrow" class="passrow" hidden>
           <label for="pass">Password</label>
           <input id="pass" name="password" type="password" maxlength="72" autocomplete="current-password" placeholder="This name is registered">
@@ -2495,6 +2495,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      remembered, for people who have chat on the phone and the stream on a PC. Hidden = the player is removed, so it stops
      using data. The channel comes from the room (the server will know the host's Twitch); for now ?channel=name sets it. */
   var channel='';
+  /* the streamer's name in what the page says (2026-12-08, Mott: never "Mott"): their channel, else "the streamer" */
+  function streamerWho(cap){ var c=String(channel||(ON&&ON.twitch)||''); return c?c:(cap?'The streamer':'the streamer'); }
+  function streamerWhose(cap){ var c=streamerWho(cap); return c+(/s$/i.test(c)?'\'':'\'s'); }
+  try{ window.streamerWho=streamerWho; window.streamerWhose=streamerWhose; }catch(e){}   /* (the demo and the room's notes may sit in another scope) */
   /* a streamer's own page is chatdungeon.io/live/<twitch name> (the link the bot posts in their chat) */
   var want='';
   try{ var lm=/^\/live\/([A-Za-z0-9_]{3,25})\/?$/.exec(location.pathname); want=lm?lm[1]:(new URLSearchParams(location.search).get('channel')||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,25); }catch(e){}
@@ -2534,7 +2538,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* ---------- the room (simulated: four friends, a draw every 20 seconds) ---------- */
   var feed=$('feed'), ROUND=20, left=ROUND, timers=[], pool=[], mine=null;
   var BOTS=[['sam','#7dd3fc'],['priya','#f0abfc'],['jonno','#86efac'],['megthemod','#fca5a5']];
-  var IDEAS=['a goblin that sells you bad advice','make it rain angry ducks','a skeleton DJ that drops beats on him','spawn 5 angry clowns','give mott a banana launcher',
+  var IDEAS=['a goblin that sells you bad advice','make it rain angry ducks','a skeleton DJ that drops beats on him','spawn 5 angry clowns','give the streamer a banana launcher',
              'a knight made of spoons','goo him','a mimic that looks like the exit door','heal him, he looks rough','a very polite dragon'];
   /* The feed keeps the last 200 lines. Scrolled up to read back, it stays put and a "new messages" pill says there's more. */
   var pill=document.createElement('button'); pill.type='button'; pill.className='newpill'; pill.hidden=true; pill.textContent='\u2193 New messages';
@@ -2557,14 +2561,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     add('pick','The dungeon picked <b>'+esc(win.who)+'</b>: '+esc(win.text));
     if(mine){ var st=mine.st;
       if(win===mine){ st.className='st win'; st.textContent='Picked. The dungeon is building it';
-        timers.push(setTimeout(function(){ st.textContent='It is in the room with Mott. Watch the screen'; },4000)); }
+        timers.push(setTimeout(function(){ st.textContent='It is in the room with '+streamerWho()+'. Watch the screen'; },4000)); }
       else { st.className='st lose'; st.textContent='Not picked this round. Send another'; } }
     pool=[]; mine=null;
   }
   function start(){ if(ON) return onlineStart(); if(live) return liveStart(); left=ROUND; pool=[]; mine=null; tickClock();
-    sys('Type anything: an enemy, a weapon, armor, an ally, a bomb. Every 20 seconds the dungeon picks one idea and builds it in front of Mott.');
+    sys('Type anything: an enemy, a weapon, armor, an ally, a bomb. Every 20 seconds the dungeon picks one idea and builds it in front of '+streamerWho()+'.');
     add('','<span class="n" style="color:#7dd3fc">sam</span> a goblin that sells you bad advice'); pool.push({who:'sam',text:'a goblin that sells you bad advice'});
-    add('','<span class="n" style="color:#f0abfc">priya</span> give mott a banana launcher'); pool.push({who:'priya',text:'give mott a banana launcher'});
+    add('','<span class="n" style="color:#f0abfc">priya</span> give the streamer a banana launcher'); pool.push({who:'priya',text:'give the streamer a banana launcher'});
     timers.push(setInterval(tick,1000)); timers.push(setTimeout(botSay,3000)); }
   function stop(){ timers.forEach(function(t){ clearTimeout(t); clearInterval(t); }); timers=[]; }
   feed.addEventListener('scroll',function(){ if(nearEnd()) pill.hidden=true; },{passive:true});
@@ -2717,7 +2721,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     }).catch(function(e){ line.busy=false; var m=String(e&&e.message||'');
       if(m==='no energy'){ en.e=0; en.at=Date.now(); drawEnergy(); pips.classList.remove('shake'); void pips.offsetWidth; pips.classList.add('shake'); }
       else if(m==='not open'){ line.row.pledge_open=false; plState(line,line.row); }
-      else if(m==='room closed'){ sys('Mott\'s game isn\'t running right now.'); }
+      else if(m==='room closed'){ sys(streamerWhose(true)+' game isn\'t running right now.'); }
       else if(m==='name taken'){ sys('Someone locked this name with a password. Leave and log in, or pick another name.'); } });
   }
   /* A pledge moves its idea to the bottom of chat for everyone, with a slide and a glow */
@@ -3946,7 +3950,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       seen[id]=line; line.id=id;
     }).catch(function(e){
       line.chip.remove(); st.hidden=false; line.at=0;
-      var m=String(e&&e.message||''), say={'room closed':'Mott\'s game isn\'t running right now, so chat is closed.','slow down':'Slow down a little, then send again.',
+      var m=String(e&&e.message||''), say={'room closed':streamerWhose(true)+' game isn\'t running right now, so chat is closed.','slow down':'Slow down a little, then send again.',
         'too busy':'Chat is very busy. Try again in a moment.','too long':'Keep it under 100 characters.','empty':'Type something first.','bad name':'Your name needs letters or numbers. Leave and pick another.',
         'name taken':'Someone locked this name with a password. Leave and log in, or pick another name.',
         'too many names':'You\'ve chatted under too many names this hour. Leave and use a name you already used.'}[m];
