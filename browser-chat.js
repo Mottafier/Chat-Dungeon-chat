@@ -60,6 +60,63 @@
       .split(/\s+/).filter(Boolean).join(' ').slice(0, 300);
   }
 
+  /* chat.py emote_spans: Twitch's emote positions (codepoints, inclusive end) as {id, s, n} in UTF-16 units of the text the
+     game gets (7TV mark out, trimmed, 500 max): the game draws an emote only where these say, it never reads the words */
+  var MAX_MESSAGE = 500;
+  function gameText(text){ return String(text || '').replace(/\u{E0000}/gu, '').trim().slice(0, MAX_MESSAGE); }
+  function emoteSpans(text, tag){
+    var spans = [];
+    String(tag || '').split('/').forEach(function(e){ var k = e.indexOf(':'), id = e.slice(0, k); if(k < 1 || !/^[A-Za-z0-9_]{1,80}$/.test(id)) return;
+      e.slice(k + 1).split(',').forEach(function(p){ var m = /^(\d+)-(\d+)$/.exec(p); if(m && +m[2] >= +m[1]) spans.push([+m[1], +m[2] + 1, id]); }); });
+    if(!spans.length) return [];
+    var cps = Array.from(String(text || '')), keep = [], i;
+    for(i = 0; i < cps.length; i++) if(cps[i] !== '\u{E0000}') keep.push(i);
+    var cleaned = keep.map(function(j){ return cps[j]; }), str = cleaned.join(''), lead = Array.from(str).length - Array.from(str.replace(/^\s+/, '')).length;
+    var fin = Array.from(gameText(text)), moved = {};
+    keep.forEach(function(old, nw){ moved[old] = nw - lead; });
+    function units(k){ return fin.slice(0, k).join('').length; }
+    var out = [];
+    spans.sort(function(a, b){ return a[0] - b[0]; }).forEach(function(sp){
+      if(!(sp[0] in moved) || !((sp[1] - 1) in moved)) return;
+      var st = moved[sp[0]], en = moved[sp[1] - 1] + 1;
+      if(st < 0 || en > fin.length || en <= st) return;
+      out.push({ id: sp[2], s: units(st), n: units(en) - units(st) }); });
+    return out;
+  }
+  /* chat.py twitch_badges.for_line: "set/version url" (Helix channel badges, then global, 2x picture), plain "set/version"
+     without one. Asked with the streamer's own sign-in token; the game keeps a url only from static-cdn badges/v1. */
+  var badgeSets = {}, badgeAsked = {};
+  function badgeLoad(room){
+    if(badgeAsked[room]) return; badgeAsked[room] = 1;
+    var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)){ badgeAsked[room] = 0; return; }
+    clientId(tok).then(function(cid){ if(!cid){ badgeAsked[room] = 0; return; }
+      var url = room === 'global' ? 'https://api.twitch.tv/helix/chat/badges/global' : 'https://api.twitch.tv/helix/chat/badges?broadcaster_id=' + encodeURIComponent(room);
+      return fetch(url, { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if(!j || !j.data){ setTimeout(function(){ badgeAsked[room] = 0; }, 300000); return; }
+        var m = badgeSets[room] = {};
+        j.data.forEach(function(set){ (set.versions || []).forEach(function(v){ var u = v.image_url_2x || v.image_url_1x || '';
+          if(/^https:\/\/static-cdn\.jtvnw\.net\/badges\/v1\/[0-9a-fA-F-]{8,64}\/[1-3]$/.test(u)) m[set.set_id + '/' + v.id] = u; }); });
+        log('badges for ' + (room === 'global' ? 'everyone' : 'this channel') + ': ' + Object.keys(m).length); });
+    }).catch(function(){ badgeAsked[room] = 0; });
+  }
+  /* this channel's and everyone's badges before the first line comes in (so it already has its pictures) */
+  function badgePrefetch(ch){
+    badgeLoad('global');
+    var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
+    clientId(tok).then(function(cid){ if(!cid) return;
+      return fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(ch), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')) badgeLoad(id); }); }).catch(function(){});
+  }
+  function badgeList(tag, room){
+    room = /^\d+$/.test(room || '') ? room : '';
+    if(room) badgeLoad(room); badgeLoad('global');
+    var out = [];
+    String(tag || '').split(',').forEach(function(item){ var k = item.trim(), p = k.split('/'); if(!p[0] || !p[1] || out.length >= 8 || !/^[\w-]+$/.test(p[0] + p[1])) return;
+      var u = (room && badgeSets[room] && badgeSets[room][k]) || (badgeSets.global && badgeSets.global[k]) || '';
+      out.push(u ? k + ' ' + u : k); });
+    return out;
+  }
+
   /* ---- the game: one message in, its reply back (null: no answer). A paused game answers {paused}: sent again. ---- */
   window.addEventListener('cdbridge', function(e){ var d = e.detail || {}, w = waits[d.id]; if(!w) return; delete waits[d.id];
     var r = null; try{ r = d.reply ? JSON.parse(d.reply) : null; }catch(x){ r = null; } w(r); });
@@ -254,7 +311,9 @@
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
   function heard(user, color, badges, text, emotes){
     var call = gs.call, at = Date.now();
-    return ask({ type: 'chat', user: user, color: color, badges: badges || [], text: text }).then(function(r){
+    var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
+    if(sp.length) msg.emotes = sp;
+    return ask(msg).then(function(r){
       if(!r || !r.ok || !r.id) return r;
       if(r.clowned || r.genie || r.spoken) return r;                     /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
@@ -470,6 +529,7 @@
     if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return;
     if(on && channel === ch) return;
     channel = ch; on = true; misses = 0; gs.open = false;
+    badgePrefetch(ch);
     log('chat for #' + ch + ' goes into the game');
     pollLoop();
     if(!looping){ looping = true; timerLoop(); }
@@ -484,7 +544,8 @@
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
     tags = tags || {};
-    heard(tags['display-name'] || login, tags.color || '', String(tags.badges || '').split(',').filter(Boolean), text, tags.emotes);
+    var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes);
   };
   /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
   CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
