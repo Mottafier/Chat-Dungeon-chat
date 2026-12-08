@@ -150,6 +150,45 @@
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
     if(r.prints && r.prints.length) printNote(r.prints);
+    if(r.drops && r.drops.length) dropNote(r.drops);
+  }
+
+  /* ---- enemies' designed drops (2026-12-08; chat.py drop_maker, keep in step). The game lists each one ("drops") from
+     the moment its enemy spawns until "drop_done" comes: chat's own words for a weapon or item it drops, and the enemy's
+     model of it. The cloud designs it (drop: true adds the drop note for the designer only, so the same words saved before
+     are reused and a new one is saved under them; an item with no look of its own takes the enemy's parts). Not ready when
+     the enemy dies: it drops lemons, and this still finishes it (it's saved for next time). */
+  var DROP_MAKERS = 3, dropsSeen = {}, dropQueue = [], dropBusy = 0;
+  function dropNote(drops){
+    drops.forEach(function(d){
+      var did = d && (d.id | 0); if(!did || !String(d.text || '').trim() || (d.kind !== 'item' && d.kind !== 'weapon')) return;
+      var k = gs.run + ':' + did; if(dropsSeen[k]) return; dropsSeen[k] = 1;
+      dropQueue.push(d);
+    });
+    while(dropBusy < DROP_MAKERS && dropQueue.length){ dropBusy++; dropOne(dropQueue.shift()).catch(function(e){ log('drop: ' + e); }).then(function(){ dropBusy--; dropNote([]); }); }
+  }
+  async function dropOne(d){
+    var did = d.id | 0, kind = d.kind, text = String(d.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
+    var user = String(d.user || '').trim().slice(0, 40), started = Date.now();
+    var parts = kind === 'item' && Array.isArray(d.parts) && d.parts.length ? d.parts : null;
+    log('drop for ' + (d.enemy || 'an enemy') + ': ' + kind + ' "' + text + '"');
+    var body = { action: 'design', kind: kind, text: text, drop: true, reuse: true, source: 'twitch' };
+    if(parts) body.parts = parts;
+    if(user) body.chatter = user; else body.save = false;
+    var r = await keyed('design-enemy', body, 150000), des = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+    if(des && kind === 'weapon' && String(des.melee || 'none') !== 'none'){
+      if(r.reused){ body.reuse = false; r = await keyed('design-enemy', body, 150000); des = r.ok && r.design && typeof r.design === 'object' ? r.design : null; }
+      if(des) des.melee = 'none';   /* (chat.py gun_design: a dropped weapon is a gun) */
+    }
+    if(!des){ log('drop "' + text + '": the design failed, it drops lemons (' + (r.error || r.status) + ')');
+      return ask({ type: 'drop_done', id: did, kind: 'none', reason: 'the design failed' }, 10000); }
+    var done = { type: 'drop_done', id: did };
+    if(kind === 'item'){ if(parts && !(des.parts && des.parts.length)) des.parts = parts; var g = itemGrant(des); done.kind = g[0]; done[g[1]] = g[2]; des = g[2]; }
+    else { done.kind = 'weapon'; done.weapon = des; }
+    done.madeBy = des.madeBy || '';
+    var a = await ask(done, 10000);
+    log('drop "' + text + '" -> ' + done.kind + ' "' + (des.name || '') + '"' + (r.reused ? ' (reused #' + r.reused + ')' : '') + ' in ' +
+      Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
   }
 
   /* ---- item printers (2026-12-08, Mott: "I DIDNT KNOW PRINTERS WERE OFF IN BROWSER. FIX"): chat.py print_maker, keep in step.
@@ -209,7 +248,7 @@
     var a = await ask(done, 10000);
     log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
   }
-  function newRun(){ pool = []; made = []; printQueue = []; log('new run: everything waiting is dropped'); }
+  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
