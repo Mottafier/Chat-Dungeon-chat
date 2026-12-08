@@ -18,13 +18,17 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = Math.max(5, +load('cdRouletteGap') || 5), TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = Math.max(0, +load('cdRouletteGap') || 0), TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 5, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 10, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 8, POOL_MAX = 200, MIN_LETTERS = 3;
-  var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1 };
+  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 10, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
+  /* (TIMER 0: chat.py's timer_ticker starts the heads-up the moment the last pick is in, the call itself is the wait;
+     BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.) */
+  /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
+  var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
+               commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
   /* chat.py chatter_only: plainly not a request, never read (keep in step) */
   var REACTION = ('lol lul lel lmao lmfao kek kekw xd haha hahaha ha hah omg omfg wtf rip gg ggs w l bruh bro pog poggers pogchamp lets go letsgo ' +
     'nice nooo no yes yo ayo sheesh wow damn dang oof f monkas pepega omegalul icant dead im ded crying clip it that lmaoo true real fr ong same ' +
@@ -39,9 +43,9 @@
   function load(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
   function store(k, v){ try{ if(v) localStorage.setItem(k, v); else localStorage.removeItem(k); }catch(e){} }
 
-  function chatterOnly(text){
+  function chatterOnly(text, replyTo){
     var s = String(text || '').trim();
-    if(s.charAt(0) === '@') return 'a reply';
+    if(replyTo || s.charAt(0) === '@') return 'a reply';   /* (chat.py: Twitch's reply-parent tag too) */
     var m = /^\s*!([A-Za-z][\w-]{0,30})/.exec(s);
     if(m && BOT_COMMANDS[m[1].toLowerCase()]) return 'a bot command';
     if(EVENT_VOTES[s.toLowerCase()]) return 'an event vote';
@@ -50,6 +54,7 @@
       return REACT[w] || REACT[q] || /^((ha)+h?|(he)+|(lo)+l?|l+m+a+o+|x+d+)$/.test(w); })) return 'just reacting';
     return '';
   }
+  var MAX_MESSAGE = 500;   /* (chat.py MAX_MESSAGE) */
   function letters(t){ var n = 0; String(t || '').replace(/\p{L}/gu, function(){ n++; return ''; }); return n; }
   /* chat.py design_words: what the reader and the designer get (Twitch emotes out by Twitch's own positions, emoji out) */
   function designWords(text, emotes){
@@ -57,12 +62,11 @@
     if(emotes){ String(emotes).split('/').forEach(function(e){ var r = e.split(':')[1] || ''; r.split(',').forEach(function(p){
       var a = p.split('-'), s = +a[0], t = +a[1]; if(isFinite(s) && isFinite(t)) for(var i = s; i <= t && i < cps.length; i++) cps[i] = ' '; }); }); }
     return cps.join('').replace(/\u{E0000}/gu, '').replace(/[\p{Extended_Pictographic}‍️⃣\u{E0000}-\u{E007F}]/gu, ' ')
-      .split(/\s+/).filter(Boolean).join(' ').slice(0, 300);
+      .split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
   }
 
   /* chat.py emote_spans: Twitch's emote positions (codepoints, inclusive end) as {id, s, n} in UTF-16 units of the text the
      game gets (7TV mark out, trimmed, 500 max): the game draws an emote only where these say, it never reads the words */
-  var MAX_MESSAGE = 500;
   function gameText(text){ return String(text || '').replace(/\u{E0000}/gu, '').trim().slice(0, MAX_MESSAGE); }
   function emoteSpans(text, tag){
     var spans = [];
@@ -146,7 +150,7 @@
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
   }
-  function newRun(){ pool = []; log('new run: everything waiting is dropped'); }
+  function newRun(){ pool = []; made = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -247,27 +251,53 @@
     store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
   }
   CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin };   /* (for the page's own checks) */
+  /* chat.py grant's reasons for a read idea the roulette never takes (the normal roulette is ENEMIES ONLY, Mott 2026-12-08) */
+  var LET_GO = { weapon: "the roulette only picks enemies: guns come from the clown's gun roulette",
+                 armor: "chat doesn't make weapons, armor or trinkets right now (CHAT_MAKES_GEAR)",
+                 gear: "chat doesn't make weapons, armor or trinkets right now (CHAT_MAKES_GEAR)",
+                 wish: 'the timer only picks enemy ideas: wishes come from genies and Wish Stars' };
+  /* what chat's picks turned into this run, newest last (chat.py recent_made): the reader is told, so laughing about one
+     isn't a request and asking for one again as it is is a repeat (drawn after anything new) */
+  var made = [], MADE_MAX = 15;
+  function noteMade(name){ name = String(name || '').trim(); if(!name) return; var i = made.indexOf(name); if(i >= 0) made.splice(i, 1); made.push(name); if(made.length > MADE_MAX) made.splice(0, made.length - MADE_MAX); }
+  /* chat.py real_name: a famous character the designer renamed into a knock-off gets the character's own name back */
+  var NAME_FILLER = { the: 1, a: 1, an: 1, of: 1, from: 1, and: 1, 'in': 1, mr: 1, mrs: 1, ms: 1, dr: 1, sir: 1, lord: 1, king: 1, queen: 1, man: 1 };
+  function realName(character, design){
+    if(!character || !design || typeof design.name !== 'string') return;
+    var words = function(t){ return String(t).toLowerCase().match(/[a-z0-9']+/g) || []; };
+    var own = words(character).filter(function(w){ return !NAME_FILLER[w]; }); if(!own.length) own = words(character);
+    var have = words(design.name); if(own.some(function(w){ return have.indexOf(w) >= 0; })) return;
+    var named = character.replace(/[^A-Za-z0-9 '\-]/g, '').split(/\s+/).filter(Boolean).map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+    if(named) design.name = named.slice(0, 48);
+  }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
     var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
     pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
     if(!lines.length){ log('window: nobody sent a line'); return { pick: null, others: [] }; }
-    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }) }, 45000);
+    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
     if(gs.run !== run) return { pick: null, others: [] };
-    var ideas = [], seen = {};
+    var ideas = [], seen = {}, drop = function(l, why){ ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
     (r.results || []).forEach(function(x){
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
-      if(x.kind === 'thing'){ l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push({ line: l, repeat: !!x.repeat }); }
-      else if(x.kind === 'none') ask({ type: 'grant', id: l.id, kind: 'none', reason: x.reason || 'not a request' });
+      if(x.kind !== 'none'){ l.hl = Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }   /* (chat.py grant: every read idea) */
+      l.character = String(x.character || '');
+      if(x.kind === 'thing') ideas.push({ line: l, repeat: !!x.repeat });
+      else if(x.kind === 'none') drop(l, x.reason || 'not a request');
+      else drop(l, LET_GO[x.kind] || 'chat only makes enemies: items come from the website\'s Power buttons');
     });
+    if(r.ok) lines.forEach(function(l){ if(!seen[l.id]) drop(l, 'Claude skipped it'); });
+    else lines.forEach(function(l){ drop(l, "Claude couldn't read it"); });
     var first = {}, fresh = [];
-    ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); } });
+    ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
+      else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
     /* new first, then repeats of things in the game, then this channel's last 20 minutes' winners (recentWins) */
     var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
     var pick = from.length ? from[Math.floor(Math.random() * from.length)].line : null;
     if(pick) noteWin(pick.words);
+    fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
     log('window: ' + lines.length + ' lines read, ' + fresh.length + ' ideas' + (pick ? ', picked "' + pick.words + '"' : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
@@ -285,7 +315,6 @@
     if(words.length) ask({ type: 'highlight', id: line.id, words: words });
   }
   async function spawn(pick, others, run){
-    highlight(pick);
     var began = false, giveUp = Date.now() + 60000;
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run){
       var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others });
@@ -294,10 +323,12 @@
       await sleep(2000);
     }
     if(!began){ if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
-    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette' }, 150000);
+    /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first) */
+    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true }, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
-    if(r.ok && r.design){ g.model = r.design; g.madeBy = r.design.madeBy || ''; log('designed "' + pick.words + '": ' + (r.design.name || '')); }
+    if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name);
+      log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status)); }
     await ask(g, 10000);
   }
@@ -342,7 +373,7 @@
   }
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes){
+  function heard(user, color, badges, text, emotes, replyTo){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
@@ -350,7 +381,7 @@
       if(!r || !r.ok || !r.id) return r;
       if(r.clowned || r.genie || r.spoken) return r;                     /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
-      if(!call || chatterOnly(text)) return r;                            /* nothing asked for, or plainly just chat */
+      if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = designWords(text, emotes);
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
       pool.push({ id: r.id, user: user, words: words, shown: text, at: at });
@@ -583,7 +614,7 @@
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes);
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id']);
   };
   /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
   CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
