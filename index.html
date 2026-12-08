@@ -79,6 +79,12 @@ button{font:inherit}
 .tb nav a.on{color:var(--sign);background:var(--slab-hi);box-shadow:inset 0 -2px 0 var(--flame)}
 .navbadge{font-family:var(--display);font-size:11px;background:var(--live);color:#fff;border-radius:2px;padding:1px 5px;margin-left:4px;letter-spacing:.04em}
 .tb .sp{flex:1}
+/* the guide pages, plain text links beside the logo on a PC (Mott picked B, no icons, 2026-12-08); phones get them in the footer */
+.tb .gnav{display:flex;gap:2px;margin-left:18px}
+.tb .gnav a{font-family:var(--display);font-size:16px;color:var(--parch-dim);padding:7px 12px;border-radius:3px;text-decoration:none;white-space:nowrap}
+.tb .gnav a:hover{color:var(--parch)}
+@media (max-width:1100px){ .tb .gnav{margin-left:8px} .tb .gnav a{font-size:15px;padding:7px 8px} }
+@media (max-width:760px){ .tb .gnav{display:none!important} }
 .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;font-family:var(--display);font-size:15px;color:var(--parch);white-space:nowrap;text-decoration:none}
 .pill.ruby{border-color:#2b3f8f;background:#0e1430}
 a.pill{cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.05),0 2px 0 #000}
@@ -356,6 +362,7 @@ main>section{position:relative;z-index:1}
 .F .bc span{font-size:12px;color:var(--parch-dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot2{display:flex;justify-content:center;gap:18px;padding:18px 16px 30px;font-size:13px;color:var(--parch-dim)}
 .foot2 a{color:var(--parch-dim)}
+.foot2{flex-direction:column;align-items:center;gap:10px} .foot2 span{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px} .foot2 span:first-child a{color:var(--parch)}
 .F,.foot2,.tb nav{display:none}
 
 @media (max-width:1180px){ .F .grid{grid-template-columns:repeat(3,minmax(0,1fr))} .F .spot{grid-template-columns:minmax(0,1fr) 300px} }
@@ -484,6 +491,7 @@ main>section{position:relative;z-index:1}
 <body>
 <header class="tb">
   <a class="logo" href="/" aria-label="Chat Dungeon home"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="nm">Chat Dungeon</span></a>
+  <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
   <nav aria-label="The two sides of the dungeon">
     <a href="#enter" id="tabEnter" class="on"><span class="long">Enter the Dungeon</span><span class="short">Enter</span></a>
     <a href="#fill" id="tabFill"><span class="long">Fill the Dungeon</span><span class="short">Fill</span><span class="navbadge" id="livebadge" hidden></span></a>
@@ -549,7 +557,7 @@ main>section{position:relative;z-index:1}
         <a class="twbtn" id="dlink" href="#shop"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Sign in with Twitch</a>
         <p class="dasknote">The dungeon door opens once your chat is connected.</p>
       </div>
-      <nav class="dlinks" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+      <nav class="dlinks" aria-label="About this site"><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></nav>
     </aside>
   </section>
 
@@ -577,7 +585,7 @@ main>section{position:relative;z-index:1}
     </div>
   </section>
 </main>
-<nav class="foot2" aria-label="About this site"><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="mailto:mottafier@gmail.com">Contact</a></nav>
+<nav class="foot2" aria-label="About this site"><span><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></span><span><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></span></nav>
 
 <script src="browser-chat.js"></script>
 <script>
@@ -1543,6 +1551,8 @@ main>section{position:relative;z-index:1}
     $('dlink').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
     $('twin').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
     /* back from Twitch's sign-in that started in the popup */
+    /* the text pages' Shop button links to /#shop */
+    if(location.hash==='#shop'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(function(){ open('shop'); },0); }
     var back=load('cdLobbyBack'); if(back){ try{ localStorage.removeItem('cdLobbyBack'); }catch(e){} setTimeout(function(){ open(back); },0); }
     return {open:open,close:close}; })();
   window.__shop=SHOP.open;
