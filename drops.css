@@ -89,10 +89,13 @@ html:not(.dropson) #drops{display:none!important}
 .dp-c{flex:0 1 340px}
 .dp-c.thing{flex:0 1 250px}
 /* a Gift item (its sprite and its whole description, drops.js fitWords shrinks the words to fit): as wide as an enemy's */
-.dp-c.thing.item{flex:0 1 340px}
-.dp-cap.thing.item{padding:4px 0}
-.dp-cap.thing.item b{flex:0 0 auto}
-.drops .dp-cap.thing.item span{display:block;flex:0 1 auto;min-height:0;overflow:hidden;-webkit-line-clamp:none;line-height:1.2}
+.dp-c.thing.dp-pic{flex:0 1 340px}
+/* (its sprite gets at most 40% of the card, so the name and words always keep room beside it, on a thin PC card too) */
+.dp-c.dp-pic .dp-art{aspect-ratio:auto;flex:0 0 40%;width:40%}
+.dp-cap.thing.dp-pic b{overflow-wrap:normal}
+.dp-cap.thing.dp-pic{padding:4px 0}
+.dp-cap.thing.dp-pic b{flex:0 0 auto}
+.drops .dp-cap.thing.dp-pic span{display:block;flex:0 1 auto;min-height:0;overflow:hidden;-webkit-line-clamp:none;line-height:1.2}
 /* the lid: planks from the front, with the shipping label */
 .dp-lid{position:absolute;inset:-2px;z-index:5;display:flex;align-items:center;justify-content:center;pointer-events:none;transform-origin:50% 0;transform:scaleY(0);border:2px solid #0b0706;
   background:repeating-linear-gradient(#9a7648 0 3px,#86643e 3px 15px,#7e5e3a 15px 30px,#37212a 30px 33px);box-shadow:inset 0 0 0 1px #7a5c36,inset 0 0 0 4px #583644,inset 0 0 0 5px #120e19}

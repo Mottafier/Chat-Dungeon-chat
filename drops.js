@@ -177,14 +177,14 @@
     function show(a){ var o=S.cards[a], k=KINDS.filter(function(x){ return x[0]===a; })[0], h=''; if(!o||!k) return; S.pick={a:a,id:o.id}; S.shown[o.id]=1;
     h+='<h3 class="dp-h k-'+k[1]+'"><span>'+X.pix(k[1],24)+'Send one in</span></h3><div class="dp-row">';
     o.cards.slice(0,3).forEach(function(c,i){ var enemy=c.by!=null||(c.sprite!=null&&c.name==null), pic=c.sprite!=null&&!enemy; /* (a Gift card may carry its item's sprite too: drawn like an enemy's art, captioned like a thing) */
-      h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+(pic?' item':'')+'" data-i="'+i+'" style="--i:'+i+'">'
+      h+='<button type="button" class="dp-c k-'+k[1]+(enemy?'':' thing')+(pic?' dp-pic':'')+'" data-i="'+i+'" style="--i:'+i+'">'
         +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):pic?X.cardArt({sprite:c.sprite,name:c.name},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
         +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
-               :'<span class="dp-cap thing'+(pic?' item':'')+'"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
+               :'<span class="dp-cap thing'+(pic?' dp-pic':'')+'"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
         +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.pts&&X.pts.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
     h+='</div>'; el.pick.innerHTML=h; el.pick.hidden=false; el.root.classList.add('swap','picking');
     [].forEach.call(el.pick.querySelectorAll('.dp-art .cspr'),trim);
-    [].forEach.call(el.pick.querySelectorAll('.dp-cap.item span'),fitWords);
+    [].forEach.call(el.pick.querySelectorAll('.dp-cap.dp-pic span'),fitWords);
     anim(el.jars,[{transform:'none',opacity:1},{transform:'translateY(18px)',opacity:0}],{duration:200,easing:'ease-in',fill:'forwards'}).then(function(){ el.root.classList.remove('swap'); });
     [].forEach.call(el.pick.querySelectorAll('.dp-c'),function(c,i){ anim(c,[{transform:'translateY(-46px) scale(.9)',opacity:0},{transform:'translateY(5px) scale(1.03,.97)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:360,delay:140+i*90,easing:'ease-out',fill:'backwards'}); });
     anim(el.pick.querySelector('.dp-h'),[{opacity:0},{opacity:1}],{duration:260,fill:'backwards'}); run(); }
