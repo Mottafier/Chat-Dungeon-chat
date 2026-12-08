@@ -16,9 +16,9 @@
   var CD = window.CDChat = {};
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, call: '', run: 0 };
+  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, pausedAt = 0, botOff = load('cdBotOff') === '1', TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
@@ -75,7 +75,7 @@
   }
   function ask(msg, ms){
     return askOnce(msg, ms).then(function(r){
-      if(r && r.paused) return sleep(500).then(function(){ return on ? ask(msg, ms) : null; });
+      if(r && r.paused){ pausedAt = Date.now(); return sleep(500).then(function(){ return on ? ask(msg, ms) : null; }); }
       if(r) note(r);
       return r;
     });
@@ -84,6 +84,7 @@
     if('call' in r) gs.call = r.call === 'event' ? 'curse' : (r.call || '');
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
+    gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
@@ -91,7 +92,9 @@
   function newRun(){ pool = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
-  function canCall(){ return on && gs.open && !gs.roomFights && !gs.finale && !gs.frozen && !gs.chatOff && gs.call === 'normal' && Date.now() >= offUntil; }
+  /* the game's pause menu is open (it answers {paused} while it is) */
+  function paused(){ return Date.now() - pausedAt < 2000; }
+  function canCall(){ return on && gs.open && !paused() && !gs.ended && !gs.roomFights && !gs.finale && !gs.frozen && !gs.chatOff && gs.call === 'normal' && Date.now() >= offUntil; }
 
   /* ---- the cloud: stream key, designer, bot ---- */
   function headers(){ var h = { 'Content-Type': 'application/json', apikey: cfg.key }; if(cfg.key.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + cfg.key; return h; }
@@ -121,6 +124,7 @@
   }
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
+    if(botOff){ log('bot is off: "' + line + '" not posted'); return Promise.resolve(false); }   /* (the streamer turned it off: the roulette still runs, the game shows the window) */
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
       if(r.ok){ log('bot posted "' + line + '" in #' + channel); return true; }
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
@@ -130,17 +134,16 @@
     });
   }
   function banner(kind, seconds){ ask({ type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }); }
-  function rest(ms, run){ var end = Date.now() + ms;
-    return (function wait(){ if(gs.run !== run || !on) return Promise.resolve(false); if(Date.now() >= end) return Promise.resolve(true);
-      return sleep(250).then(wait); })(); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
      game's herald (pool_window warn, 15 s), GO and the box (open, 10 s), closed (the box spins). The window's lines are
      read ONCE; one idea per chatter, new ones before repeats, one picked at random: begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
-  function rest(ms, run){ var end = Date.now() + ms;
-    return (function wait(){ if(gs.run !== run || !on) return Promise.resolve(false); if(Date.now() >= end) return Promise.resolve(true);
+  /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
+  function rest(ms, run){ var end = Date.now() + ms, last = Date.now();
+    return (function wait(){ if(gs.run !== run || !on) return Promise.resolve(false); var now = Date.now(); if(paused()) end += now - last; last = now;
+      if(now >= end) return Promise.resolve(true);
       return sleep(250).then(wait); })(); }
   function never(){ return false; }   /* (chat.py's bot never waits its turn in timer mode: pool_can_call needs room fights) */
   /* heads-up, then GO; the window opens when the bot's GO shows up in this chat (chat.py: right after the post lands),
@@ -149,6 +152,8 @@
   async function windowOpen(run){
     await bot('warn', WARN, never); banner('warn', WARN);
     if(!await rest(WARN * 1000, run)) return null;
+    while(on && gs.run === run && paused()) await sleep(250);   /* (no GO into a paused game) */
+    if(!on || gs.run !== run || gs.ended){ if(gs.ended) banner('closed'); return null; }   /* (died during the heads-up: no GO) */
     var asked = Date.now();
     var posted = await bot('open', LISTEN, function(){ return on && gs.run === run && Date.now() - asked < OPEN_WAIT * 1000; });
     if(!on || gs.run !== run) return null;
@@ -482,5 +487,7 @@
     tags = tags || {};
     heard(tags['display-name'] || login, tags.color || '', String(tags.badges || '').split(',').filter(Boolean), text, tags.emotes);
   };
+  /* the streamer's switch: the bot stops posting in their chat (kept in this browser) */
+  CD.botOff = function(v){ if(arguments.length){ botOff = !!v; store('cdBotOff', botOff ? '1' : ''); log('bot ' + (botOff ? 'off' : 'on')); } return botOff; };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
