@@ -271,18 +271,32 @@
      go straight in. What the browser can't do yet (team sends, random items without a pick, weapon cards) is answered
      "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
   var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false;
-  var SITE_IDS = 1000000000, TWITCH_CLIENT = 'limhjxofyw8odv6vm0dgqg2ucowusl';
+  var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
     return fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: headers(), body: JSON.stringify(args || {}), keepalive: !!keep })
       .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) log(name + ': ' + ((j && j.message) || r.status)); return r.ok ? j : null; }); },
             function(){ return null; });
   }
+  /* Twitch's own answer: is this channel live? Helix wants the Client-Id the sign-in token was made for, so it comes
+     from Twitch's token check (oauth2/validate), never a guess (the site's app id can change: twitch_app). */
+  var tokCid = '', tokCidFor = '';
+  function clientId(tok){
+    if(tokCidFor === tok && tokCid) return Promise.resolve(tokCid);
+    return fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + tok } })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if(j && j.client_id){ tokCid = String(j.client_id); tokCidFor = tok; store('cdTwCid', tokCid); return tokCid; }
+        log('Twitch sign-in token was refused (sign in with Twitch again)'); return ''; }, function(){ return ''; });
+  }
   function isLive(){
-    var tok = load('cdTwTok'), cid = load('cdTwCid') || TWITCH_CLIENT;
-    if(!/^[A-Za-z0-9]+$/.test(tok)) return Promise.resolve(false);
-    return fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(channel), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
-      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return !!(j && j.data && j.data.length); }, function(){ return false; });
+    var tok = load('cdTwTok');
+    if(!/^[A-Za-z0-9]+$/.test(tok)) return Promise.resolve(null);   /* (can't ask Twitch: null = unknown) */
+    return clientId(tok).then(function(cid){
+      if(!cid) return null;
+      return fetch('https://api.twitch.tv/helix/streams?user_login=' + encodeURIComponent(channel), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
+        .then(function(r){ if(!r.ok){ log('Twitch live check failed: ' + r.status); if(r.status === 401) tokCidFor = ''; return null; } return r.json(); })
+        .then(function(j){ return j ? !!(j.data && j.data.length) : null; }, function(e){ log('Twitch live check failed: ' + e); return null; });
+    });
   }
   function closeRoom(keep){ var k = load(keyName()); teamCloseAll('game_closed'); teamDropWaiting(k); if(k && teamReports.length) rpc('browser_team_report', { stream_key: k, rows: teamReports.splice(0, 100) }, keep); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
@@ -291,7 +305,8 @@
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live; live = await isLive(); if(live !== was) log(live ? '#' + channel + ' is live on Twitch' : '#' + channel + ' is not live on Twitch: no room'); }
+      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(); live = got !== false;   /* (Twitch couldn't be asked: the game is up with its chat, so count it live) */
+        if(live !== was || got === null) log(got === null ? 'could not ask Twitch if #' + channel + ' is live: counted as live' : live ? '#' + channel + ' is live on Twitch' : '#' + channel + ' is not live on Twitch: no room'); }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
       var k = await streamKey(false);
