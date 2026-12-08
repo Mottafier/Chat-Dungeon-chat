@@ -154,6 +154,10 @@
       pollT=setTimeout(poll,20000); }); }
   function next(){ S.fails=0; pollT=setTimeout(poll,!S.on?180000:shown()||S.members.some(function(m){ return m.making; })?5000:30000); }
   function soon(ms){ clearTimeout(pollT); pollT=setTimeout(poll,ms||600); }
+  /* (the 1 s tick asks for a poll every second while a rest/hatch is at 0: soon() there pushed the poll back each time,
+     so it never came and the pet sat on "1s" until a reload. later() keeps the first request instead) */
+  var laterT=0;
+  function later(ms){ if(!laterT) laterT=setTimeout(function(){ laterT=0; soon(0); },ms); }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&S.on) soon(200); });
 
   /* ---------------------------------------------------------------- turning team mode on and off */
@@ -346,9 +350,9 @@
     $$('[data-left]').forEach(function(el){ var m=M(+el.getAttribute('data-left')); if(!m) return; var pre=el.getAttribute('data-pre'); el.textContent=pre==null?'Resting '+hm(left(m)):leftText(m,pre); });
     $$('[data-fill]').forEach(function(el){ var m=M(+el.getAttribute('data-fill')); if(m) el.style.width=restPct(m).toFixed(1)+'%'; });
     $$('[data-out]').forEach(function(el){ var m=M(+el.getAttribute('data-out')); if(!m||m.egg) return; var pre=el.getAttribute('data-pre'); el.textContent=(pre==null?'Fighting ':pre)+ms((now-(S.outSince[m.id]||now))/1000); });
-    if(S.members.some(function(m){ return m.status==='resting'&&left(m)===0; })) soon(1500);
-    if(S.members.some(function(m){ return hatching(m)&&left(m)===0; })) soon(4000);
-    if(S.members.some(function(m){ return m.changing; })) soon(4000); },1000);
+    if(S.members.some(function(m){ return m.status==='resting'&&left(m)===0; })) later(1500);
+    if(S.members.some(function(m){ return hatching(m)&&left(m)===0; })) later(4000);
+    if(S.members.some(function(m){ return m.changing; })) later(4000); },1000);
 
   /* ---------------------------------------------------------------- clicks (the camp, and the Collection wherever it sits) */
   /* a tester's Grow: straight to its next change (shaped by its bean, if it ate one); the new form shows up in about a minute */
