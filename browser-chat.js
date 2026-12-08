@@ -149,8 +149,67 @@
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
+    if(r.prints && r.prints.length) printNote(r.prints);
   }
-  function newRun(){ pool = []; made = []; log('new run: everything waiting is dropped'); }
+
+  /* ---- item printers (2026-12-08, Mott: "I DIDNT KNOW PRINTERS WERE OFF IN BROWSER. FIX"): chat.py print_maker, keep in step.
+     The game lists the chats fed to its printers on every reply ("prints") until "print_done" comes. Each one, once: the
+     cloud's print_read reads that ONE line (the chat read rule's one exception), then the kind's designer makes it and
+     print_done hands it to the waiting printer; kind "none" jams it (the game gives the chat back). Every tab runs its own
+     game, so every tab makes its own game's prints. */
+  var PRINT_MAKERS = 5, printsSeen = {}, printQueue = [], printBusy = 0;
+  var PRINT_DESIGN_KIND = { weapon: 'weapon', item: 'item', friend: 'enemy', enemy: 'enemy' };
+  var PRINT_FIELD = { weapon: 'weapon', enemy: 'model' };
+  var ITEM_USES = { drink: 1, throw: 1 };
+  function printNote(prints){
+    prints.forEach(function(p){
+      var pid = p && (p.id | 0); if(!pid || !String(p.text || '').trim()) return;
+      var k = gs.run + ':' + pid;   /* (print numbers start again each game) */
+      if(printsSeen[k]) return; printsSeen[k] = 1;
+      printQueue.push(p);
+    });
+    while(printBusy < PRINT_MAKERS && printQueue.length){ printBusy++; printOne(printQueue.shift()).catch(function(e){ log('printer: ' + e); }).then(function(){ printBusy--; printNote([]); }); }
+  }
+  /* chat.py item_grant: a harmful item is a wish that goes off at once (curse), a throw a throwable, the rest a powerup */
+  function itemGrant(d){
+    var harmful = d.harmful === true, use = ITEM_USES[d.use] ? d.use : 'drink', trigger = harmful || use === 'throw' ? 'now' : 'use';
+    (d.abilities || []).forEach(function(a){ if(a && typeof a === 'object') a.trigger = trigger; });
+    if(harmful) return ['curse', 'curse', { name: d.name || '', preset: '', abilities: d.abilities || [], madeBy: d.madeBy || '' }];
+    return use === 'throw' ? ['throwable', 'throwable', d] : ['powerup', 'powerup', d];
+  }
+  async function printOne(p){
+    var pid = p.id | 0, text = String(p.text || '').trim().slice(0, MAX_MESSAGE), user = String(p.user || '').trim().slice(0, 40), fresh = !!p.fresh;
+    var run = gs.run, started = Date.now();
+    function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); return ask({ type: 'print_done', id: pid, kind: 'none', reason: why }, 10000); }
+    var read = await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
+    if(gs.run !== run) return;
+    if(!read.ok) return jam("it couldn't read the chat");
+    var kind = (PRINT_DESIGN_KIND[read.kind] || read.kind === 'junk') ? read.kind : 'junk';
+    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40), emoji: String(read.emoji || '').slice(0, 16) };
+    log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
+    if(kind !== 'junk'){
+      var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
+      /* (as chat.py run_design: the same words saved before are reused, not for a friend or the printer test; a real
+         chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
+      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh && !friend, source: 'twitch' };
+      if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
+      var d = null;
+      for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
+        var r = await keyed('design-enemy', body, 150000);
+        if(gs.run !== run) return;
+        d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+        if(d && dkind === 'weapon'){ if(r.reused && String(d.melee || 'none') !== 'none'){ d = null; body.reuse = false; } else d.melee = 'none'; }   /* (chat.py gun_design: a printed weapon is a gun) */
+        if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
+      }
+      if(!d) return jam('the design failed');
+      if(dkind === 'item'){ var g = itemGrant(d); done.kind = g[0]; done[g[1]] = g[2]; d = g[2]; }
+      else done[PRINT_FIELD[dkind]] = d;
+      done.madeBy = d.madeBy || '';
+    }
+    var a = await ask(done, 10000);
+    log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
+  }
+  function newRun(){ pool = []; made = []; printQueue = []; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -169,12 +228,15 @@
   function streamKey(fresh){
     var k = load(keyName()); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
+    if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
     if(Date.now() - keyAsked < 70000) return Promise.resolve(k);  /* (access_key: one new key a minute) */
     keyAsked = Date.now();
-    return fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
+    return keyWait = fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
       .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(), j); return j; }
-        log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; });
+        log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; })
+      .then(function(v){ keyWait = null; return v; });
   }
+  var keyWait = null;
   /* a cloud call with the key; a refused key gets a new one once (its old one may have been replaced elsewhere) */
   function keyed(fn, body, ms){
     return streamKey(false).then(function(k){ if(!k) return { ok: false, status: 401, error: 'no stream key' };
