@@ -1,10 +1,10 @@
 {
   "_": "The game's files for THIS build on Cloudflare R2 (Tools/cloudflare_play.py upload). index.html uses them only when 'for' matches play.json exactly.",
-  "base": "https://play.chatdungeon.io/builds/rc7-e16669a/",
+  "base": "https://play.chatdungeon.io/builds/rc8-1c142bb/",
   "for": {
-    "loaderUrl": "play/Build/WebPlay.loader.js?v=b312c5fe1f",
-    "frameworkUrl": "play/Build/WebPlay.framework.js.unityweb?v=c59fa0caf9",
-    "codeUrl": "play/Build/WebPlay.wasm.unityweb?v=487b76fca9",
-    "dataUrl": "play/Build/WebPlay.data.unityweb?v=9597b753d4"
+    "loaderUrl": "play/Build/WebPlay.loader.js?v=287a5ce2db",
+    "frameworkUrl": "play/Build/WebPlay.framework.js.unityweb?v=53e4ed4c58",
+    "codeUrl": "play/Build/WebPlay.wasm.unityweb?v=c4617fd842",
+    "dataUrl": "play/Build/WebPlay.data.unityweb?v=da51cc5d5c"
   }
 }
