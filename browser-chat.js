@@ -18,7 +18,7 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, chatAt = 0, TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
@@ -305,8 +305,11 @@
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(); live = got !== false;   /* (Twitch couldn't be asked: the game is up with its chat, so count it live) */
-        if(live !== was || got === null) log(got === null ? 'could not ask Twitch if #' + channel + ' is live: counted as live' : live ? '#' + channel + ' is live on Twitch' : '#' + channel + ' is not live on Twitch: no room'); }
+      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(), talking = Date.now() - chatAt < 600000;
+        /* Twitch's answer alone can't close a room: Helix sometimes says "not live" for a channel that is streaming
+           (2026-12-08 it closed licky_t's room mid-stream). The game up + its chat talking in the last 10 min = live. */
+        live = got !== false || talking;
+        if(live !== was || got !== true) log(got === true ? '#' + channel + ' is live on Twitch' : live ? (got === null ? 'could not ask Twitch if #' + channel + ' is live' : 'Twitch says #' + channel + ' is not live') + (talking ? ', but its chat is talking: counted as live' : ': counted as live') : '#' + channel + ' is not live on Twitch and its chat is quiet: no room'); }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
       var k = await streamKey(false);
@@ -473,6 +476,7 @@
   CD.line = function(tags, login, text){
     if(!on || !window.unityInstance || !bridgeUp) return;
     login = String(login || '').toLowerCase();
+    chatAt = Date.now();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
     tags = tags || {};
