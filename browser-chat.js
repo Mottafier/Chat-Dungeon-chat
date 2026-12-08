@@ -553,7 +553,7 @@
     var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test }, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
-    if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name);
+    if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status)); }
     await ask(g, 10000);
@@ -677,6 +677,7 @@
       if(!want || !live) continue;
       var k = await streamKey(false);
       if(!k) continue;
+      noteFlush(k);
       if(Date.now() - roomAt > 30000){
         var c = await rpc('browser_room', { stream_key: k, q_open: true });
         if(typeof c === 'string' && c){ if(room !== c) log('room ' + c + ' is open: #' + channel + ' shows in Fill the Dungeon and the website can send to this game'); room = c; roomAt = Date.now(); }
@@ -686,6 +687,32 @@
     }
     closeRoom();
     looping2 = false;
+  }
+  /* ---- who chatted and what spawned, for the owner's dashboard (chat.py note_chatter / chatters_flush and feed_note /
+     feed_flush, keep in step; 2026-12-08, Mott: a stream played in the browser never showed on its Audience page). Every
+     real viewer's line (Twitch, and the website's chat lines) and every enemy chat's roulette or a website spawn brings in
+     are noted, and sent every 10 s by the tab holding the roulette lock: note_chatters (who, where, how many lines) and
+     browser_note_spawns (name, who asked). Only names and counts; nothing is read. */
+  var chattersHeard = {}, spawnsMade = [], noteAt = 0;
+  function noteChatter(login, source){
+    var who = String(login || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), key = source + ' ' + who;
+    if(!who) return;
+    if(!(key in chattersHeard) && Object.keys(chattersHeard).length >= 500) return;
+    chattersHeard[key] = (chattersHeard[key] || 0) + 1;
+  }
+  function noteSpawn(name, creator){
+    name = String(name || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 80);
+    if(!name) return;
+    spawnsMade.push({ name: name, creator: String(creator || '').replace(/[^\w]/g, '').slice(0, 40) });
+    if(spawnsMade.length > 20) spawnsMade.splice(0, spawnsMade.length - 20);
+  }
+  function noteFlush(k){
+    if(!k || Date.now() - noteAt < 10000) return;
+    noteAt = Date.now();
+    var rows = Object.keys(chattersHeard).slice(0, 100).map(function(key){ var i = key.indexOf(' '), n = chattersHeard[key]; delete chattersHeard[key];
+      return { who: key.slice(i + 1), source: key.slice(0, i), n: n }; });
+    if(rows.length) rpc('note_chatters', { stream_key: k, rows: rows });
+    if(spawnsMade.length) rpc('browser_note_spawns', { stream_key: k, rows: spawnsMade.splice(0, 20) });
   }
   async function takeSends(k){
     var rows = await rpc('browser_take_requests', { stream_key: k, k: 20 });
@@ -704,6 +731,7 @@
         answers.push({ id: r.id, ok: !!(w && w.ok), message: (w && w.ok) ? 'sent' : ((w && w.message) || 'the game is busy') }); continue;
       }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
+      noteChatter(user, 'web');
       var said = await heard(user, '', [], text, '');
       answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
     }
@@ -724,6 +752,7 @@
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; }
     var a = await ask(g, 10000);
     var ok = g.kind === 'spawn' && a && a.ok;
+    if(ok) noteSpawn(g.model.name, user);
     log('website spawn from ' + user + ' "' + text + '": ' + (ok ? (g.model.name || 'spawned') : 'failed (refunded)'));
     mark(k, r.id, ok ? 'spawned' : 'failed', 'enemy', ok ? String(g.model.name || '').slice(0, 60) : '');
   }
@@ -847,6 +876,7 @@
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
+    noteChatter(login, 'twitch');
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
     var who = tags['display-name'] || login, said = String(text || '').trim();
