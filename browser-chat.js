@@ -18,7 +18,7 @@
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0 };
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
-  var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = Math.max(0, +load('cdRouletteGap') || 0), TAB = Math.random().toString(36).slice(2);
+  var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
@@ -896,7 +896,5 @@
     ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
   };
   CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
-  /* the streamer's slider: calm seconds before the bot asks chat again (never under TIMER; kept in this browser) */
-  CD.gap = function(sec){ if(arguments.length){ gap = Math.max(TIMER, Math.min(600, +sec || TIMER)); store('cdRouletteGap', gap > TIMER ? String(gap) : ''); log('time between roulettes: ' + gap + ' s'); } return gap; };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
