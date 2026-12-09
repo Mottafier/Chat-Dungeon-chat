@@ -216,16 +216,38 @@
       return (lx===0&&ly===0)||(h&&ly===0)||(!h&&lx===0)?.44:.07; }},
     drips:{name:'Drips',at:function(x,y){ var col=Math.floor(x/5), lx=x%5, len=2+Math.floor(hash(col,37)*hash(col,38)*14), fat=hash(col,39)>.4;
       if(y<2) return y===0?.5:.36; if(lx===4||(lx===3&&!fat)||(lx===0&&!fat&&y>2)) return .06;
-      if(y<len) return lx===1&&y<len-1?.5:.36; if(y===len&&lx>=1&&lx<=2) return .36; return .06; }}
+      if(y<len) return lx===1&&y<len-1?.5:.36; if(y===len&&lx>=1&&lx<=2) return .36; return .06; }},
+    /* ---- exclusives: never sold, never a quest reward, hidden from the tab unless you own one (Mott gives them by hand).
+       A picture background: pic(x,y,w,h) gives the card's own colours, whatever colour you picked; deco(B,G) draws over
+       the frame, so a sticker can sit on the rim and poke out of the card; padR is how many coarse pixels of room the card
+       keeps free on its right for the sticker, so the words never run under it. ---- */
+    dealdo:{name:'Deal Do Inc.',excl:true,padR:21,at:function(){ return 0; },
+      pic:function(x,y,w,h){ var n=hash(x,y), g=17+n*7, c, fx=x%37, sy=Math.floor(h/2);      /* a black poster, folded in squares, scuffed white */
+        if(fx===36||y===sy) g=29+n*6; else if(fx===0||y===sy+1) g=13;
+        c=hash(Math.floor(x/9)+71,Math.floor(y/7)+13);                                            /* scuffs come in clumps */
+        if(c>.72&&hash(x*3+1,y*5+2)>(c>.9?.62:.84)) g=Math.max(g,70+hash(x+5,y+9)*90);
+        if(hash(x+101,y+57)>.993) g=200;
+        return [g,g,g*1.02]; },
+      deco:function(B,G){ var P=DD, ox=G.x+G.w-20, oy=G.y+G.h+2-P.pig.length, hx=ox+18, hy=oy+8, y, top=G.y-1;
+        for(y=hy-1;y>=top;y--){ B.put(hx+((hy-y)&1),y,P.pal.c); B.put(hx+1-((hy-y)&1),y,(hy-y)%4<2?P.pal.C:P.pal.k,.55); }      /* the chain, up from the handle */
+        B.stamp(P.bal,P.pal,hx-12,top-6); B.stamp(P.bal,P.pal,hx-1,top-7); B.stamp(P.bal,P.pal,hx-6,top-5);
+        B.stamp(P.pig,P.pal,ox,oy); }}
   };
+  /* the Deal Do Inc. poster's pig on his throne, pulling the chain of his money balloons */
+  var DD={pal:{k:C('#160e10'),p:C('#f6acb4'),P:C('#ffcdd0'),d:C('#ec8c98'),e:C('#faf0d6'),t:C('#faf0d6'),s:C('#e27076'),n:C('#782830'),
+      w:C('#f0f1f4'),g:C('#b0b6c0'),G:C('#707884'),h:C('#54302c'),b:C('#3a96ff'),B:C('#1c5cc8'),c:C('#cdd0d4'),C:C('#787c82'),
+      y:C('#ffc83a'),Y:C('#ffe27a'),o:C('#e8921e'),r:C('#7a4310'),m:C('#48d85a'),M:C('#1e8a34')},
+    pig:['....kk......kk', '...kppk....kppk', '.ggkkpkkkkkkpkkgg', '.wkppeepppeeppkw', '.wkpekkesekkepkw', '.wkpekkesekkepkw', '.wkppeessseeppkw', '.wkpppsnsnspppkw', '.wkptpsssssptpkw..kk', '.gkdtkkkkkkktdkg.kbbk', '..kdddddddddddkkkkbbk', '.kpPPPPPPPPPppppphbbk', 'kpkpPPPPPPPPppkkkkbBk', 'kppkpPPPPPPpppk..kBBk', '.kkkpppkppkpppkk..kk', 'khppppkhhkpppphk', '.kkkkkkkkkkkkkkk', '.gwwwwwwwwwwwwwg', '..gwwwwwwwwwwwg', '...gGGGGGGGGGg'],
+    bal:['..kkkk..','.kyYYyk.','kyryyryk','kyryyryk','kyyyyyok','krrrrrrk','.kommok.','..kmMk..','...mM...']};
 
   /* ---------------------------------------------------------------- the card itself */
   function paint(B,G,st,T){ var F=FRAMES[st.frame]||FRAMES.plain, bg=BGS[st.bg]||BGS.plain, x, y, L, c, k;
     for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,G); if(L>4) continue;
-      if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k>1?mix(mix(F.card||T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?mix(F.card||T.card,T.c,k*.62):F.card||T.card,.95); }
+      if(L===-1&&bg.pic) B.put(x,y,bg.pic(x-G.x,y-G.y,G.w,G.h),.97);
+      else if(L===-1){ k=bg.at(x-G.x,y-G.y); B.put(x,y,k>1?mix(mix(F.card||T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?mix(F.card||T.card,T.c,k*.62):F.card||T.card,.95); }
       else if(L>=3) B.put(x,y,F.glow||T.c,L===3?.5:.2);
       else { c=F.ring(L,x,y,G,T); if(c) B.put(x,y,c); } }
-    if(F.deco) F.deco(B,G,T); }
+    if(F.deco) F.deco(B,G,T); if(bg.deco) bg.deco(B,G,T); }
 
   /* ---------------------------------------------------------------- effects: fx(B,G,T,t), t in seconds. No memory: every spark is worked out from the clock. */
   var HEART=['.r.r.','rPrrr','rrrrr','.rrr.','..r..'];
@@ -434,7 +456,8 @@
   function marks(){ var L=look();
     [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',!L.classic&&b.getAttribute('data-c')===S.color?'true':'false'); });
     el.box.classList.toggle('cz-classic',L.classic);
-    minis.forEach(function(m){ var own=owns(m.g,m.id), on=(m.g==='frame'?(L.classic?'default':L.box):L[m.g])===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.setAttribute('aria-pressed',on?'true':'false'); });
+    minis.forEach(function(m){ var own=owns(m.g,m.id), on=(m.g==='frame'?(L.classic?'default':L.box):L[m.g])===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.hidden=!own&&!!GROUPS.filter(function(g){ return g[0]===m.g; })[0][2][m.id].excl; m.btn.setAttribute('aria-pressed',on?'true':'false'); });
+    var pr=((BGS[L.bg]&&BGS[L.bg].padR)||0)*PXS+'px'; if(el.box.style.getPropertyValue('--padr')!==pr){ el.box.style.setProperty('--padr',pr); fit(); }
     sample.dirty=true; }
   function words(){ el.name.textContent=(X.pts&&X.pts.guest?'Guest':me())||'you'; el.said.textContent=': '+LINES[S.line]; fit(); }
 
@@ -474,6 +497,7 @@
           paint(B,m.G,{frame:'plain',bg:'plain'},dim);
           for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,TT); if(c) B.put(x,y,c); } }
           if(F.deco) F.deco(B,m.G,TT); }
+        else if(m.g==='bg'&&BGS[m.id].pic){ var bgp=BGS[m.id]; for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) B.put(x,y,bgp.pic(x,y,B.w,B.h)); bgp.deco(B,{x:-1,y:9,w:B.w,h:B.h-11},TT); }
         else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k>1?mix(mix(TT.card,TT.c,.8),TT.hi,Math.min(1,k-1)):k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
         else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(TT.c,[38,33,28],.82)));
         m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
