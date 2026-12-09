@@ -221,25 +221,24 @@
        A picture background: pic(x,y,w,h) gives the card's own colours, whatever colour you picked; deco(B,G) draws over
        the frame, so a sticker can sit on the rim and poke out of the card; padR is how many coarse pixels of room the card
        keeps free on its right for the sticker, so the words never run under it. ---- */
-    dealdo:{name:'Deal Do Inc.',excl:true,padR:15,at:function(){ return 0; },
+    dealdo:{name:'Deal Do Inc.',excl:true,padR:21,at:function(){ return 0; },
       pic:function(x,y,w,h){ var n=hash(x,y), g=17+n*7, c, fx=x%37, sy=Math.floor(h/2);      /* a black poster, folded in squares, scuffed white */
         if(fx===36||y===sy) g=29+n*6; else if(fx===0||y===sy+1) g=13;
         c=hash(Math.floor(x/9)+71,Math.floor(y/7)+13);                                            /* scuffs come in clumps */
         if(c>.72&&hash(x*3+1,y*5+2)>(c>.9?.62:.84)) g=Math.max(g,70+hash(x+5,y+9)*90);
         if(hash(x+101,y+57)>.993) g=200;
         return [g,g,g*1.02]; },
-      deco:function(B,G){ var P=DD, ox=G.x+G.w-P.pig[0].length, oy=G.y+G.h+2-P.pig.length, hx=ox+14, hy=oy+9, y, top=G.y-1;
-        for(y=hy-1;y>=top;y--) B.put(hx,y,(hy-y)&1?P.pal.c:P.pal.C);                             /* the chain, up from the handle */
-        B.stamp(P.bal,P.pal,hx-7,top-5); B.stamp(P.bal,P.pal,hx,top-7); B.stamp(P.bal,P.pal,hx-4,top-3);
+      deco:function(B,G){ var P=DD, ox=G.x+G.w-20, oy=G.y+G.h+2-P.pig.length, hx=ox+18, hy=oy+8, y, top=G.y-1;
+        for(y=hy-1;y>=top;y--){ B.put(hx+((hy-y)&1),y,P.pal.c); B.put(hx+1-((hy-y)&1),y,(hy-y)%4<2?P.pal.C:P.pal.k,.55); }      /* the chain, up from the handle */
+        B.stamp(P.bal,P.pal,hx-12,top-6); B.stamp(P.bal,P.pal,hx-1,top-7); B.stamp(P.bal,P.pal,hx-6,top-5);
         B.stamp(P.pig,P.pal,ox,oy); }}
   };
   /* the Deal Do Inc. poster's pig on his throne, pulling the chain of his money balloons */
-  var DD={pal:{k:C('#1a1012'),p:C('#f4a0b2'),P:C('#ffcedA'),d:C('#c86882'),w:C('#eef0f2'),g:C('#a0a8b2'),G:C('#6e7680'),e:WHITE,
-      b:C('#3a8cff'),B:C('#1e54be'),c:C('#cdd0d4'),C:C('#787c82'),y:C('#ffc93a'),o:C('#e28a20'),m:C('#3cbe50'),r:C('#96283c')},
-    pig:['.dd......dd.....','.dpd....dpd.....','.dpppppppppd....','dpeeppppeepd....','dpekppppekpd....','dppppddddpppd...','dpppdrddrdppd...',
-      '.dppPwddwPpd....','.wdppppppppd....','gwwdppppppdpppbb','gwwdpPPPPpddddbB','gwwdpPPPPpd.....','gwwwdpppppdd....','.gwwwwwwwwwg....',
-      '..gwwwwwwwg.....','...gwwwwwg......','..gGGGGGGGg.....'],
-    bal:['..yyy..','.yyyyy.','ymmymmy','yyyyyyy','ykkkkky','.okmko.','..ooo..']};
+  var DD={pal:{k:C('#160e10'),p:C('#f6acb4'),P:C('#ffcdd0'),d:C('#ec8c98'),e:C('#faf0d6'),t:C('#faf0d6'),s:C('#e27076'),n:C('#782830'),
+      w:C('#f0f1f4'),g:C('#b0b6c0'),G:C('#707884'),h:C('#54302c'),b:C('#3a96ff'),B:C('#1c5cc8'),c:C('#cdd0d4'),C:C('#787c82'),
+      y:C('#ffc83a'),Y:C('#ffe27a'),o:C('#e8921e'),r:C('#7a4310'),m:C('#48d85a'),M:C('#1e8a34')},
+    pig:['....kk......kk', '...kppk....kppk', '.ggkkpkkkkkkpkkgg', '.wkppeepppeeppkw', '.wkpekkesekkepkw', '.wkpekkesekkepkw', '.wkppeessseeppkw', '.wkpppsnsnspppkw', '.wkptpsssssptpkw..kk', '.gkdtkkkkkkktdkg.kbbk', '..kdddddddddddkkkkbbk', '.kpPPPPPPPPPppppphbbk', 'kpkpPPPPPPPPppkkkkbBk', 'kppkpPPPPPPpppk..kBBk', '.kkkpppkppkpppkk..kk', 'khppppkhhkpppphk', '.kkkkkkkkkkkkkkk', '.gwwwwwwwwwwwwwg', '..gwwwwwwwwwwwg', '...gGGGGGGGGGg'],
+    bal:['..kkkk..','.kyYYyk.','kyryyryk','kyryyryk','kyyyyyok','krrrrrrk','.kommok.','..kmMk..','...mM...']};
 
   /* ---------------------------------------------------------------- the card itself */
   function paint(B,G,st,T){ var F=FRAMES[st.frame]||FRAMES.plain, bg=BGS[st.bg]||BGS.plain, x, y, L, c, k;
@@ -498,7 +497,7 @@
           paint(B,m.G,{frame:'plain',bg:'plain'},dim);
           for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,TT); if(c) B.put(x,y,c); } }
           if(F.deco) F.deco(B,m.G,TT); }
-        else if(m.g==='bg'&&BGS[m.id].pic){ var bgp=BGS[m.id]; for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) B.put(x,y,bgp.pic(x,y,B.w,B.h)); bgp.deco(B,{x:-2,y:7,w:B.w,h:B.h-7},TT); }
+        else if(m.g==='bg'&&BGS[m.id].pic){ var bgp=BGS[m.id]; for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) B.put(x,y,bgp.pic(x,y,B.w,B.h)); bgp.deco(B,{x:-1,y:9,w:B.w,h:B.h-11},TT); }
         else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k>1?mix(mix(TT.card,TT.c,.8),TT.hi,Math.min(1,k-1)):k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
         else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(TT.c,[38,33,28],.82)));
         m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
