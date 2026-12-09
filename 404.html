@@ -1507,7 +1507,7 @@ html.lobby body{background:#17121f}
 .sf-pv{flex:0 0 auto;display:flex;align-items:stretch;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar);background:#0f0b15}
 .sf-stage{flex:1 1 auto;min-width:0;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(255,178,58,.18),rgba(10,8,16,0) 65%),#08050c}
 .sf-cb{position:relative;display:flex;align-items:center;color:#fff;white-space:nowrap;font-family:var(--body)}
-.sf-cb img{position:absolute;image-rendering:pixelated}
+.sf-cb img,.sf-cb canvas.sffx{position:absolute;image-rendering:pixelated}
 .sf-cb span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.8);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sf-inf{flex:0 0 230px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 16px;border-left:2px solid #000}
 .sf-inf b{font-family:var(--display);font-weight:500;font-size:22px;color:var(--parch)}
@@ -1536,14 +1536,14 @@ html.lobby body{background:#17121f}
   box-shadow:inset 0 0 0 2px #000,0 6px 0 -1px rgba(0,0,0,.5),0 10px 16px rgba(0,0,0,.4);font-family:var(--display);font-size:17px;line-height:1;color:var(--parch);transition:transform .14s cubic-bezier(.3,1.4,.6,1),box-shadow .14s}
 .sf-ti::before,.sf-ti::after{content:"";position:absolute;width:5px;height:5px;background:#8a5f74;box-shadow:0 0 0 1px #000;top:-4px;z-index:1}
 .sf-ti::before{left:-4px}.sf-ti::after{right:-4px}
-.sf-ti img.lk{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sf-ti img.lk,.sf-ti canvas.sffx{display:block;width:100%;height:auto;image-rendering:pixelated}
 .sf-ti .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
 .sf-ti.bg .nm{top:8px;transform:none}
 .sf-ti.bg .nm b{font-weight:500;background:rgba(8,5,12,.82);padding:3px 9px 4px;border-radius:2px;box-shadow:0 0 0 2px #000}
 @media (hover:hover){ .sf-ti:hover{transform:translateY(-5px);box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)} }
 .sf-ti[aria-pressed=true]{transform:translateY(-5px);border-color:#ffd978 #c9962e #a87a1c #e9b84a;box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)}
 .sf-ti[aria-pressed=true] .nm{color:#ffe9a6}
-.sf-ti.gone img.lk,.sf-ti.own img.lk{opacity:.55}
+.sf-ti.gone img.lk,.sf-ti.own img.lk,.sf-ti.gone canvas.sffx,.sf-ti.own canvas.sffx{opacity:.55}
 .sf-stk{position:absolute;left:50%;bottom:-15px;z-index:2;transform:translateX(-50%) rotate(-2deg);display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 7px;border:2px solid #000;border-radius:3px;font:700 15px var(--body);color:#fff;white-space:nowrap;
   text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 3px 0 rgba(0,0,0,.85);
   background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.38) 46%,rgba(255,255,255,0) 54%),linear-gradient(#f0425a,#c41a34 55%,#a30f28);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #000}
@@ -3741,17 +3741,41 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* what each blueberry pack shows, smallest to biggest: a few seeds, a half, a whole, then growing piles */
   var POM_PILE=[['pack1'],['pack2'],['pack3'],['pack4'],['pack5'],['pack6']];   /* one drawn picture per pack: pile, basket, barrel, barrels and baskets, tub, ocean */
   function sfPng(B){ var c=document.createElement('canvas'); c.width=B.w; c.height=B.h; var x=c.getContext('2d'), im=x.createImageData(B.w,B.h); im.data.set(B.d); x.putImageData(im,0,0); return c.toDataURL(); }
-  function sfLook(item,W,H){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), B=new E.Buf(W,H), T=E.tones(E.rgb('#ffb23a')), G={x:5,y:6,w:W-10,h:H-12}, x, y, k;
+  function sfLook(item,W,H,anim){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), B=new E.Buf(W,H), T=E.tones(E.rgb('#ffb23a')), G={x:5,y:6,w:W-10,h:H-12}, x, y, k;
+    if(anim&&a[0]==='effect'&&E.FX[a[1]]) return sfFxTag(a[1],W,H,G,'');
     try{ if(a[0]==='bg'&&E.BGS[a[1]]){ for(y=0;y<H;y++) for(x=0;x<W;x++){ k=E.BGS[a[1]].at(x,y); B.put(x,y,k?E.mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
       else { E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7+G.w); } }catch(e){}
     return '<img class="lk" alt="" src="'+sfPng(B)+'">'; }
+  /* Effects move in the Shop as they do in Customize (Mott 2026-12-09: "frame effects dont animate in the website shop
+     viewer"). An effect's picture is a canvas that one shared loop redraws about 30 times a second, and only while it is
+     on screen: the loop sleeps when no effect is in view, the tab is hidden or the Shop is closed. The box under the
+     effect is drawn once; each frame copies it and draws the effect on top, with the Customize tab's own engine. */
+  var SFX={on:[],raf:0,last:0,io:null};
+  function sfFxTag(id,W,H,G,css){ return '<canvas class="sffx" width="'+W+'" height="'+H+'" data-sffx="'+esc(id)+'" data-sfg="'+[G.x,G.y,G.w,G.h].join(',')+'"'+(css?' style="'+css+'"':'')+'></canvas>'; }
+  function sfFxDraw(f,t){ var E=window.CDBOX; f.B.d.set(f.base.d); try{ E.FX[f.id].draw(f.B,f.G,f.T,t); }catch(e){} f.im.data.set(f.B.d); f.ctx.putImageData(f.im,0,0); }
+  function sfFxLoop(now){ SFX.raf=0; SFX.on=SFX.on.filter(function(f){ return f.cv.isConnected; }); var vis=SFX.on.filter(function(f){ return f.seen; });
+    if(!vis.length||document.hidden) return;
+    if(now-SFX.last>=32){ SFX.last=now; vis.forEach(function(f){ sfFxDraw(f,now/1000+f.off); }); }
+    SFX.raf=requestAnimationFrame(sfFxLoop); }
+  function sfFxRun(){ if(!SFX.raf&&!still) SFX.raf=requestAnimationFrame(sfFxLoop); }
+  function sfFxScan(root){ var E=window.CDBOX; if(!E||!root) return;
+    if(!SFX.io&&window.IntersectionObserver) SFX.io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.target.sfFx) e.target.sfFx.seen=e.isIntersecting; }); sfFxRun(); });
+    [].forEach.call(root.querySelectorAll('canvas.sffx'),function(cv){ if(cv.sfFx) return; var id=cv.getAttribute('data-sffx'), g=cv.getAttribute('data-sfg').split(',').map(Number), W=cv.width, H=cv.height;
+      if(!E.FX[id]) return; var G={x:g[0],y:g[1],w:g[2],h:g[3]}, T=E.tones(E.rgb('#ffb23a')), base=new E.Buf(W,H), ctx=cv.getContext('2d');
+      try{ E.paint(base,G,{frame:'plain',bg:'plain'},T); }catch(e){}
+      var f={cv:cv,id:id,G:G,T:T,base:base,B:new E.Buf(W,H),ctx:ctx,im:ctx.createImageData(W,H),off:1.7+(W>60?0:G.w),seen:!SFX.io}; cv.sfFx=f; SFX.on.push(f);
+      sfFxDraw(f,f.off); if(SFX.io) SFX.io.observe(cv); });
+    sfFxRun(); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) sfFxRun(); });
   /* the sample chatbox is as wide as its line (Mott 2026-12-06: long names did not fit), never wider than the preview */
   function sfSampleW(z){ var w=118; try{ var m=document.createElement('span'); m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:15px var(--body)'; m.innerHTML='<b>'+esc(shownName()||'you')+'</b>: a goose with a gun';
       document.body.appendChild(m); var tw=m.getBoundingClientRect().width; m.remove(); var pv=$('sfpv'), room=pv&&pv.clientWidth?pv.clientWidth-40:520;
       w=Math.max(118,Math.min(Math.ceil((tw+2)/z)+14,Math.floor(Math.min(room,500)/z))); }catch(e){} return w; }
   function sfSample(item){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), z=2, w=sfSampleW(z), h=21, M=E.M, B=new E.Buf(w+2*M,h+2*M), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb('#ffb23a'));
-    try{ E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:a[0]==='bg'&&E.BGS[a[1]]?a[1]:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7); }catch(e){}
-    return '<div class="sf-cb" style="width:'+w*z+'px;height:'+h*z+'px;padding:0 '+7*z+'px;font-size:15px"><img alt="" src="'+sfPng(B)+'" style="left:'+(-M*z)+'px;top:'+(-M*z)+'px;width:'+B.w*z+'px;height:'+B.h*z+'px"><span><b style="color:'+E.hex(T.name)+'">'+esc(shownName()||'you')+'</b>: a goose with a gun</span></div>'; }
+    var fx=a[0]==='effect'&&E.FX[a[1]], css='left:'+(-M*z)+'px;top:'+(-M*z)+'px;width:'+B.w*z+'px;height:'+B.h*z+'px', art;
+    if(fx) art=sfFxTag(a[1],B.w,B.h,G,css);
+    else { try{ E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:a[0]==='bg'&&E.BGS[a[1]]?a[1]:'plain'},T); }catch(e){} art='<img alt="" src="'+sfPng(B)+'" style="'+css+'">'; }
+    return '<div class="sf-cb" style="width:'+w*z+'px;height:'+h*z+'px;padding:0 '+7*z+'px;font-size:15px">'+art+'<span><b style="color:'+E.hex(T.name)+'">'+esc(shownName()||'you')+'</b>: a goose with a gun</span></div>'; }
   function sfKind(o){ return o.kind==='look'?String(o.item).split(':')[0]:o.kind; }
   function sfShort(o){ var n=String(o.item).split(':')[1]||''; return n.charAt(0).toUpperCase()+n.slice(1); }
   function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
@@ -3769,7 +3793,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     function none(t){ var p=document.createElement('p'); p.className='sf-none'; p.textContent=t; box.appendChild(p); }
     function lookTile(g,o){ var k=sfKind(o), own=!!o.owned, gone=o.left===0, off=o.was?Math.round(100-100*o.price/o.was):0, b=document.createElement('button'); b.type='button'; looks.push(o);
       b.className='sf-ti '+k+(own?' own':'')+(gone?' gone':''); b.setAttribute('aria-pressed',SF.sel===o.id?'true':'false'); b.title=dealName(o);
-      b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+sfLook(o.item,44,26)+'<span class="nm">'+(k==='bg'?'<b>'+esc(sfShort(o))+'</b>':esc(sfShort(o)))+'</span>'+
+      b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+sfLook(o.item,44,26,1)+'<span class="nm">'+(k==='bg'?'<b>'+esc(sfShort(o))+'</b>':esc(sfShort(o)))+'</span>'+
         '<span class="sf-stk'+(own||gone?' own':'')+'">'+(own?'Owned':gone?'Sold out':RUBY_SVG+(o.was?'<s>'+esc(o.was)+'</s>':'')+esc(o.price))+'</span>';
       b.addEventListener('click',function(){ SF.sel=o.id; sfDraw(); }); g.appendChild(b); }
     function packTile(g,cls,art,amount,tag,tagCls,rib,onclick,state){ var b=document.createElement('button'); b.type='button'; b.className='sf-ti pk '+cls+(state?' '+state:'');
@@ -3797,6 +3821,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(cur){ var own=!!cur.owned, gone=cur.left===0; pv.innerHTML='<div class="sf-stage">'+sfSample(cur.item)+'</div><div class="sf-inf"><b>'+esc(sfShort(cur))+'</b><small>'+esc({frame:'Frame',bg:'Background',effect:'Effect'}[sfKind(cur)]||'')+' for your chats</small></div>';
       var bb=document.createElement('button'); bb.type='button'; bb.className='sf-buy'+(own?' own':gone?' gone':''); bb.innerHTML=own?'Owned':gone?'Sold out':'Buy <span class="tag">'+RUBY_SVG+esc(cur.price)+'</span>';
       bb.addEventListener('click',function(){ buyDeal(cur,bb); }); pv.lastChild.appendChild(bb); }
+    sfFxScan(mn); sfFxScan(pv);
     if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); }
     mn.scrollTop=keepY; if(!mn.sfSpy){ mn.sfSpy=1; mn.addEventListener('scroll',sfSpy,{passive:true}); }
     if(SF.jump) sfGo(SF.jump); else sfSpy(); }
