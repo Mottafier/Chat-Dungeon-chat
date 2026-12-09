@@ -23,25 +23,33 @@
 if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) location.replace('https://'+location.host+location.pathname+location.search+location.hash);
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chat Dungeon</title>
+<title>Chat Dungeon: Twitch chat makes the monsters</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
 <link rel="alternate icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="description" content="A dungeon crawler where chat fills every room with monsters it made up. Enter the dungeon, or fill someone else's.">
+<meta name="description" content="Chat Dungeon is a free browser dungeon crawler where Twitch chat fills every room with monsters it made up. Enter the dungeon, or fill someone else&#39;s.">
+<link rel="canonical" href="https://chatdungeon.io/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chat Dungeon">
 <meta property="og:title" content="Chat Dungeon">
-<meta property="og:description" content="A dungeon crawler where chat fills every room with monsters it made up.">
+<meta property="og:description" content="A free browser dungeon crawler where Twitch chat fills every room with monsters it made up.">
 <meta property="og:url" content="https://chatdungeon.io/">
 <meta property="og:image" content="https://chatdungeon.io/preview.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Chat Dungeon">
-<meta name="twitter:description" content="A dungeon crawler where chat fills every room with monsters it made up.">
+<meta name="twitter:description" content="A free browser dungeon crawler where Twitch chat fills every room with monsters it made up.">
 <meta name="twitter:image" content="https://chatdungeon.io/preview.jpg">
+<!-- search engines: the site's name, and what the game is (Google's "site name" and rich results read these) -->
+<script type="application/ld+json">
+[{"@context":"https://schema.org","@type":"WebSite","name":"Chat Dungeon","alternateName":"chatdungeon.io","url":"https://chatdungeon.io/"},
+ {"@context":"https://schema.org","@type":"VideoGame","name":"Chat Dungeon","url":"https://chatdungeon.io/","image":"https://chatdungeon.io/preview.jpg",
+  "description":"Chat Dungeon is a free browser dungeon crawler where Twitch chat fills every room with monsters it made up. Enter the dungeon, or fill someone else's.","genre":["Roguelike","Shooter","Dungeon crawler"],"gamePlatform":"Web browser","applicationCategory":"Game","operatingSystem":"Any",
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;700&family=Silkscreen:wght@400;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -196,6 +204,7 @@ body.nochat .rail{transform:translateX(100%)}
 .st .nm{font-family:var(--display);font-weight:700;font-size:14px;text-align:center;color:var(--parch);text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 a.st:hover,a.st:focus-visible{transform:translateY(-3px)}
 a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20px rgba(255,170,60,.4)}
+.seo{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .snote{align-self:center;display:flex;align-items:center;gap:14px;padding-bottom:26px;font-family:var(--display);font-size:16px;color:var(--parch-dim);text-shadow:0 2px 0 #000}
 
 /* The right bar is a chat. On the home page it plays "Chats come to life": chatters type enemies, one line is picked and
@@ -275,7 +284,7 @@ body.playing.linked .rail .dlive{display:flex}
 /* ---------- phones: join a room ---------- */
 .joinhero{display:none;padding:20px 16px 18px;flex-direction:column;gap:12px;background:rgba(0,0,0,.6);border-bottom:3px solid #000;box-shadow:0 2px 0 var(--mortar)}
 .eyebrow{font-family:var(--display);font-size:13px;letter-spacing:.12em;color:var(--flame);text-shadow:0 2px 0 #000}
-.joinhero h1{margin:0;font-family:var(--display);font-weight:700;font-size:28px;color:var(--sign);text-shadow:0 2px 0 #000}
+.joinhero h2{margin:0;font-family:var(--display);font-weight:700;font-size:28px;color:var(--sign);text-shadow:0 2px 0 #000}
 .joinhero p{margin:0;font-size:14px;color:var(--parch-dim);line-height:1.45}
 .codein{display:flex;gap:8px}
 .codein input{flex:1;min-width:0;height:52px;text-align:center;font-family:var(--display);font-size:28px;letter-spacing:.35em;text-transform:uppercase;color:var(--parch);background:var(--slab-hi);border:2px solid var(--mortar);border-radius:3px;padding:0 0 0 .35em}
@@ -445,6 +454,10 @@ body.playing.linked .rail .dlive{display:flex}
 </div>
 
 <main>
+  <!-- what the page is, for search engines and screen readers (the page itself shows it rather than says it). Google
+       builds its result snippet from this when it skips the meta description; data-nosnippet below keeps the live list,
+       its "No dungeons are open" line and the chat demo out of the snippet (2026-12-09). -->
+  <div class="seo"><h1>Chat Dungeon</h1><p>Chat Dungeon is a free browser dungeon crawler where Twitch chat fills every room with monsters it made up. Enter the dungeon, or fill someone else&#39;s.</p></div>
   <!-- PC: the first room, with the live dungeons beside it. The room is a picture of the game until its files load
        (play/play.json, see the script); with no game files yet it says so, and nothing here asks for Twitch. -->
   <section class="hero" id="enter" aria-label="Play Chat Dungeon">
@@ -457,7 +470,7 @@ body.playing.linked .rail .dlive{display:flex}
         <span class="pl-soon" id="plSoon" hidden>OPENING SOON</span>
         <span class="pl-err" id="plErr" role="status" hidden></span>
       </div>
-      <div class="strip" id="strip">
+      <div class="strip" id="strip" data-nosnippet>
         <div class="slead">
           <h2 class="signboard">Fill the Dungeon<span class="navbadge" id="railbadge" hidden></span></h2>
           <label class="find"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="#c9a9a0" stroke-width="2.4" d="M7.5 2.2a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm4 9.3 4.6 4.6"/></svg><input id="find" type="search" placeholder="Find a streamer" aria-label="Find a streamer" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"></label>
@@ -469,11 +482,11 @@ body.playing.linked .rail .dlive{display:flex}
     <aside class="rail" id="rail" aria-label="Chat">
       <button class="rhide" id="rhide" type="button" aria-label="Hide chat" title="Hide chat">&rsaquo;</button>
       <h3 class="dhead" id="dhead">Chats come to life</h3>
-      <div class="dborn" id="dborn" aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i>by <span id="dby">sableWitch</span></i></span></div>
-      <div class="dchat" id="dchat" aria-hidden="true"></div>
+      <div class="dborn" id="dborn" data-nosnippet aria-hidden="true"><span class="ph"><img id="dimg" alt="" src="demo/scarecrow.webp"></span><span class="tx"><b id="dname">Emoji Scarecrow</b><i>by <span id="dby">sableWitch</span></i></span></div>
+      <div class="dchat" id="dchat" data-nosnippet aria-hidden="true"></div>
       <div class="dsend"><input class="dsay" id="dsay" type="text" placeholder="Send a message" aria-label="Send a message to the practice chat" maxlength="60" autocomplete="off"><button type="button" id="dgo">Chat</button></div>
-      <div class="dchat dlive" id="dlive" aria-live="off"></div>
-      <div class="dempty" id="dempty">
+      <div class="dchat dlive" id="dlive" data-nosnippet aria-live="off"></div>
+      <div class="dempty" id="dempty" data-nosnippet>
         <div class="dl sys">Welcome to the chat room!</div>
         <div class="dl bot" id="dbotempty"></div>
         <div class="dghost" id="dghost" aria-hidden="true"></div>
@@ -486,9 +499,9 @@ body.playing.linked .rail .dlive{display:flex}
   </section>
 
   <!-- tablets: the room code box (phones go straight to the live dungeons) -->
-  <section class="joinhero" aria-label="Join a room">
+  <section class="joinhero" aria-label="Join a room" data-nosnippet>
     <span class="eyebrow">GOT A ROOM CODE?</span>
-    <h1>Join a room</h1>
+    <h2>Join a room</h2>
     <p>Type the code on the screen you're watching to send monsters into that dungeon.</p>
     <form class="codein" id="joinform" autocomplete="off">
       <label for="code" style="position:absolute;left:-999em">Room code</label>
