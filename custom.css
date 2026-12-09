@@ -7,7 +7,7 @@
 .cz-stage{position:sticky;top:0;z-index:3;flex:0 0 auto;height:148px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#09070b;border:3px solid #000;box-shadow:inset 0 0 0 1px #38232c,0 -5px 0 8px var(--panel),0 8px 8px -2px var(--panel)}
 .cz-wall{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .cz-stage::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 26px 8px rgba(0,0,0,.75);pointer-events:none}
-.cz-box{position:relative;z-index:1;display:inline-flex;align-items:center;max-width:calc(100% - 56px);min-height:40px;margin:0;padding:9px 14px;box-sizing:border-box;background:none;border:0;border-radius:0;cursor:pointer;
+.cz-box{position:relative;z-index:1;--padr:0px;display:inline-flex;align-items:center;max-width:calc(100% - 56px);min-height:40px;margin:0;padding:9px calc(14px + var(--padr)) 9px 14px;box-sizing:border-box;background:none;border:0;border-radius:0;cursor:pointer;
   font-family:var(--body);font-size:15px;line-height:1.3;color:#fff;text-align:left;animation:cz-bob 3.2s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
 .cz-box canvas{position:absolute;left:-16px;top:-16px;image-rendering:pixelated;pointer-events:none}
 .cz-back{transition:filter .25s,opacity .25s}
@@ -50,4 +50,6 @@
 .cz-shake{animation:cz-shake .4s}
 @keyframes cz-shake{20%{transform:translateX(-3px) rotate(-8deg)}45%{transform:translateX(3px) rotate(8deg)}70%{transform:translateX(-2px) rotate(-4deg)}}
 .cz-t:focus-visible,.cz-c:focus-visible{outline:2px solid #fff;outline-offset:1px}
-@media (prefers-reduced-motion:reduce){ .cz-box,.cz-pop,.cz-shake{animation:none!important} .cz-t,.cz-c,
+@media (prefers-reduced-motion:reduce){ .cz-box,.cz-pop,.cz-shake{animation:none!important} .cz-t,.cz-c{transition:none} }
+.cz-t[hidden]{display:none}
+
