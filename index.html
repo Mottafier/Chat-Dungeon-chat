@@ -291,7 +291,8 @@ body.playing.linked .rail .dlive{display:flex}
    sign on its lower edge, the streamer search, then every live dungeon as a big picture, busiest first. Flat plum, no wall. */
 .st .st-more,.st .st-off{display:none}
 @media (max-width:760px){
-  body{background:var(--pit)}
+  body{background:var(--pit);display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+  main{flex:1 0 auto}   /* (the site links sit at the bottom of the screen, even when nobody is live) */
   .tb{height:48px;gap:6px}
   .pill{height:30px;font-size:13px;padding:0 7px}
   .hero{height:auto;overflow:visible}
@@ -318,7 +319,7 @@ body.playing.linked .rail .dlive{display:flex}
   a.st:hover,a.st:focus-visible{transform:none}
   .snote{align-self:stretch;justify-content:center;text-align:center;padding:34px 10px 40px;font-size:18px}
   .strip .tnote{display:block;padding:14px 0 2px}
-  .foot2{display:flex}
+  .foot2{display:flex;padding-bottom:max(22px,env(safe-area-inset-bottom))}
 }
 /* a streamer the search found who isn't live: no picture to show and no page to open, just when they last played */
 .st.off{cursor:default}
