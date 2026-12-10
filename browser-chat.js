@@ -218,10 +218,7 @@
     if(parts) body.parts = parts;
     if(user) body.chatter = user; else body.save = false;
     var r = await keyed('design-enemy', body, 150000), des = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
-    if(des && kind === 'weapon' && String(des.melee || 'none') !== 'none'){
-      if(r.reused){ body.reuse = false; r = await keyed('design-enemy', body, 150000); des = r.ok && r.design && typeof r.design === 'object' ? r.design : null; }
-      if(des) des.melee = 'none';   /* (chat.py gun_design: a dropped weapon is a gun) */
-    }
+    /* (a dropped weapon is what chat's words say, a sword stays a sword: Mott 2026-12-09, only the clown's roulette is guns only) */
     if(!des){ log('drop "' + text + '": the design failed, it drops lemons (' + (r.error || r.status) + ')');
       return ask({ type: 'drop_done', id: did, kind: 'none', reason: 'the design failed' }, 10000); }
     var done = { type: 'drop_done', id: did };
@@ -279,7 +276,7 @@
         var r = await keyed('design-enemy', body, 150000);
         if(gs.run !== run) return;
         d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
-        if(d && dkind === 'weapon'){ if(r.reused && String(d.melee || 'none') !== 'none'){ d = null; body.reuse = false; } else d.melee = 'none'; }   /* (chat.py gun_design: a printed weapon is a gun) */
+        /* (a printed weapon can be melee, a sword stays a sword: Mott 2026-12-09, only the clown's roulette is guns only) */
         if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
       }
       if(!d) return jam('the design failed');
