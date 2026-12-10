@@ -220,6 +220,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .dl b{font-weight:700}
 .dl.bot,.dl.sys{color:var(--parch-dim)}
 .dl.sys{font-size:13px;opacity:.8}
+/* the bot can't post in the streamer's chat (browser-chat.js CDChat.onBot): a note that stays over the chat until it can */
+.dbotnote{flex:0 0 auto;font-size:13px;line-height:1.4;color:var(--parch);padding:8px 10px;background:#2a0f14;border:2px solid #000;border-radius:3px;box-shadow:0 0 0 2px #b3122d}
+.dbotnote b{color:#ffc93a}
+.dbotnote code{font-family:inherit;font-weight:700;color:#fff;background:#000;padding:0 4px;border-radius:2px;user-select:all}
+.dbotnote button{display:block;margin-top:6px;font:inherit;font-weight:700;color:#fff;background:#6441a5;border:2px solid #000;border-radius:3px;padding:3px 10px;cursor:pointer}
 .dl.old{opacity:.4}
 .dl.hop{background:rgba(255,255,255,.08)}
 .dl.win{opacity:1;color:#fff;background:#5a3d9e;border-color:#000;box-shadow:0 3px 0 #000}
@@ -519,6 +524,15 @@ body.playing.linked .rail .dlive{display:flex}
 (function(){
   var ON={"url": "https://qxjrcdkiygobzhjvopvl.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA", "room": "MOTT", "twitch": "mottafierr"};
   if(window.CDChat) CDChat.setup(ON.url,ON.key);   /* (the browser game's chat: browser-chat.js) */
+  /* Twitch turned the Chat Dungeon bot away in the streamer's own chat (2026-12-09: nobody saw it). 'grant': this sign-in
+     never let the bot's app post, so signing in again fixes it; either way modding the bot does. 'ok': a line went through. */
+  if(window.CDChat) CDChat.onBot=function(kind,ch){ var live=document.getElementById('dlive'), old=document.getElementById('dbotnote');
+    if(old) old.remove(); if(kind==='ok'||!live) return;
+    var d=document.createElement('div'); d.className='dbotnote'; d.id='dbotnote'; d.setAttribute('role','status');
+    d.innerHTML='<b>The Chat Dungeon bot can’t post in your chat,</b> so chat won’t see when to send enemies. Type <code>/mod chatdungeonio</code> in your Twitch chat'+
+      (kind==='grant'?', or let the bot in with your Twitch sign-in.<button type="button">Allow the bot</button>':'.');
+    var b=d.querySelector('button'); if(b) b.onclick=function(){ if(window.__shop) window.__shop('account','bot'); };
+    live.parentNode.insertBefore(d,live); };
   var $=function(id){ return document.getElementById(id); };
   var PAL={k:'#0b0706',w:'#f4ecd8',s:'#b9ad94',r:'#e8324a',R:'#b3122d',d:'#6e0a1f',p:'#ff8a9c',P:'#ffd6dc',y:'#ffc93a',Y:'#f08a12',o:'#ffe9a6',
     b:'#5a2e08',n:'#8a5a2b',N:'#6b4220',m:'#c9962e',g:'#6f6a66',G:'#47423e',l:'#a8a29a',u:'#4aa3ff',U:'#1e5fc4',c:'#9fe6ff',i:'#dff4ff',
@@ -1365,7 +1379,7 @@ body.playing.linked .rail .dlive{display:flex}
     function open(tab,connect){ tab=/^(shop|custom|collection|quests|account)$/.test(tab)?tab:'shop'; lastFocus=document.activeElement;
       try{ document.exitPointerLock(); }catch(e){}
       if(!fr||connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
-        fr.src='/404.html?lobby&tab='+tab+(connect?'&connect':''); fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
+        fr.src='/404.html?lobby&tab='+tab+(connect?'&connect':'')+(connect==='bot'?'&allowbot':''); fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
       else { try{ fr.contentWindow.postMessage({cd:'tab',tab:tab},location.origin); }catch(e){} }
       box.hidden=false; void box.offsetWidth; box.classList.add('on'); opened=Date.now(); document.documentElement.style.overflow='hidden';
       setTimeout(function(){ try{ fr.focus(); }catch(e){} },60); }

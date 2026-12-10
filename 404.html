@@ -2766,9 +2766,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      and brings you straight back, so you chat as yourself from here. Needs the site's Twitch app Client ID (public, not a
      secret; dev.twitch.tv, redirect https://chatdungeon.io). While it's empty, everyone gets the embed. */
   var TWG='<svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>';
-  var TWITCH_CLIENT='limhjxofyw8odv6vm0dgqg2ucowusl';
-  /* the database says which Twitch app is the site's (2026-11-30: the chat bot needs a Confidential app, set up with
-     Online/set_up_twitch_bot.py); the one above until it answers */
+  /* the site's Twitch app IS the chat bot's app (Online/set_up_twitch_bot.py, private.twitch_app): channel:bot only lets
+     the bot post when the streamer granted it to THAT app. Written here so a sign-in started before the database answers
+     (the lobby's &connect goes to Twitch at once) never asks the old app (limhj..., 2026-12-09: a streamer signed in that
+     way and the bot was refused in their chat); the database can still name a newer one. */
+  var TWITCH_CLIENT='cu4ztzvpizrtunp4lzxpj4iyyautp2';
   try{ if(ON) rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) TWITCH_CLIENT=c; }).catch(function(){}); }catch(e){}
   function parentsQ(){ var host=location.hostname||'localhost', parents=[host], bare=host.replace(/^www\./,'');
     if(bare!==host) parents.push(bare); else if(host.indexOf('.')>0&&!/^[\d.]+$/.test(host)) parents.push('www.'+host);
@@ -3071,7 +3073,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(again&&ocLog){ if(was) ocSys('Twitch login ran out. Connect again to chat.'); ocConnect(); } }
   setInterval(function(){ if(tw.tok) twCheck(); },3600000);
   function twOut(){ var tok=tw.tok; store('cdTwLinked',null); if(!tok) return;
-    try{ fetch('https://id.twitch.tv/oauth2/revoke',{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(TWITCH_CLIENT)+'&token='+encodeURIComponent(tok)}).catch(function(){}); }catch(e){}
+    try{ fetch('https://id.twitch.tv/oauth2/revoke',{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'client_id='+encodeURIComponent(tw.cid||TWITCH_CLIENT)+'&token='+encodeURIComponent(tok)}).catch(function(){}); }catch(e){}
     tw.tok=''; twDrop(false); if(ocLog) ocConnect(); }
   $('settw').addEventListener('click',function(){ if(!tw.tok) return; twOut(); pmsg('Twitch disconnected.'); });
   /* Connect Twitch is the account too: the database asks Twitch whose token this is, then logs in to that viewer's
@@ -3475,8 +3477,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* ---- ?lobby: the homepage's Shop popup. It opens on ?tab= (shop, custom, collection, quests, account), tells the
      homepage the ruby count and who is signed in (so its top bar matches), and closes on Escape. The homepage can ask
      for another tab or a fresh count with a message. &connect goes straight to Twitch's sign-in for a guest. ---- */
-  var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account)$/, lobbyWant='shop', lobbyConnect=false;
-  if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyConnect=lq.has('connect'); }catch(e){}
+  var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account)$/, lobbyWant='shop', lobbyConnect=false, lobbyBot=false;
+  if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
      popup to the Shop if they're off. Customize and Bag wait for their scripts as long as it takes (30 s at most), unless
@@ -3496,7 +3498,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function lobbyTell(){ if(window.parent===window) return; var acc=pts.account||locked;
     try{ window.parent.postMessage({cd:'lobby',known:!!pts.known,rubies:pts.rubies|0,name:acc&&!isGuest()?String(me||''):'',twitch:!twitchNeeded()},location.origin); }catch(e){} }
   function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant); drawTop();
-    if(lobbyConnect&&twitchNeeded()&&!tw.tok) twConnect(); }
+    /* &allowbot (the play page's "Allow the bot"): to Twitch even when signed in, so the streamer grants the bot's app */
+    if(lobbyConnect&&(lobbyBot||twitchNeeded()&&!tw.tok)) twConnect(); }
   if(LOBBY){
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||e.source!==window.parent) return; var d=e.data||{};
       if(d.cd==='tab'){ lobbyTab(String(d.tab||'')); myPoints(); }
