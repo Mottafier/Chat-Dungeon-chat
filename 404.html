@@ -15,6 +15,7 @@ try{ if(/[?&]lobby(=|&|$)/.test(location.search)) document.documentElement.class
   history.replaceState(null,'',back); }catch(e){} })();
 if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
 </script>
+<script src="twitch-sign.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Chat Dungeon</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -2366,7 +2367,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
   var STONES=[[156,134,96],[143,122,86],[163,141,102],[134,114,79],[150,128,90],[128,110,80]], MOSS=[112,124,74], MORTAR=[52,43,30];
   function build(){
-    W=Math.ceil(app.clientWidth/T); H=Math.ceil(app.clientHeight/T); cv.width=W; cv.height=H;
+    W=Math.max(1,Math.ceil(app.clientWidth/T)); H=Math.max(1,Math.ceil(app.clientHeight/T)); cv.width=W; cv.height=H;   /* (1 while unseen: the homepage loads the Shop frame hidden for a Twitch sign-in; it builds again when shown) */
     base=new Uint8ClampedArray(W*H*3); f0=new Float32Array(W*H); f1=new Float32Array(W*H); img=ctx.createImageData(W,H);
     var r=rng(11), BW=12, BH=6, x, y, i;
     for(var row=0; row*BH<H; row++){ var off=(row%2?BW/2:0)+Math.floor(r()*2);
@@ -3054,11 +3055,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function drawSend(){ var f=$('osend'), sb=$('settw'); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
     if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } ocReplyTo(null); }
     else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
-  /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
+  /* Twitch login (2026-12-10): Twitch's own page in a small window over this one (twitch-sign.js); the page keeps
+     running and the token arrives through localStorage (the 'storage' listener below). Phones, or a refused window:
+     off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
      channel:bot (2026-11-30) lets the Chat Dungeon bot post the roulette's lines in your own channel if you stream the game,
      without being a mod (Online/supabase/functions/twitch-bot); for a viewer it does nothing. */
-  function twConnect(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+  function twConnect(){ if(window.CDTw&&CDTw.pop(TWITCH_CLIENT)) return; var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
     (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
@@ -3083,7 +3086,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     rpc('twitch_login',{q_twitch_token:tok,q_name:locked?me:'',q_token:locked?tokenFor(me):''}).then(function(rows){ twLinking=false; var r=rows&&rows[0]; if(!r||!r.token||tok!==tw.tok) return;
       var same=locked&&String(me).toLowerCase()===String(r.name).toLowerCase();
       store('cdTwLinked',mark); store('cdGuest',null); store('cdTok',r.token); store('cdTokName',r.name); store('cdName',r.name); me=r.name; locked=true; $('lockwrap').hidden=true;
-      if(sideNow==='account') sideTab('chat'); drawLock(); drawSend(); myPoints();
+      if(sideNow==='account') sideTab(LOBBY?'shop':'chat'); drawLock(); drawSend(); myPoints();
       if(r.did==='made'){ pmsg('Account made: '+r.name+'. You earn Juice every minute you watch.','ok'); }
       else if(r.did==='linked') pmsg(same?'Twitch connected.':'Your account is now '+r.name+', your Twitch name.','ok');
       else if(!same) pmsg('Welcome back, '+r.name+'.','ok');
@@ -3095,6 +3098,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(twTries<4){ twTries++; setTimeout(twLink,[1500,4000,9000,20000][twTries-1]); }
       else pmsg('Twitch sign-in didn\'t finish ('+String(e&&e.message||'no answer')+'). Reload the page to try again.','err'); });
   }
+  /* a token from the small sign-in window (or another tab of the site): take it as if the page had just loaded with it */
+  window.addEventListener('storage',function(e){ if(e.key!=='cdTwTok'||!e.newValue||e.newValue===tw.tok||!/^[A-Za-z0-9]+$/.test(e.newValue)) return;
+    tw.tok=e.newValue; tw.login=''; tw.name=''; tw.cid=''; tw.ok=false; drawSend(); twCheck(function(){ if(ocLog) ocConnect(); }); twLink(); });
   $('authtw').addEventListener('click',twConnect); $('tbtw').addEventListener('click',twConnect); $('shoptw').addEventListener('click',twConnect);
 
   /* phones: when the keyboard opens, iPhone Safari keeps the page its full height, covers the bottom of it, and (only if
