@@ -1196,7 +1196,7 @@ body.playing.linked .rail .dlive{display:flex}
     function signIn(){ window.__shop('account',true); }
     function gateCard(){ var back={text:'Back to the game',act:grab};
       try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
-      if(twitchName()) nudge('door','Connecting your chat','The lock opens as soon as your Twitch chat is connected.',[back]);
+      if(twitchName()) nudge('door','Connecting your chat','Once your Twitch chat is connected, anyone in it can open this door.',[back]);
       else nudge('door','This door opens with your chat','Chat Dungeon is played with a live Twitch chat: your viewers type the enemies you fight. Sign in with Twitch to connect yours.',[{text:'Sign in with Twitch',go:true,act:signIn},back]); }
     window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
       if(w==='ready'){ gameDrawn=true; if(inst) letIn(); return; }
