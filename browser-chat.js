@@ -480,7 +480,7 @@
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
      game's herald (pool_window warn, 15 s), GO and the box (open, 10 s), closed (the box spins). The window's lines are
-     read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random: begin_build lands the box on it, the
+     read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random (last winners' odds cut: winStreak): begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
   function rest(ms, run, stop){ var end = Date.now() + ms, last = Date.now();
@@ -537,7 +537,25 @@
     now = now || Date.now(); var wins = recentWins(now); wins[k] = now;
     store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
   }
-  CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin };   /* (for the page's own checks) */
+  /* Repeat winners (Mott 2026-12-11): the chatter who won the last roulette has half the odds of any other entry
+     to win the next one, a second straight win halves it again (1, 0.5, 0.25, 0.125 ...). The first roulette with a
+     winner that isn't them (entered or not) puts them back to normal. A roulette with no winner changes nothing. Kept in
+     localStorage per channel ({user, wins}), so it outlives deaths, new runs and reloads (on the PC: storage.json). */
+  function streakName(){ return 'cdWinStreak:' + channel.toLowerCase(); }
+  function winStreak(){ try{ var v = JSON.parse(load(streakName()) || '{}') || {}; return { user: String(v.user || ''), wins: Math.max(0, v.wins | 0) }; }catch(e){ return { user: '', wins: 0 }; } }
+  function noteWinner(user){
+    var u = String(user || '').toLowerCase(); if(!u) return;
+    var s = winStreak(); store(streakName(), JSON.stringify({ user: u, wins: s.user === u ? s.wins + 1 : 1 }));
+  }
+  function oddsOf(user, s){ s = s || winStreak(); var u = String(user || '').toLowerCase(); return s.user && s.user === u ? Math.pow(0.5, s.wins) : 1; }
+  /* one of list, each weighted by its chatter's odds (all 1 = a plain random pick) */
+  function weightedPick(list, userOf){
+    if(!list.length) return null;
+    var s = winStreak(), w = list.map(function(x){ return oddsOf(userOf(x), s); }), sum = w.reduce(function(a, b){ return a + b; }, 0), r = Math.random() * sum;
+    for(var i = 0; i < list.length; i++){ r -= w[i]; if(r < 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin, winStreak: winStreak, noteWinner: noteWinner, oddsOf: oddsOf, weightedPick: weightedPick };   /* (for the page's own checks) */
   /* chat.py grant's reasons for a read idea the roulette never takes (the normal roulette is ENEMIES ONLY, Mott 2026-12-08) */
   var LET_GO = { weapon: "the roulette only picks enemies: guns come from the clown's gun roulette",
                  armor: "chat doesn't make weapons, armor or trinkets right now (CHAT_MAKES_GEAR)",
@@ -582,8 +600,8 @@
     var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
-    var pick = from.length ? from[Math.floor(Math.random() * from.length)].line : null;
-    if(pick) noteWin(pick.words);
+    var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
+    if(pick){ noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
