@@ -50,7 +50,7 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);
 (function(){
   /* the online database's public address and key (the same ones every page on this site uses) */
   var ON={url:'https://qxjrcdkiygobzhjvopvl.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'};
-  var TWITCH_CLIENT='limhjxofyw8odv6vm0dgqg2ucowusl';
+  var TWITCH_CLIENT='cu4ztzvpizrtunp4lzxpj4iyyautp2';   /* the chat bot's app, as 404.html: channel:bot counts only for that app */
   var box=document.getElementById('box'), errEl=document.getElementById('err');
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function get(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }

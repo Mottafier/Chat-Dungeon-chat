@@ -411,10 +411,38 @@
         return streamKey(true).then(function(k2){ if(!k2 || k2 === k){ offUntil = Date.now() + 10 * 60000; log('the stream key was refused (over its limit, or switched off): roulette paused 10 min'); return r; }
           return cloud(fn, Object.assign({}, body, { stream_key: k2 }), ms); }); }); });
   }
+  /* ---- may the bot post here? (2026-12-09: a streamer signed in through the old Twitch app, Twitch refused every bot
+     line with "the broadcaster must have authorized the app with the channel:bot scope", and nobody saw it.) Twitch lets
+     the bot post in a channel whose streamer granted channel:bot to the BOT'S app, or where it is a mod. CD.start asks
+     Twitch's token check which app and permissions this sign-in has (grantOk); the page hears CD.onBot(kind, channel):
+     'refused' the first time Twitch turns a bot line away (kind 'grant' too when the sign-in lacks the grant, so the
+     page offers to sign in again; else only /mod helps), 'ok' once a line goes through. Once per channel each. ---- */
+  var BOT_APP = 'cu4ztzvpizrtunp4lzxpj4iyyautp2';   /* (private.twitch_app's client_id; the database may name a newer one) */
+  var grantOk = null, grantFor = '', botSaid = {};
+  function botTell(kind){
+    var k = channel + ':' + (kind === 'ok' ? 'ok' : 'refused'); if(botSaid[k]) return; botSaid[k] = 1;
+    if(typeof CD.onBot === 'function') try{ CD.onBot(kind, channel); }catch(e){ log('onBot: ' + e); }
+  }
+  function grantCheck(ch){
+    var tok = load('cdTwTok'); grantOk = null; grantFor = ch;
+    if(!/^[A-Za-z0-9]+$/.test(tok)) return;
+    Promise.all([
+      fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + tok } }).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }),
+      rpc('twitch_app', {}).then(function(c){ return typeof c === 'string' && /^[a-z0-9]{20,40}$/.test(c) ? c : BOT_APP; })
+    ]).then(function(a){
+      var j = a[0], app = a[1]; if(grantFor !== ch || !j) return;
+      if(String(j.login || '').toLowerCase() !== ch) return;   /* (not the streamer's own sign-in: nothing to say) */
+      grantOk = String(j.client_id || '') === app && (j.scopes || []).indexOf('channel:bot') >= 0;
+      log(grantOk ? 'this sign-in lets the bot post in #' + ch : 'this sign-in does not let the bot post in #' + ch +
+          ' (made for app ' + j.client_id + ', scopes ' + (j.scopes || []).join(' ') + '): it can still post if it is a mod there');
+    });
+  }
+  function botRefused(r){ return r && (r.error === 'not allowed' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
-      if(r.ok){ log('bot posted "' + line + '" in #' + channel); return true; }
+      if(r.ok){ log('bot posted "' + line + '" in #' + channel); botTell('ok'); return true; }
+      if(botRefused(r)) botTell(grantOk === false ? 'grant' : 'refused');
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
       log('bot could not post "' + line + '" in #' + channel + ': ' + (r.error || (r.wait > 0 ? 'no free slot (Twitch\'s shared limit)' : 'status ' + r.status)) +
           (r.reason ? ' (' + r.reason + ')' : '') + (r.error === 'not allowed' ? ': sign in with Twitch again and allow the bot' : ''));
@@ -921,6 +949,7 @@
     if(on && channel === ch) return;
     channel = ch; on = true; misses = 0; gs.open = false;
     badgePrefetch(ch);
+    grantCheck(ch);
     log('chat for #' + ch + ' goes into the game');
     pollLoop();
     if(!looping){ looping = true; timerLoop(); }
