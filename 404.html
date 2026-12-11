@@ -3779,7 +3779,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function sfKind(o){ return o.kind==='look'?String(o.item).split(':')[0]:o.kind; }
   function sfShort(o){ var n=String(o.item).split(':')[1]||''; return n.charAt(0).toUpperCase()+n.slice(1); }
   function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
-    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold',34,20)],['bg','Backgrounds',sfLook('bg:checker',34,20)],['effect','Effects',sfLook('effect:sparkles',34,20)],null,['blueberries','Bloobs',pix('ruby',24)]];
+    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold',34,20)],['bg','Backgrounds',sfLook('bg:checker',34,20)],['effect','Effects',sfLook('effect:sparkles',34,20)]];
+    if(bloobsForSale()||!LOBBY) tabs.push(null);
+    if(bloobsForSale()) tabs.push(['blueberries','Bloobs',pix('ruby',24)]);
     if(!LOBBY) tabs.push(['juice','Juice',pix('suns',24)]);
     if(!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab='deals';
     var key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); if(SF.key===key){ if(SF.jump&&mn.clientHeight) sfGo(SF.jump); return; } SF.key=key; var keepY=mn.scrollTop;
@@ -3880,8 +3882,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     b.addEventListener('mouseenter',function(){ smsg(b.getAttribute('data-n')+' Bloobs for $'+b.getAttribute('data-usd')+'.'); });
     b.addEventListener('click',function(){ buyRubyPack(b); }); });
   var buying=false;
+  /* Bloobs for money can be switched off (Mott 2026-12-10: the game is too small for anyone to want to buy them, and
+     the packs were freaking creators out). The one switch is private.bloobs_for_sale() in creations.sql: shop_state
+     says it as "bloobs", and ruby_checkout_owner refuses every new checkout while it is false. Off, or not known yet,
+     means no Bloobs page in the Shop and no checkout from here; spending Bloobs people already have works as always. */
+  function bloobsForSale(){ return !!(deals.j&&deals.j.bloobs===true); }
   function buyRubyPack(b){
     if(buying) return;
+    if(!bloobsForSale()){ once(b,'no',450); smsg('Bloobs aren\'t for sale right now.','bad'); return; }
     if(!ON){ once(b,'no',450); smsg('Bloob packs only work on chatdungeon.io.','bad'); return; }
     if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy Bloobs.','bad'); twNudge(); return; }
     buying=true; b.classList.add('busy'); smsg('Opening checkout…');
