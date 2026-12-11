@@ -413,15 +413,15 @@
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ clearTimeout(t); j.status = r.status; return j; }); },
             function(e){ clearTimeout(t); return { ok: false, status: 0, error: String(e && e.message || e) }; });
   }
-  function keyName(){ return 'cdStreamKey:' + channel; }
-  function streamKey(fresh){
-    var k = load(keyName()); if(k && !fresh) return Promise.resolve(k);
+  function keyName(ch){ return 'cdStreamKey:' + (ch || channel); }
+  function streamKey(fresh, ch){
+    var k = load(keyName(ch)); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
     if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
     if(Date.now() - keyAsked < 70000) return Promise.resolve(k);  /* (access_key: one new key a minute) */
     keyAsked = Date.now();
     return keyWait = fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
-      .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(), j); return j; }
+      .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(ch), j); return j; }
         log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; })
       .then(function(v){ keyWait = null; return v; });
   }
@@ -1054,5 +1054,8 @@
     ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
   };
   CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
+  /* the signed-in streamer's stream key, for daily.js (the Daily Dungeon's lives): the same key and the same one-a-minute
+     ask as the roulette's, so the two never take each other's key away. fresh: the old one was refused. */
+  CD.streamKey = function(ch, fresh){ ch = String(ch || '').toLowerCase(); if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return Promise.resolve(''); return streamKey(!!fresh, ch); };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();

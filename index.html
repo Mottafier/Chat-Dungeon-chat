@@ -520,10 +520,13 @@ body.playing.linked .rail .dlive{display:flex}
 <nav class="foot2" aria-label="About this site"><span><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></span><span><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></span></nav>
 
 <script src="browser-chat.js"></script>
+<script src="daily.js"></script>
 <script>
 (function(){
   var ON={"url": "https://qxjrcdkiygobzhjvopvl.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA", "room": "MOTT", "twitch": "mottafierr"};
   if(window.CDChat) CDChat.setup(ON.url,ON.key);   /* (the browser game's chat: browser-chat.js) */
+  /* the Daily Dungeon: today's dungeon and the signed-in streamer's lives, to the game and to the page (daily.js) */
+  if(window.CDDaily) CDDaily.setup(ON.url,ON.key,function(){ return load('cdTok')&&!load('cdGuest')?String(load('cdTokName')).toLowerCase():''; });
   /* Twitch turned the Chat Dungeon bot away in the streamer's own chat (2026-12-09: nobody saw it). 'grant': this sign-in
      never let the bot's app post, so signing in again fixes it; either way modding the bot does. 'ok': a line went through. */
   if(window.CDChat) CDChat.onBot=function(kind,ch){ var live=document.getElementById('dlive'), old=document.getElementById('dbotnote');
