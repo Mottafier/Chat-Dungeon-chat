@@ -1036,7 +1036,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
      straight from Twitch's chat socket as an anonymous viewer and handed to the game (browser-chat.js). The page shows
      none of it since the chat bar went (2026-12-11): the game draws its own chat. */
   var chatWs=null, chatUp=false;   /* chatUp: the chat socket is open (the game's first door waits for it, see the play block) */
-  function twitchName(){ var n=String(load('cdTokName')||''); return n&&load('cdTok')&&!load('cdGuest')&&/^[A-Za-z0-9_]{3,25}$/.test(n)?n.toLowerCase():''; }
+  /* (looking at the page from a copy on this computer: Twitch only signs in on chatdungeon.io, so localhost/?as=<name>
+     stands in for a signed-in streamer. Nothing but localhost honours it.) */
+  var AS=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?(/[?&]as=([A-Za-z0-9_]{3,25})(&|$)/.exec(location.search)||[])[1]||'':'';
+  function twitchName(){ if(AS) return AS.toLowerCase(); var n=String(load('cdTokName')||''); return n&&load('cdTok')&&!load('cdGuest')&&/^[A-Za-z0-9_]{3,25}$/.test(n)?n.toLowerCase():''; }
   function chatOpen(ch){ if(chatWs||!window.WebSocket) return; var ws;
     try{ ws=chatWs=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ return; }
     ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.start(ch); };
