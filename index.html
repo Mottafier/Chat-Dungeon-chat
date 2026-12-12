@@ -398,7 +398,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .game.paused .unity{pointer-events:none}
   /* the game's settings open: they take the middle and the clicks, the live dungeons step aside */
   html:not(.touch) body.gset .play{display:none}
-  html:not(.touch) body.gset .unity{pointer-events:auto}
+  html:not(.touch) body.gset .game .unity{pointer-events:auto}   /* (beats .game.paused .unity above: the settings must take clicks while paused) */
   html:not(.touch) body.gset .strip{transform:translateY(110%)}
   /* the words over the game, in three places (2026-12-12, Mott). --u is the one size everything here scales by:
      it follows the smaller of the window's width and height, so a short window shrinks the lot instead of stacking it */
