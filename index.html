@@ -329,6 +329,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   /* the words sit on a veil over the running game, so they read on any frame of it */
   html:not(.touch) .play{inset:0;bottom:0;justify-content:center;gap:16px;text-align:center;transition:opacity .3s,transform .45s,background .4s}
   html:not(.touch) .game.live .play{background:rgba(8,4,12,.38)}
+  /* paused (Escape): the game's own menu shows in the frame and takes the clicks */
+  html:not(.touch) .game.paused .play{display:none}
+  html:not(.touch) .game.paused .unity{pointer-events:auto}
   html:not(.touch) .dd-title:not([hidden]){display:block;font-family:'Jersey 15',var(--display);font-size:clamp(26px,3.2vw,46px);line-height:1;letter-spacing:.02em;color:var(--sign);text-shadow:3px 3px 0 #0c0612,0 0 12px rgba(0,0,0,.6)}
   html:not(.touch) .dd-lives:not([hidden]){display:flex;gap:12px;align-items:center}
   html:not(.touch) .dd-lives svg{display:block;width:35px;height:30px;filter:drop-shadow(3px 3px 0 rgba(8,2,10,.7))}
@@ -1052,10 +1055,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       String(m[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) tags[kv.slice(0,i)]=kv.slice(i+1); });
       var said=m[3].replace(/^\u0001ACTION |\u0001$/g,'');
       if(window.CDChat) CDChat.line(tags,m[2],said); }); };   /* (into the browser game: browser-chat.js) */
-    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.stop(); } if(document.body.classList.contains('playing')&&twitchName()===ch) setTimeout(function(){ if(document.body.classList.contains('playing')) chatOpen(ch); },5000); };
+    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.stop(); } var inGame=function(){ var c=document.body.classList; return c.contains('playing')||c.contains('paused'); }; if(inGame()&&twitchName()===ch) setTimeout(function(){ if(inGame()) chatOpen(ch); },5000); };
   }
   /* (the name stays "railMode" for the places that call it: playing or not, signed in or not, just changed) */
-  function railMode(){ var b=document.body, on=b.classList.contains('playing'), ch=on?twitchName():'';
+  function railMode(){ var b=document.body, on=b.classList.contains('playing')||b.classList.contains('paused'), ch=on?twitchName():'';
     b.classList.toggle('linked',!!twitchName());
     if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} if(window.__gate) window.__gate(); }
     if(window.__linkUI) window.__linkUI(); }
@@ -1118,7 +1121,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function paint(){ var st=state, lk=!!twitchName(), wait=st==='idle'||st==='load', menu=wait||st==='ready';
       ld.hidden=!wait; go.hidden=!(st==='ready'&&lk); tw.hidden=lk||!menu; soon.hidden=st!=='soon'; err.hidden=st!=='err';
       $('plLinked').hidden=!lk||!menu; $('plName').textContent=twitchName();
-      game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play')&&(!!inst||demo)); }
+      game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
+      game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('paused',st==='paused'); }
     function show(st){ state=st; paint(); }
     window.__linkUI=paint;
     var progAt=0; /* the bar only ever moves forward (2026-12-05: it started high, drained, then filled) */
@@ -1127,7 +1131,14 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     /* take the mouse inside this click; a paused game closes its pause menu once it has it (as its own Resume does) */
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
     function start(){ if(state!=='ready'||!twitchName()) return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
-    function stop(){ if(state!=='play') return; document.body.classList.remove('playing'); show('ready'); railMode(); if(window.__daily) window.__daily(); }
+    /* Escape while playing (2026-12-11, Mott): one press and the game is back in its frame with the home page round it,
+       the mouse free, the game paused with its menu open in the frame (the browser takes the mouse on that press and
+       the game never sees the key: OnBrowserLostMouse below pauses it). The chat stays connected. A second Escape, or
+       the game taking the mouse back (its own Resume), gives the game the whole window again. The browser does not
+       hand the mouse over on an Escape press, only on a click, so after the second Escape the game's menu is still up
+       until a click on it. */
+    function pauseSmall(){ if(state!=='play') return; document.body.classList.remove('playing'); show('paused'); if(window.__daily) window.__daily(); }
+    function resumeFull(){ if(state!=='paused') return; document.body.classList.add('playing'); show('play'); if(document.pointerLockElement!==cv) grab(); }
     stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.botnote')) return; start(); });
     tw.addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
@@ -1140,7 +1151,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function busy(){ return document.hidden||below||document.activeElement===$('find')||!$('shop').hidden; }
     function tryBoot(){ if(state!=='idle') return; if(busy()){ setTimeout(tryBoot,500); return; } boot(); }
     function autoBoot(){ var go2=function(){ setTimeout(tryBoot,1200); }; if(document.readyState==='complete') go2(); else window.addEventListener('load',go2,{once:true}); }
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&state==='play'&&!document.pointerLockElement&&!$('nudge')) stop(); });
+    document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||document.pointerLockElement||$('nudge')||!$('shop').hidden) return;
+      if(state==='play') pauseSmall(); else if(state==='paused') resumeFull(); });
     /* Chrome refuses the mouse for about a second after Esc, and Unity turns a refusal into an error popup: drop those quietly */
     var rawLock=Element.prototype.requestPointerLock;
     if(rawLock) Element.prototype.requestPointerLock=function(){ try{ var r=rawLock.apply(this,arguments); if(r&&r.catch) r.catch(function(){}); return r; }catch(e){ return undefined; } };
@@ -1149,7 +1161,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     window.addEventListener('error',function(e){ if(lockError(e.error||e.message)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
     document.addEventListener('pointerlockerror',function(e){ e.stopImmediatePropagation(); },true);
     document.addEventListener('pointerlockchange',function(){ var on=document.pointerLockElement===cv;
-      if(hadLock&&!on&&inst){ try{ inst.SendMessage('Pause Menu','OnBrowserLostMouse'); }catch(e){} }   /* (the game never saw the Esc: it pauses) */
+      if(hadLock&&!on&&inst){ var m=inst.Module&&inst.Module.cdMouse, took=!m||m.want;   /* (the game still wanted the mouse: the browser took it, on Escape. When the game lets go itself, for its map or a menu of its own, it stays full size) */
+        try{ inst.SendMessage('Pause Menu','OnBrowserLostMouse'); }catch(e){} if(took) pauseSmall(); }   /* (the game never saw the Esc: it pauses, and steps back into its frame) */
+      if(on) resumeFull();
       if(on){ var n=$('nudge'); if(n&&n.classList.contains('end')) n.remove(); }
       hadLock=on; });
     /* once playing, leaving the page asks first (a stray Ctrl+W) */
