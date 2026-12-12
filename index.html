@@ -389,6 +389,13 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .hero{min-height:0;height:100vh;height:100dvh}
   html:not(.touch) .stage{position:fixed;inset:0;z-index:30;height:auto;min-height:0;max-width:none;aspect-ratio:auto;margin:0;border:0;box-shadow:none}
     html:not(.touch) .strip{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:none;margin:0;padding:34px max(20px,calc((100% - 1240px)/2)) 16px;background:linear-gradient(to top,rgba(8,5,12,.94) 60%,rgba(8,5,12,0));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  /* until the game is drawing (2026-12-12, Mott): its window is plain black and the bar above and the live dungeons
+     below are solid page colour with an edge, so the black reads as the game's own window. Once it draws, they go
+     see-through over it as before. */
+  html:not(.touch) .stage{background:#000}
+  html:not(.touch) .tb,html:not(.touch) .strip{transition:transform .45s cubic-bezier(.2,.8,.2,1),background .4s}
+  html:not(.touch) body:not(.glive) .tb{background:#15111d}
+  html:not(.touch) body:not(.glive) .strip{background:#15111d;box-shadow:0 -2px 0 #000,0 -4px 0 var(--mortar)}
   html:not(.touch) body.playing .tb{transform:translateY(-110%)}
   html:not(.touch) body.playing .strip{transform:translateY(110%)}
   html:not(.touch) .tb .gset:not([hidden]){display:inline-flex;font:inherit;padding:0}
@@ -1190,7 +1197,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       $('gset').hidden=!(inst||demo)||!(st==='ready'||st==='play'||st==='paused'); if($('gset').hidden) setsOpen(false); soon.hidden=st!=='soon'; err.hidden=st!=='err';
       $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=twitchName();
       game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
-      game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('paused',st==='paused'); }
+      game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('glive',game.classList.contains('live')); document.body.classList.toggle('paused',st==='paused'); }
     function show(st){ state=st; paint(); }
     window.__linkUI=paint;
     var progAt=0; /* the bar only ever moves forward (2026-12-05: it started high, drained, then filled) */
