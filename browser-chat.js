@@ -293,9 +293,10 @@
     log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
     if(kind !== 'junk'){
       var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
-      /* (as chat.py run_design: the same words saved before are reused, not for a friend or the printer test; a real
+      /* (as chat.py run_design: the same words saved before are reused, not for the printer test; a friend reuses a saved
+         creature, charmed by the game, and only words never saved get a friend designed (Mott 2026-12-12); a real
          chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
-      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh && !friend, source: 'twitch' };
+      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh, source: 'twitch' };
       if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
       var d = null;
       for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
