@@ -402,25 +402,25 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .pz{display:flex;flex-direction:column;align-items:center}
   html:not(.touch) .pz-top{align-self:start;margin-top:calc(52px + var(--u)*3.2);gap:calc(var(--u)*1.8)}
   html:not(.touch) .pz-mid{position:relative}
-  html:not(.touch) .pz-bot{align-self:end;margin-bottom:calc(var(--stripH,220px) + var(--u)*1.5)}
+  html:not(.touch) .pl-under{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;white-space:nowrap;margin-top:calc(var(--u)*2.2)}
   html:not(.touch) .dd-title:not([hidden]){font-size:calc(var(--u)*7.6);text-shadow:calc(var(--u)*.5) calc(var(--u)*.5) 0 #0c0612,0 0 16px rgba(0,0,0,.6)}
   html:not(.touch) .dd-lives:not([hidden]){gap:calc(var(--u)*1.6)}
   html:not(.touch) .dd-lives svg{width:calc(var(--u)*8.4);height:calc(var(--u)*7.2);filter:none;overflow:visible}
   html:not(.touch) .pl-go,html:not(.touch) .pl-need:not([hidden]){font-size:calc(var(--u)*12.5)}
   html:not(.touch) .pl-need:not([hidden]){display:block;pointer-events:auto;cursor:pointer;background:none;border:0;padding:6px 18px;font-family:'Jersey 15',var(--display);font-size:calc(var(--u)*9.5);line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;color:var(--sign);text-shadow:0 5px 0 #000,0 0 34px rgba(255,170,60,.85);animation:plpulse 1.5s ease-in-out infinite}
-  html:not(.touch) .dd-next:not([hidden]){position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:calc(var(--u)*1.2);white-space:nowrap;font-size:calc(var(--u)*3.6)}
-  html:not(.touch) .pl-tw:not([hidden]),html:not(.touch) .pl-linked:not([hidden]){gap:calc(var(--u)*1.6);min-height:0;padding:calc(var(--u)*1.3) calc(var(--u)*2.4);font-size:calc(var(--u)*4.2);border-radius:4px;box-shadow:4px 4px 0 rgba(8,2,10,.7)}
+  html:not(.touch) .dd-next:not([hidden]){margin-left:auto;white-space:nowrap;font-size:30px;letter-spacing:.02em;text-shadow:none}   /* (on the Live now row, at its right end, 2026-12-12, Mott: it balances Live now on the left) */
+  html:not(.touch) .pl-tw:not([hidden]),html:not(.touch) .pl-linked:not([hidden]){gap:calc(var(--u)*1.6);min-height:0;padding:calc(var(--u)*1) calc(var(--u)*2);font-size:calc(var(--u)*3.5);border-radius:4px;box-shadow:4px 4px 0 rgba(8,2,10,.7)}
   html:not(.touch) .pl-tw:not([hidden]){border:3px solid #000}
-  html:not(.touch) .pl-tw .twg,html:not(.touch) .pl-linked .twg{width:calc(var(--u)*3.8);height:calc(var(--u)*3.8);flex:0 0 auto}
+  html:not(.touch) .pl-tw .twg,html:not(.touch) .pl-linked .twg{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);flex:0 0 auto}
   /* connected: the same button, dark in the middle with the Twitch purple round it, the tick on the right */
   html:not(.touch) .pl-linked:not([hidden]){background:rgba(16,9,26,.9);border:3px solid #9146ff;color:#efe6ff;text-transform:none}
   html:not(.touch) .pl-linked .twg{color:#a970ff}
   html:not(.touch) .pl-linked b{font-weight:400;color:#fff}
-  html:not(.touch) .pl-linked .chk{width:calc(var(--u)*3.5);height:calc(var(--u)*3);color:var(--good);flex:0 0 auto}
+  html:not(.touch) .pl-linked .chk{width:calc(var(--u)*2.9);height:calc(var(--u)*2.5);color:var(--good);flex:0 0 auto}
   html:not(.touch) body.gset .pz{display:none}
 }
 /* a short window: the countdown takes its own line in the middle, so it can't land on the Twitch button under it */
-@media (min-width:761px) and (max-height:780px){ html:not(.touch) .dd-next:not([hidden]){position:static;transform:none} html:not(.touch) .pz-top{margin-top:calc(52px + var(--u)*2)} }
+@media (min-width:761px) and (max-height:780px){ html:not(.touch) .pl-under{position:static;transform:none} html:not(.touch) .pz-top{margin-top:calc(52px + var(--u)*2)} }
 @media (prefers-reduced-motion:reduce){ .pl-tw{animation:none!important} .unity,.play{transition:none!important} }
 @media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i{animation:none} }
@@ -527,9 +527,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       <div class="room" role="img" aria-label="The first room of the dungeon"><div class="scene" id="scene"><img class="rl" id="roomimg" alt="" hidden><img class="gl" id="gunimg" alt="" hidden></div></div>
       <div class="unity" id="unitywrap"><canvas id="unity" tabindex="-1"></canvas></div>
       <div class="play" id="play">
-        <!-- three places (2026-12-12, Mott: with the game the whole window, everything sat cramped in the middle):
-             top = today's dungeon and the five lives; dead centre = the one thing to click, the countdown under it;
-             bottom, just above the live dungeons = Twitch, a purple button until it is connected, then a dark one that says so -->
+        <!-- (2026-12-12, Mott: with the game the whole window, everything sat cramped in the middle.) Top = today's
+             dungeon and the five lives. Dead centre = the one thing to click, and right under it Twitch: a purple button
+             until it is connected, then a smaller dark one that says so. The countdown to the next dungeon is down on the
+             Live now row, at its right end. -->
         <div class="pz pz-top">
           <div class="dd-title" id="ddTitle" hidden>DAILY DUNGEON <span id="ddDay"></span></div>
           <div class="dd-lives" id="ddLives" role="img" hidden></div>
@@ -540,11 +541,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
           <button class="pl-need" id="plNeed" type="button" hidden>Connect Twitch to play</button>
           <span class="pl-soon" id="plSoon" hidden>OPENING SOON</span>
           <span class="pl-err" id="plErr" role="status" hidden></span>
-          <div class="dd-next" id="ddNext" hidden>NEXT DUNGEON IN <span id="ddClock"></span></div>
-        </div>
-        <div class="pz pz-bot">
-          <button class="pl-tw" id="plTw" type="button" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect Twitch</button>
-          <div class="pl-linked" id="plLinked" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="pl-lt">Chat connected: <b id="plName"></b></span><svg class="chk" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg></div>
+          <div class="pl-under">
+            <button class="pl-tw" id="plTw" type="button" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect Twitch</button>
+            <div class="pl-linked" id="plLinked" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="pl-lt">Chat connected: <b id="plName"></b></span><svg class="chk" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg></div>
+          </div>
         </div>
       </div>
       <div class="botnote" id="botnote"></div>
@@ -553,6 +553,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
         <div class="slead">
           <h2 class="signboard"><span class="sb-fill">Fill the Dungeon</span><span class="sb-live">Live now</span><span class="navbadge" id="railbadge" hidden></span></h2>
           <label class="find"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="#c9a9a0" stroke-width="2.4" d="M7.5 2.2a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm4 9.3 4.6 4.6"/></svg><input id="find" type="search" placeholder="Find a streamer" aria-label="Find a streamer" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"></label>
+          <div class="dd-next" id="ddNext" hidden>NEXT DUNGEON IN <span id="ddClock"></span></div>
         </div>
         <div class="stiles" id="stiles"></div>
         <p class="tnote">To play, open chatdungeon.io on a computer.</p>
@@ -1211,8 +1212,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function setsOpen(on,tellGame){ on=!!on; if(sets===on) return; sets=on; document.body.classList.toggle('gset',on); $('gset').setAttribute('aria-pressed',on?'true':'false');
       if(tellGame!==false&&inst){ try{ inst.SendMessage('Pause Menu',on?'OpenSettings':'CloseSettings'); }catch(e){} } }
     $('gset').addEventListener('click',function(e){ e.stopPropagation(); if(state==='play') return; setsOpen(!sets); });
-    /* the Twitch button sits just above the live dungeons, however tall they are today */
-    (function(){ var sp=$('strip'), pl=$('play'); if(!sp||!pl||!window.ResizeObserver) return; new ResizeObserver(function(){ pl.style.setProperty('--stripH',sp.offsetHeight+'px'); }).observe(sp); })();
     tw.addEventListener('click',function(){ signIn(); }); $('plNeed').addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
     /* The game starts loading by itself (2026-12-11, Mott; before, a first click started it). Its start still holds the
