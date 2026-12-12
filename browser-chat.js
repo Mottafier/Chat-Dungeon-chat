@@ -16,7 +16,7 @@
   var CD = window.CDChat = {};
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0 };
+  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, doorShut: false, ended: false, call: '', run: 0, gun: 0 };
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
@@ -38,6 +38,8 @@
   var BOT_COMMANDS = {}; ('lurk unlurk discord socials uptime followage followers commands help so shoutout points watchtime schedule song ' +
     'songrequest sr youtube twitter tiktok instagram prime sub subs rank hug bonk quote title game time clip vote').split(' ').forEach(function(w){ BOT_COMMANDS[w] = 1; });
   var EVENT_VOTES = { '!red': 1, '!gold': 1, '!teal': 1, '!green': 1, '!violet': 1, '!blue': 1, '!yes': 1, '!no': 1 };
+  /* commands chat runs by typing them exactly (the first door's "!open", the game's World/ChatGate.cs): never an idea */
+  var CHAT_COMMANDS = { '!open': 1 };
 
   function log(t){ try{ console.log('[chat] ' + t); }catch(e){} }
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
@@ -73,6 +75,7 @@
     var m = /^\s*!([A-Za-z][\w-]{0,30})/.exec(s);
     if(m && BOT_COMMANDS[m[1].toLowerCase()]) return 'a bot command';
     if(EVENT_VOTES[s.toLowerCase()]) return 'an event vote';
+    if(CHAT_COMMANDS[s.toLowerCase()]) return 'a chat command';
     var words = s.toLowerCase().match(/[a-z]+/g) || [];
     if(words.length && words.every(function(w){ var q = w.replace(/(.)\1+/g, '$1');
       return REACT[w] || REACT[q] || /^((ha)+h?|(he)+|(lo)+l?|l+m+a+o+|x+d+)$/.test(w); })) return 'just reacting';
@@ -169,6 +172,7 @@
     if('call' in r) gs.call = r.call === 'event' ? 'curse' : (r.call || '');
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
+    gs.doorShut = !!r.doorShut;   /* (the first door still waits for a chatter's "!open": builds before it never send it) */
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
@@ -832,6 +836,9 @@
             + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
+      /* No room OPENS while the dungeon's first door is shut (Mott 2026-12-09: nobody earns Power on the website until chat
+         has opened the door). An open room stays open through a restart's new door. */
+      if(!room && gs.doorShut) continue;
       var k = await streamKey(false);
       if(!k) continue;
       noteFlush(k);
