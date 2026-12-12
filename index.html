@@ -16,6 +16,10 @@
   localStorage.removeItem('cdTwState');
   if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
   localStorage.removeItem('cdTwBack'); if(!/^\/(live\/[A-Za-z0-9_]{3,25}\/?|access(\.html)?)?$/.test(back)) back='/';
+  /* Twitch's sign-in ran in its own small window (2026-12-12, Mott: no box in between, and the loaded game survives):
+     tell the homepage that opened it and close */
+  if(back==='/'&&window.opener&&window.opener!==window&&localStorage.getItem('cdTwPopup')){ localStorage.removeItem('cdTwPopup');
+    try{ window.opener.postMessage({cd:'twdone'},location.origin); }catch(e){} document.documentElement.style.display='none'; window.close(); return; }
   if(back!=='/'){ location.replace(back); return; }
   history.replaceState(null,'','/'); }catch(e){} })();
 /* old links to the root with ?channel=name go to that streamer's page */
@@ -409,6 +413,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .shop .sc{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
   box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
 .shop.on .sc{transform:none}
+/* the Account tab is one small card, not a Shop-sized box (2026-12-12) */
+.shop.small .sc{width:min(520px,100%);height:min(400px,100%)}
 .shop .sh{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 12px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
 .shop .sh .pill{height:30px}
 .shop .sh .sp{flex:1}
@@ -1224,7 +1230,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function gateOn(){ return !!twitchName()&&chatUp; }
     function gateTell(){ if(!inst) return; try{ inst.SendMessage('ChatGate','Linked',gateOn()?'1':'0'); }catch(e){} }
     window.__gate=gateTell;
-    function signIn(){ window.__shop('account',true); }
+    function signIn(){ if(window.__twSignIn) window.__twSignIn(); else window.__shop('account',true); }
     function gateCard(){ try{ document.exitPointerLock(); }catch(x){}   /* (the game pauses under the card) */
       nudge('door','Connecting your chat','The lock opens as soon as your Twitch chat is connected.',[{text:'Back to the game',act:grab}]); }
     window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
@@ -1414,6 +1420,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(!fr||connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
         fr.src='/404.html?lobby&tab='+tab+(connect?'&connect':'')+(connect==='bot'?'&allowbot':''); fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
       else { try{ fr.contentWindow.postMessage({cd:'tab',tab:tab},location.origin); }catch(e){} }
+      box.classList.toggle('small',tab==='account');
       box.hidden=false; void box.offsetWidth; box.classList.add('on'); opened=Date.now(); document.documentElement.style.overflow='hidden';
       setTimeout(function(){ try{ fr.focus(); }catch(e){} },60); }
     function close(){ if(box.hidden) return; box.classList.remove('on'); document.documentElement.style.overflow='';
@@ -1433,7 +1440,26 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
       var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
     [].forEach.call(document.querySelectorAll('[data-shop]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-shop')); }); });
-    $('twin').addEventListener('click',function(e){ e.preventDefault(); open('account',true); });
+    /* Sign in with Twitch (2026-12-12, Mott): straight to Twitch in a small window of its own, no Account box first,
+       and the game keeps running here. When it's done the popup page loads out of sight to turn the Twitch token into
+       the site account (as it does after the old whole-page trip), and the top bar fills in. A blocked window falls
+       back to the old way (the popup, then the whole page goes to Twitch and back). */
+    var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
+    try{ rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){}); }catch(e){}
+    function twWindow(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+      var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
+      var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st+'&force_verify=false';
+      var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
+      try{ localStorage.setItem('cdTwState',st); localStorage.setItem('cdTwBack','/'); localStorage.setItem('cdTwPopup','1'); }catch(e){}
+      try{ document.exitPointerLock(); }catch(e){}
+      var win=null; try{ win=window.open(url,'cdtwitch','popup,width='+w+',height='+h+',left='+x+',top='+y); }catch(e){}
+      if(!win){ try{ localStorage.removeItem('cdTwPopup'); }catch(e){} open('account',true); return; }
+      try{ win.focus(); }catch(e){} }
+    function quietLoad(){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
+      fr.src='/404.html?lobby&tab=account'; fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
+    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!e.data||e.data.cd!=='twdone') return; quietLoad(); });
+    $('twin').addEventListener('click',function(e){ e.preventDefault(); twWindow(); });
+    window.__twSignIn=twWindow;
     /* back from Twitch's sign-in that started in the popup */
     /* the text pages' Shop button links to /#shop */
     if(location.hash==='#shop'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(function(){ open('shop'); },0); }
