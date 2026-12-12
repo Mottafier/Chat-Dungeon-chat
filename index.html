@@ -317,7 +317,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
    under it the live dungeons with the streamer search beside their heading. Over the game: today's Daily Dungeon, the
    five lives, then the loading bar and "Click to play" (or "Connect Twitch to play"), and the time to the next dungeon.
    Playing, the frame takes the whole window. Phones and tablets keep their own layouts above. ---------- */
-.sb-live,.dd-title,.dd-lives,.dd-next,.pl-tw,.pl-linked,.botnote{display:none}
+.sb-live,.dd-title,.dd-lives,.dd-next,.pl-tw,.pl-need,.pl-linked,.botnote{display:none}
+.pz{display:contents}
 .botnote .dbotnote{font-size:13px;line-height:1.4;color:var(--parch);padding:8px 10px;background:#2a0f14;border:2px solid #000;border-radius:3px;box-shadow:0 0 0 2px #b3122d}
 .botnote .dbotnote b{color:#ffc93a}
 .botnote .dbotnote code{font-family:inherit;font-weight:700;color:#fff;background:#000;padding:0 4px;border-radius:2px;user-select:all}
@@ -387,20 +388,43 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .tb{position:fixed;left:0;right:0;top:0;z-index:40;margin-top:0;background:rgba(16,12,23,.86);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
   html:not(.touch) .hero{min-height:0;height:100vh;height:100dvh}
   html:not(.touch) .stage{position:fixed;inset:0;z-index:30;height:auto;min-height:0;max-width:none;aspect-ratio:auto;margin:0;border:0;box-shadow:none}
-  html:not(.touch) .play{padding:52px 0 230px}
-  html:not(.touch) .strip{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:none;margin:0;padding:34px max(20px,calc((100% - 1240px)/2)) 16px;background:linear-gradient(to top,rgba(8,5,12,.94) 60%,rgba(8,5,12,0));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+    html:not(.touch) .strip{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:none;margin:0;padding:34px max(20px,calc((100% - 1240px)/2)) 16px;background:linear-gradient(to top,rgba(8,5,12,.94) 60%,rgba(8,5,12,0));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
   html:not(.touch) body.playing .tb{transform:translateY(-110%)}
   html:not(.touch) body.playing .strip{transform:translateY(110%)}
   html:not(.touch) .tb .gset:not([hidden]){display:inline-flex;font:inherit;padding:0}
   html:not(.touch) .tb .gset[aria-pressed="true"]{border-color:var(--flame)}
   /* paused: the overlays are back and the middle says "Click to resume" (the old rule hid it for the game's own menu) */
-  html:not(.touch) .game.paused .play{display:flex}
+  html:not(.touch) .game.paused .play{display:grid}
   html:not(.touch) .game.paused .unity{pointer-events:none}
   /* the game's settings open: they take the middle and the clicks, the live dungeons step aside */
   html:not(.touch) body.gset .play{display:none}
   html:not(.touch) body.gset .unity{pointer-events:auto}
   html:not(.touch) body.gset .strip{transform:translateY(110%)}
+  /* the words over the game, in three places (2026-12-12, Mott). --u is the one size everything here scales by:
+     it follows the smaller of the window's width and height, so a short window shrinks the lot instead of stacking it */
+  html:not(.touch) .play{--u:clamp(5px,min(.62vw,1.05vh),11px);padding:0;display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;gap:0}
+  html:not(.touch) .pz{display:flex;flex-direction:column;align-items:center}
+  html:not(.touch) .pz-top{align-self:start;margin-top:calc(52px + var(--u)*3.2);gap:calc(var(--u)*1.8)}
+  html:not(.touch) .pz-mid{position:relative}
+  html:not(.touch) .pl-under{position:absolute;left:50%;top:100%;transform:translateX(-50%);width:max-content;white-space:nowrap;margin-top:calc(var(--u)*2.2)}
+  html:not(.touch) .dd-title:not([hidden]){font-size:calc(var(--u)*7.6);text-shadow:calc(var(--u)*.5) calc(var(--u)*.5) 0 #0c0612,0 0 16px rgba(0,0,0,.6)}
+  html:not(.touch) .dd-lives:not([hidden]){gap:calc(var(--u)*1.6)}
+  html:not(.touch) .dd-lives svg{width:calc(var(--u)*8.4);height:calc(var(--u)*7.2);filter:none;overflow:visible}
+  html:not(.touch) .pl-go,html:not(.touch) .pl-need:not([hidden]){font-size:calc(var(--u)*12.5)}
+  html:not(.touch) .pl-need:not([hidden]){display:block;pointer-events:auto;cursor:pointer;background:none;border:0;padding:6px 18px;font-family:'Jersey 15',var(--display);font-size:calc(var(--u)*9.5);line-height:1;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;color:var(--sign);text-shadow:0 5px 0 #000,0 0 34px rgba(255,170,60,.85);animation:plpulse 1.5s ease-in-out infinite}
+  html:not(.touch) .dd-next:not([hidden]){margin-left:auto;white-space:nowrap;font-size:30px;letter-spacing:.02em;text-shadow:none}   /* (on the Live now row, at its right end, 2026-12-12, Mott: it balances Live now on the left) */
+  html:not(.touch) .pl-tw:not([hidden]),html:not(.touch) .pl-linked:not([hidden]){gap:calc(var(--u)*1.6);min-height:0;padding:calc(var(--u)*1) calc(var(--u)*2);font-size:calc(var(--u)*3.5);border-radius:4px;box-shadow:4px 4px 0 rgba(8,2,10,.7)}
+  html:not(.touch) .pl-tw:not([hidden]){border:3px solid #000}
+  html:not(.touch) .pl-tw .twg,html:not(.touch) .pl-linked .twg{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);flex:0 0 auto}
+  /* connected: the same button, dark in the middle with the Twitch purple round it, the tick on the right */
+  html:not(.touch) .pl-linked:not([hidden]){background:rgba(16,9,26,.9);border:3px solid #9146ff;color:#efe6ff;text-transform:none}
+  html:not(.touch) .pl-linked .twg{color:#a970ff}
+  html:not(.touch) .pl-linked b{font-weight:400;color:#fff}
+  html:not(.touch) .pl-linked .chk{width:calc(var(--u)*2.9);height:calc(var(--u)*2.5);color:var(--good);flex:0 0 auto}
+  html:not(.touch) body.gset .pz{display:none}
 }
+/* a short window: the countdown takes its own line in the middle, so it can't land on the Twitch button under it */
+@media (min-width:761px) and (max-height:780px){ html:not(.touch) .pl-under{position:static;transform:none} html:not(.touch) .pz-top{margin-top:calc(52px + var(--u)*2)} }
 @media (prefers-reduced-motion:reduce){ .pl-tw{animation:none!important} .unity,.play{transition:none!important} }
 @media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i{animation:none} }
@@ -509,15 +533,25 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       <div class="room" role="img" aria-label="The first room of the dungeon"><div class="scene" id="scene"><img class="rl" id="roomimg" alt="" hidden><img class="gl" id="gunimg" alt="" hidden></div></div>
       <div class="unity" id="unitywrap"><canvas id="unity" tabindex="-1"></canvas></div>
       <div class="play" id="play">
-        <div class="dd-title" id="ddTitle" hidden>DAILY DUNGEON <span id="ddDay"></span></div>
-        <div class="dd-lives" id="ddLives" role="img" hidden></div>
-        <button class="pl-tw" id="plTw" type="button" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect Twitch to play</button>
-        <div class="pl-load" id="plLoad" hidden><b>LOADING <u id="plPct">0%</u></b><div class="pl-bar"><i id="plBar"></i></div></div>
-        <button class="pl-go" id="plGo" type="button" hidden>Click to play</button>
-        <span class="pl-soon" id="plSoon" hidden>OPENING SOON</span>
-        <span class="pl-err" id="plErr" role="status" hidden></span>
-        <div class="pl-linked" id="plLinked" hidden><svg viewBox="0 0 7 6" width="21" height="18" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg>Chat connected: <span id="plName"></span></div>
-        <div class="dd-next" id="ddNext" hidden>NEXT DUNGEON IN <span id="ddClock"></span></div>
+        <!-- (2026-12-12, Mott: with the game the whole window, everything sat cramped in the middle.) Top = today's
+             dungeon and the five lives. Dead centre = the one thing to click, and right under it Twitch: a purple button
+             until it is connected, then a smaller dark one that says so. The countdown to the next dungeon is down on the
+             Live now row, at its right end. -->
+        <div class="pz pz-top">
+          <div class="dd-title" id="ddTitle" hidden>DAILY DUNGEON <span id="ddDay"></span></div>
+          <div class="dd-lives" id="ddLives" role="img" hidden></div>
+        </div>
+        <div class="pz pz-mid">
+          <div class="pl-load" id="plLoad" hidden><b>LOADING <u id="plPct">0%</u></b><div class="pl-bar"><i id="plBar"></i></div></div>
+          <button class="pl-go" id="plGo" type="button" hidden>Click to play</button>
+          <button class="pl-need" id="plNeed" type="button" hidden>Connect Twitch to play</button>
+          <span class="pl-soon" id="plSoon" hidden>OPENING SOON</span>
+          <span class="pl-err" id="plErr" role="status" hidden></span>
+          <div class="pl-under">
+            <button class="pl-tw" id="plTw" type="button" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect Twitch</button>
+            <div class="pl-linked" id="plLinked" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="pl-lt">Chat connected: <b id="plName"></b></span><svg class="chk" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg></div>
+          </div>
+        </div>
       </div>
       <div class="botnote" id="botnote"></div>
       </div>
@@ -525,6 +559,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
         <div class="slead">
           <h2 class="signboard"><span class="sb-fill">Fill the Dungeon</span><span class="sb-live">Live now</span><span class="navbadge" id="railbadge" hidden></span></h2>
           <label class="find"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="#c9a9a0" stroke-width="2.4" d="M7.5 2.2a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm4 9.3 4.6 4.6"/></svg><input id="find" type="search" placeholder="Find a streamer" aria-label="Find a streamer" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"></label>
+          <div class="dd-next" id="ddNext" hidden>NEXT DUNGEON IN <span id="ddClock"></span></div>
         </div>
         <div class="stiles" id="stiles"></div>
         <p class="tnote">To play, open chatdungeon.io on a computer.</p>
@@ -1151,9 +1186,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
        play". Without a Twitch sign-in there is no "Click to play" at all: "Connect Twitch to play" stands in its place,
        over the bar while the game loads (Mott 2026-12-11: there is no game without a chat, so chat comes first). */
     function paint(){ var st=state, lk=!!twitchName(), wait=st==='idle'||st==='load', menu=wait||st==='ready';
-      ld.hidden=!wait; go.hidden=!((st==='ready'||st==='paused')&&lk); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=lk||!(menu||st==='paused');
+      ld.hidden=!wait; go.hidden=!((st==='ready'||st==='paused')&&lk); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=lk||!(menu||st==='paused'); $('plNeed').hidden=lk||!(st==='ready'||st==='paused');
       $('gset').hidden=!(inst||demo)||!(st==='ready'||st==='play'||st==='paused'); if($('gset').hidden) setsOpen(false); soon.hidden=st!=='soon'; err.hidden=st!=='err';
-      $('plLinked').hidden=!lk||!menu; $('plName').textContent=twitchName();
+      $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=twitchName();
       game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
       game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('paused',st==='paused'); }
     function show(st){ state=st; paint(); }
@@ -1174,7 +1209,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
        them out. There is no Escape back in: the game waits, paused, for a click on it, "Click to resume".) */
     function pauseSmall(){ if(state!=='play') return; document.body.classList.remove('playing'); show('paused'); if(window.__daily) window.__daily(); }
     function resumeFull(){ if(state!=='paused') return; setsOpen(false,true); document.body.classList.add('playing'); show('play'); }
-    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.botnote')) return;
+    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.pl-need,.botnote')) return;
       if(document.body.classList.contains('gset')) return;   /* (the game's settings take their own clicks) */
       if(state==='paused'){ grab(); return; } start(); });
     /* The gear at the top right opens the game's own settings, in the game (Pause Menu.OpenSettings); the game says when
@@ -1183,7 +1218,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function setsOpen(on,tellGame){ on=!!on; if(sets===on) return; sets=on; document.body.classList.toggle('gset',on); $('gset').setAttribute('aria-pressed',on?'true':'false');
       if(tellGame!==false&&inst){ try{ inst.SendMessage('Pause Menu',on?'OpenSettings':'CloseSettings'); }catch(e){} } }
     $('gset').addEventListener('click',function(e){ e.stopPropagation(); if(state==='play') return; setsOpen(!sets); });
-    tw.addEventListener('click',function(){ signIn(); });
+    tw.addEventListener('click',function(){ signIn(); }); $('plNeed').addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
     /* The game starts loading by itself (2026-12-11, Mott; before, a first click started it). Its start still holds the
        page's one thread for seconds at a time, which is why a click used to be asked for, so it waits for the page to
@@ -1353,16 +1388,19 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     if(!title||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;
     function dailyNow(){ if(/[?&]daily=demo\b/.test(location.search)) return Promise.resolve({day:12,seconds_left:22358,deaths:twitchName()?2:null});
       return Promise.resolve(null); }
-    var HEART=['.##.##.','#h#####','#######','.#####.','..###..','...#...'], SKULL=['.#####.','#######','#o#.#o#','#######','.##o##.','.#.#.#.'];
-    function pix(rows,col){ var h='<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true">', x, y, c;
-      for(y=0;y<rows.length;y++) for(x=0;x<7;x++){ c=col[rows[y].charAt(x)]; if(c) h+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>'; }
-      return h+'</svg>'; }
+    /* the skull is the death screen's own (Player/DailyScreen, from the score mockup): 12 by 10, bone white, red eyes, a
+       dark line round it and a shadow down-right. The heart is drawn to match it, pixel for pixel the same size. */
+    var SKULL=['...######...','..########..','.##########.','.##########.','.#ee####ee#.','.#eo####oe#.','.####..####.','..########..','...#.##.#...','...#.##.#...'],
+        HEART=['..###..###..','.####..####.','.#hh########','.#h#########','.###########','..#########.','...#######..','....#####...','.....###....','......#.....'].map(function(r){ return r.length<12?r+'.':r.slice(0,12); });
+    function cells(rows,col,dx,dy){ var h='', x, y, c; for(y=0;y<rows.length;y++) for(x=0;x<12;x++){ c=rows[y].charAt(x); if(c==='.') continue; c=typeof col==='string'?col:col[c]; h+='<rect x="'+(x+dx)+'" y="'+(y+dy)+'" width="1.02" height="1.02" fill="'+c+'"/>'; } return h; }
+    function pix(rows,col,line){ return '<svg viewBox="-1 -1 14 12" shape-rendering="crispEdges" aria-hidden="true">'+cells(rows,'rgba(16,2,8,.55)',1.6,1.6)+
+      cells(rows,line,-.8,0)+cells(rows,line,.8,0)+cells(rows,line,0,-.8)+cells(rows,line,0,.8)+cells(rows,col,0,0)+'</svg>'; }
     function z(v){ return (v<10?'0':'')+v; }
     function clock(){ var sec=Math.max(0,Math.round((end-Date.now())/1000)); $('ddClock').textContent=z(Math.floor(sec/3600))+':'+z(Math.floor(sec%3600/60))+':'+z(sec%60);
       if(sec<=0){ clearInterval(tick); tick=0; setTimeout(get,1500); } }   /* (midnight in New York: the next dungeon) */
     function draw(d){ var on=!!d&&d.day>0; title.hidden=lives.hidden=next.hidden=!on; if(!on) return;
       $('ddDay').textContent='#'+(d.day|0);
-      var dead=Math.max(0,Math.min(5,d.deaths|0)), h='', i; for(i=0;i<5;i++) h+=i<dead?pix(SKULL,{'#':'#f4ecdf',o:'#2a0a14'}):pix(HEART,{'#':'#ff4d5e',h:'#ffc2c8'});
+      var dead=Math.max(0,Math.min(5,d.deaths|0)), h='', i; for(i=0;i<5;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
       lives.innerHTML=h; lives.setAttribute('aria-label',(5-dead)+' of 5 lives left today');
       end=Date.now()+Math.max(0,+d.seconds_left||0)*1000; clearInterval(tick); tick=setInterval(clock,1000); clock(); }
     function get(){ dailyNow().then(draw).catch(function(){ draw(null); }); }
