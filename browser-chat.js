@@ -89,6 +89,68 @@
       .split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
   }
 
+  /* ---- emotes never reach the designer (Mott 2026-12-12: "Rad Jelly Kappa" came from a Kappa in the winning line).
+     designWords takes emotes out by Twitch's own positions, but only a Twitch line has those: printed chats, website
+     lines and sends, drops and wishes reach the designer with no positions. So every text sent to the designer (keyed,
+     design-enemy) also loses each whole word that is a known emote name, exactly as typed (emote names are case-
+     sensitive and only work as a whole word, as on Twitch). Known names: every emote Twitch's tags marked in this chat,
+     Twitch's global and this channel's emotes (Helix), and BTTV / FFZ / 7TV global and channel emotes. A third-party
+     name that looks like a plain word ("cat", "Clap") is left alone; only Twitch's own emotes and odd-shaped names
+     (OMEGALUL, monkaS, catJAM) go. Rule-based, nothing reads the chat. */
+  var emoteNames = Object.create(null), emoteAsked = {};
+  function emoteAdd(name, plainOk){
+    name = String(name || ''); if(!name || name.length > 60 || /\s/.test(name)) return;
+    if(!plainOk && /^[A-Za-z][a-z]*$/.test(name)) return;   /* (a third-party "cat", "Clap": too likely a real word) */
+    emoteNames[name] = 1; return true;
+  }
+  /* Twitch's best-known global emotes, there from the start (the full list comes from Helix when the sign-in allows) */
+  ('Kappa KappaPride Keepo LUL PogChamp PogBones Kreygasm ResidentSleeper BibleThump 4Head DansGame SwiftRage NotLikeThis ' +
+   'BabyRage TriHard CoolStoryBob SeemsGood VoHiYo WutFace HeyGuys Jebaited MrDestructoid PJSalt SMOrc cmonBruh FailFish ' +
+   'FrankerZ OSFrog BloodTrail CoolCat GivePLZ TakeNRG HSCheers PopCorn KomodoHype EleGiggle MingLee DoritosChip ' +
+   'TwitchUnity StinkyCheese BOP CurseLit PunchTrees GlitchCat imGlitch duDudu panicBasket').split(' ').forEach(function(n){ emoteAdd(n, true); });
+  /* the exact words Twitch's emotes tag marks in a line ("id:start-end,..." in code points, inclusive end) */
+  function emoteLearn(text, tag){
+    if(!tag) return; var cps = Array.from(String(text || ''));
+    String(tag).split('/').forEach(function(e){ var r = e.split(':')[1] || ''; r.split(',').forEach(function(p){
+      var m = /^(\d+)-(\d+)$/.exec(p); if(m && +m[2] >= +m[1] && +m[2] < cps.length) emoteAdd(cps.slice(+m[1], +m[2] + 1).join(''), true); }); });
+  }
+  function emoteFetch(key, url, pick, headers, plainOk){
+    if(emoteAsked[key]) return; emoteAsked[key] = 1;
+    fetch(url, headers ? { headers: headers } : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j){ setTimeout(function(){ emoteAsked[key] = 0; }, 600000); return; }
+      var names = pick(j) || [], n = 0; names.forEach(function(x){ if(typeof x === 'string' && emoteAdd(x, plainOk)) n++; });
+      log('emote names (' + key + '): ' + n); }).catch(function(){ setTimeout(function(){ emoteAsked[key] = 0; }, 600000); });
+  }
+  function emoteLoad(room){
+    var codes = function(a){ return (a || []).map(function(e){ return e && (e.code || e.name); }); };
+    emoteFetch('bttv', 'https://api.betterttv.net/3/cached/emotes/global', codes);
+    emoteFetch('ffz', 'https://api.betterttv.net/3/cached/frankerfacez/emotes/global', codes);
+    emoteFetch('7tv', 'https://7tv.io/v3/emote-sets/global', function(j){ return codes(j.emotes); });
+    var tok = load('cdTwTok');
+    if(/^[A-Za-z0-9]+$/.test(tok)) clientId(tok).then(function(cid){ if(!cid) return; var h = { Authorization: 'Bearer ' + tok, 'Client-Id': cid };
+      emoteFetch('twitch', 'https://api.twitch.tv/helix/chat/emotes/global', function(j){ return (j.data || []).map(function(e){ return e.name; }); }, h, true);
+      if(room) emoteFetch('twitch ' + room, 'https://api.twitch.tv/helix/chat/emotes?broadcaster_id=' + room, function(j){ return (j.data || []).map(function(e){ return e.name; }); }, h, true);
+    }).catch(function(){});
+    if(!room) return;
+    emoteFetch('bttv ' + room, 'https://api.betterttv.net/3/cached/users/twitch/' + room, function(j){ return codes((j.channelEmotes || []).concat(j.sharedEmotes || [])); });
+    emoteFetch('ffz ' + room, 'https://api.betterttv.net/3/cached/frankerfacez/users/twitch/' + room, codes);
+    emoteFetch('7tv ' + room, 'https://7tv.io/v3/users/twitch/' + room, function(j){ return codes(j.emote_set && j.emote_set.emotes); });
+  }
+  /* a text without its emote words: separators kept (a prompt's lines stay lines), doubled spaces closed up */
+  function noEmotes(t){
+    if(typeof t !== 'string' || !t) return t;
+    var out = t.split(/(\s+)/).map(function(w){ return emoteNames[w] === 1 ? '' : w; }).join('');
+    return out === t ? t : out.replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/gm, '');
+  }
+  /* what goes to the designer: its chat words (text, lines, note, an ask's prompt) without emote names */
+  function designBody(body){
+    if(!body || typeof body !== 'object') return body;
+    var b = Object.assign({}, body);
+    ['text', 'note', 'prompt'].forEach(function(k){ if(typeof b[k] === 'string') b[k] = noEmotes(b[k]); });
+    if(Array.isArray(b.lines)) b.lines = b.lines.map(noEmotes);
+    return b;
+  }
+
   /* chat.py emote_spans: Twitch's emote positions (codepoints, inclusive end) as {id, s, n} in UTF-16 units of the text the
      game gets (7TV mark out, trimmed, 500 max): the game draws an emote only where these say, it never reads the words */
   function gameText(text){ return String(text || '').replace(/\u{E0000}/gu, '').trim().slice(0, MAX_MESSAGE); }
@@ -129,11 +191,11 @@
   }
   /* this channel's and everyone's badges before the first line comes in (so it already has its pictures) */
   function badgePrefetch(ch){
-    badgeLoad('global');
+    badgeLoad('global'); emoteLoad('');
     var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
     clientId(tok).then(function(cid){ if(!cid) return;
       return fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(ch), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
-        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')) badgeLoad(id); }); }).catch(function(){});
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')){ badgeLoad(id); emoteLoad(id); } }); }).catch(function(){});
   }
   function badgeList(tag, room){
     room = /^\d+$/.test(room || '') ? room : '';
@@ -429,6 +491,7 @@
   var keyWait = null;
   /* a cloud call with the key; a refused key gets a new one once (its old one may have been replaced elsewhere) */
   function keyed(fn, body, ms){
+    if(fn === 'design-enemy') body = designBody(body);   /* (emotes never reach the designer, from any path) */
     return streamKey(false).then(function(k){ if(!k) return { ok: false, status: 401, error: 'no stream key' };
       return cloud(fn, Object.assign({ stream_key: k }, body), ms).then(function(r){
         if(r.status !== 401 && r.error !== 'bad key') return r;
@@ -771,7 +834,7 @@
       if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
-      var words = designWords(text, emotes);
+      var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
       pool.push({ id: r.id, user: user, words: words, shown: text, at: at, test: !!test });
       if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
@@ -1039,6 +1102,7 @@
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
     var who = tags['display-name'] || login, said = String(text || '').trim();
+    emoteLearn(text, tags.emotes); if(/^\d+$/.test(tags['room-id'] || '')) emoteLoad(tags['room-id']);
     /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
     if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
     if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
