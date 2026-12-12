@@ -372,6 +372,31 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) body.playing .strip{transform:none}
   html:not(.touch) body.playing .play{background:none}
 }
+/* ---------- PC, 2026-12-12 (Mott, like Krunker): the game is ALWAYS the whole window. The top bar, the live dungeons and
+   the Daily Dungeon words are overlays on it. A click in the middle plays and the overlays slide out of view; Escape
+   (the browser takes the mouse) slides them back in with "Click to resume" in the middle, and the game waits, paused,
+   for that click (browsers hand the mouse over only on a click, so Escape never goes back in). The game's settings
+   open from the gear at the top right, in the game itself. ---------- */
+@media (min-width:761px){
+  html:not(.touch) body{overflow:hidden}
+  html:not(.touch) .foot2{display:none}
+  html:not(.touch) .tb{position:fixed;left:0;right:0;top:0;z-index:40;margin-top:0;background:rgba(16,12,23,.86);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  html:not(.touch) .hero{min-height:0;height:100vh;height:100dvh}
+  html:not(.touch) .stage{position:fixed;inset:0;z-index:30;height:auto;min-height:0;max-width:none;aspect-ratio:auto;margin:0;border:0;box-shadow:none}
+  html:not(.touch) .play{padding:52px 0 230px}
+  html:not(.touch) .strip{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:none;margin:0;padding:34px max(20px,calc((100% - 1240px)/2)) 16px;background:linear-gradient(to top,rgba(8,5,12,.94) 60%,rgba(8,5,12,0));transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  html:not(.touch) body.playing .tb{transform:translateY(-110%)}
+  html:not(.touch) body.playing .strip{transform:translateY(110%)}
+  html:not(.touch) .tb .gset:not([hidden]){display:inline-flex;font:inherit;padding:0}
+  html:not(.touch) .tb .gset[aria-pressed="true"]{border-color:var(--flame)}
+  /* paused: the overlays are back and the middle says "Click to resume" (the old rule hid it for the game's own menu) */
+  html:not(.touch) .game.paused .play{display:flex}
+  html:not(.touch) .game.paused .unity{pointer-events:none}
+  /* the game's settings open: they take the middle and the clicks, the live dungeons step aside */
+  html:not(.touch) body.gset .play{display:none}
+  html:not(.touch) body.gset .unity{pointer-events:auto}
+  html:not(.touch) body.gset .strip{transform:translateY(110%)}
+}
 @media (prefers-reduced-motion:reduce){ .pl-tw{animation:none!important} .unity,.play{transition:none!important} }
 @media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i{animation:none} }
@@ -439,6 +464,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   <a class="logo" href="/" aria-label="Chat Dungeon home"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="nm">Chat Dungeon</span></a>
   <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
   <span class="sp"></span>
+  <button class="ib gset" id="gset" type="button" hidden title="Game settings" aria-label="Game settings" aria-pressed="false"><span data-px="gear:18"></span></button>
   <a class="ib" id="qpill" hidden title="Quests" aria-label="Quests" href="#shop" data-shop="quests"><span data-px="scroll:18"></span><i class="dot" id="qdot" hidden></i></a>
   <a class="pill shopb" id="shpill" title="Open the Shop" href="#shop" data-shop="shop"><span data-px="cart:18"></span><span class="lbl">Shop</span></a>
   <a class="pill ruby" id="rpill" hidden title="Your Bloobs: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
@@ -1119,7 +1145,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
        play". Without a Twitch sign-in there is no "Click to play" at all: "Connect Twitch to play" stands in its place,
        over the bar while the game loads (Mott 2026-12-11: there is no game without a chat, so chat comes first). */
     function paint(){ var st=state, lk=!!twitchName(), wait=st==='idle'||st==='load', menu=wait||st==='ready';
-      ld.hidden=!wait; go.hidden=!(st==='ready'&&lk); tw.hidden=lk||!menu; soon.hidden=st!=='soon'; err.hidden=st!=='err';
+      ld.hidden=!wait; go.hidden=!((st==='ready'||st==='paused')&&lk); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=lk||!(menu||st==='paused');
+      $('gset').hidden=!(inst||demo)||!(st==='ready'||st==='play'||st==='paused'); if($('gset').hidden) setsOpen(false); soon.hidden=st!=='soon'; err.hidden=st!=='err';
       $('plLinked').hidden=!lk||!menu; $('plName').textContent=twitchName();
       game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
       game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('paused',st==='paused'); }
@@ -1137,9 +1164,19 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
        the game taking the mouse back (its own Resume), gives the game the whole window again. The browser does not
        hand the mouse over on an Escape press, only on a click, so after the second Escape the game's menu is still up
        until a click on it. */
+    /* (2026-12-12, Mott: Krunker-style, the game stays the whole window: pausing slides the overlays in, resuming slides
+       them out. There is no Escape back in: the game waits, paused, for a click on it, "Click to resume".) */
     function pauseSmall(){ if(state!=='play') return; document.body.classList.remove('playing'); show('paused'); if(window.__daily) window.__daily(); }
-    function resumeFull(){ if(state!=='paused') return; document.body.classList.add('playing'); show('play'); if(document.pointerLockElement!==cv) grab(); }
-    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.botnote')) return; start(); });
+    function resumeFull(){ if(state!=='paused') return; setsOpen(false,true); document.body.classList.add('playing'); show('play'); }
+    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.botnote')) return;
+      if(document.body.classList.contains('gset')) return;   /* (the game's settings take their own clicks) */
+      if(state==='paused'){ grab(); return; } start(); });
+    /* The gear at the top right opens the game's own settings, in the game (Pause Menu.OpenSettings); the game says when
+       they close ('settings' with open false: its Back button, or Escape). A second press on the gear closes them. */
+    var sets=false;
+    function setsOpen(on,tellGame){ on=!!on; if(sets===on) return; sets=on; document.body.classList.toggle('gset',on); $('gset').setAttribute('aria-pressed',on?'true':'false');
+      if(tellGame!==false&&inst){ try{ inst.SendMessage('Pause Menu',on?'OpenSettings':'CloseSettings'); }catch(e){} } }
+    $('gset').addEventListener('click',function(e){ e.stopPropagation(); if(state==='play') return; setsOpen(!sets); });
     tw.addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
     /* The game starts loading by itself (2026-12-11, Mott; before, a first click started it). Its start still holds the
@@ -1151,8 +1188,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function busy(){ return document.hidden||below||document.activeElement===$('find')||!$('shop').hidden; }
     function tryBoot(){ if(state!=='idle') return; if(busy()){ setTimeout(tryBoot,500); return; } boot(); }
     function autoBoot(){ var go2=function(){ setTimeout(tryBoot,1200); }; if(document.readyState==='complete') go2(); else window.addEventListener('load',go2,{once:true}); }
+    /* Escape with no mouse lock while playing (the lock was already gone) pauses too; Escape while paused does nothing,
+       a click resumes. With the settings open the game itself closes them on Escape. */
     document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||document.pointerLockElement||$('nudge')||!$('shop').hidden) return;
-      if(state==='play') pauseSmall(); else if(state==='paused') resumeFull(); });
+      if(state==='play') pauseSmall(); });
     /* Chrome refuses the mouse for about a second after Esc, and Unity turns a refusal into an error popup: drop those quietly */
     var rawLock=Element.prototype.requestPointerLock;
     if(rawLock) Element.prototype.requestPointerLock=function(){ try{ var r=rawLock.apply(this,arguments); if(r&&r.catch) r.catch(function(){}); return r; }catch(e){ return undefined; } };
@@ -1191,6 +1230,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     window.addEventListener('cdgame',function(e){ var w=e.detail&&e.detail.what;
       if(w==='ready'){ gameDrawn=true; if(inst) letIn(); return; }
       if(w==='gate'){ gateTell(); return; }
+      if(w==='settings'||w==='settings-open'||w==='settings-closed'){ setsOpen(w==='settings-open'||(w==='settings'&&!!e.detail.open),false); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
     });
 
