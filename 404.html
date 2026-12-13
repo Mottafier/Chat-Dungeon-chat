@@ -1449,6 +1449,10 @@ html.lobby .stabs button.ic{flex:0 0 44px}
 html.lobby .stabs button:not([aria-selected=true]){display:none!important}
 html.lobby .stabs button[aria-selected=true]{pointer-events:none;flex:1 1 auto!important;cursor:default}
 html.lobby label.setrow[for=setstream]{display:none}
+/* the Account tab in the homepage popup (2026-12-12, Mott: "looks so ass"): signed out, only the Twitch card and the
+   links, no empty Settings heading; the popup itself is small (index.html .shop.small), so the links sit under the card */
+html.lobby .acv:has(#lockwrap:not([hidden]))>h3,html.lobby .acv:has(#lockwrap:not([hidden])) .setbox{display:none}
+html.lobby .acv .foot{margin-top:14px}
 
 /* ---- 2026-12-06 (Mott): the stream page and the Shop popup wear the homepage's look: flat blue-violet, plum borders,
    no brick wall. Colours only here; the jar bays become framed cards and the Juice bar is thicker. ---- */
