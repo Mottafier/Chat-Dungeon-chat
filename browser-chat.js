@@ -89,6 +89,68 @@
       .split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
   }
 
+  /* ---- emotes never reach the designer (Mott 2026-12-12: "Rad Jelly Kappa" came from a Kappa in the winning line).
+     designWords takes emotes out by Twitch's own positions, but only a Twitch line has those: printed chats, website
+     lines and sends, drops and wishes reach the designer with no positions. So every text sent to the designer (keyed,
+     design-enemy) also loses each whole word that is a known emote name, exactly as typed (emote names are case-
+     sensitive and only work as a whole word, as on Twitch). Known names: every emote Twitch's tags marked in this chat,
+     Twitch's global and this channel's emotes (Helix), and BTTV / FFZ / 7TV global and channel emotes. A third-party
+     name that looks like a plain word ("cat", "Clap") is left alone; only Twitch's own emotes and odd-shaped names
+     (OMEGALUL, monkaS, catJAM) go. Rule-based, nothing reads the chat. */
+  var emoteNames = Object.create(null), emoteAsked = {};
+  function emoteAdd(name, plainOk){
+    name = String(name || ''); if(!name || name.length > 60 || /\s/.test(name)) return;
+    if(!plainOk && /^[A-Za-z][a-z]*$/.test(name)) return;   /* (a third-party "cat", "Clap": too likely a real word) */
+    emoteNames[name] = 1; return true;
+  }
+  /* Twitch's best-known global emotes, there from the start (the full list comes from Helix when the sign-in allows) */
+  ('Kappa KappaPride Keepo LUL PogChamp PogBones Kreygasm ResidentSleeper BibleThump 4Head DansGame SwiftRage NotLikeThis ' +
+   'BabyRage TriHard CoolStoryBob SeemsGood VoHiYo WutFace HeyGuys Jebaited MrDestructoid PJSalt SMOrc cmonBruh FailFish ' +
+   'FrankerZ OSFrog BloodTrail CoolCat GivePLZ TakeNRG HSCheers PopCorn KomodoHype EleGiggle MingLee DoritosChip ' +
+   'TwitchUnity StinkyCheese BOP CurseLit PunchTrees GlitchCat imGlitch duDudu panicBasket').split(' ').forEach(function(n){ emoteAdd(n, true); });
+  /* the exact words Twitch's emotes tag marks in a line ("id:start-end,..." in code points, inclusive end) */
+  function emoteLearn(text, tag){
+    if(!tag) return; var cps = Array.from(String(text || ''));
+    String(tag).split('/').forEach(function(e){ var r = e.split(':')[1] || ''; r.split(',').forEach(function(p){
+      var m = /^(\d+)-(\d+)$/.exec(p); if(m && +m[2] >= +m[1] && +m[2] < cps.length) emoteAdd(cps.slice(+m[1], +m[2] + 1).join(''), true); }); });
+  }
+  function emoteFetch(key, url, pick, headers, plainOk){
+    if(emoteAsked[key]) return; emoteAsked[key] = 1;
+    fetch(url, headers ? { headers: headers } : undefined).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j){ setTimeout(function(){ emoteAsked[key] = 0; }, 600000); return; }
+      var names = pick(j) || [], n = 0; names.forEach(function(x){ if(typeof x === 'string' && emoteAdd(x, plainOk)) n++; });
+      log('emote names (' + key + '): ' + n); }).catch(function(){ setTimeout(function(){ emoteAsked[key] = 0; }, 600000); });
+  }
+  function emoteLoad(room){
+    var codes = function(a){ return (a || []).map(function(e){ return e && (e.code || e.name); }); };
+    emoteFetch('bttv', 'https://api.betterttv.net/3/cached/emotes/global', codes);
+    emoteFetch('ffz', 'https://api.betterttv.net/3/cached/frankerfacez/emotes/global', codes);
+    emoteFetch('7tv', 'https://7tv.io/v3/emote-sets/global', function(j){ return codes(j.emotes); });
+    var tok = load('cdTwTok');
+    if(/^[A-Za-z0-9]+$/.test(tok)) clientId(tok).then(function(cid){ if(!cid) return; var h = { Authorization: 'Bearer ' + tok, 'Client-Id': cid };
+      emoteFetch('twitch', 'https://api.twitch.tv/helix/chat/emotes/global', function(j){ return (j.data || []).map(function(e){ return e.name; }); }, h, true);
+      if(room) emoteFetch('twitch ' + room, 'https://api.twitch.tv/helix/chat/emotes?broadcaster_id=' + room, function(j){ return (j.data || []).map(function(e){ return e.name; }); }, h, true);
+    }).catch(function(){});
+    if(!room) return;
+    emoteFetch('bttv ' + room, 'https://api.betterttv.net/3/cached/users/twitch/' + room, function(j){ return codes((j.channelEmotes || []).concat(j.sharedEmotes || [])); });
+    emoteFetch('ffz ' + room, 'https://api.betterttv.net/3/cached/frankerfacez/users/twitch/' + room, codes);
+    emoteFetch('7tv ' + room, 'https://7tv.io/v3/users/twitch/' + room, function(j){ return codes(j.emote_set && j.emote_set.emotes); });
+  }
+  /* a text without its emote words: separators kept (a prompt's lines stay lines), doubled spaces closed up */
+  function noEmotes(t){
+    if(typeof t !== 'string' || !t) return t;
+    var out = t.split(/(\s+)/).map(function(w){ return emoteNames[w] === 1 ? '' : w; }).join('');
+    return out === t ? t : out.replace(/[ \t]{2,}/g, ' ').replace(/^[ \t]+|[ \t]+$/gm, '');
+  }
+  /* what goes to the designer: its chat words (text, lines, note, an ask's prompt) without emote names */
+  function designBody(body){
+    if(!body || typeof body !== 'object') return body;
+    var b = Object.assign({}, body);
+    ['text', 'note', 'prompt'].forEach(function(k){ if(typeof b[k] === 'string') b[k] = noEmotes(b[k]); });
+    if(Array.isArray(b.lines)) b.lines = b.lines.map(noEmotes);
+    return b;
+  }
+
   /* chat.py emote_spans: Twitch's emote positions (codepoints, inclusive end) as {id, s, n} in UTF-16 units of the text the
      game gets (7TV mark out, trimmed, 500 max): the game draws an emote only where these say, it never reads the words */
   function gameText(text){ return String(text || '').replace(/\u{E0000}/gu, '').trim().slice(0, MAX_MESSAGE); }
@@ -129,11 +191,11 @@
   }
   /* this channel's and everyone's badges before the first line comes in (so it already has its pictures) */
   function badgePrefetch(ch){
-    badgeLoad('global');
+    badgeLoad('global'); emoteLoad('');
     var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
     clientId(tok).then(function(cid){ if(!cid) return;
       return fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(ch), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
-        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')) badgeLoad(id); }); }).catch(function(){});
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')){ badgeLoad(id); emoteLoad(id); } }); }).catch(function(){});
   }
   function badgeList(tag, room){
     room = /^\d+$/.test(room || '') ? room : '';
@@ -293,9 +355,10 @@
     log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
     if(kind !== 'junk'){
       var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
-      /* (as chat.py run_design: the same words saved before are reused, not for a friend or the printer test; a real
+      /* (as chat.py run_design: the same words saved before are reused, not for the printer test; a friend reuses a saved
+         creature, charmed by the game, and only words never saved get a friend designed (Mott 2026-12-12); a real
          chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
-      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh && !friend, source: 'twitch' };
+      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh, source: 'twitch' };
       if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
       var d = null;
       for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
@@ -413,21 +476,22 @@
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ clearTimeout(t); j.status = r.status; return j; }); },
             function(e){ clearTimeout(t); return { ok: false, status: 0, error: String(e && e.message || e) }; });
   }
-  function keyName(){ return 'cdStreamKey:' + channel; }
-  function streamKey(fresh){
-    var k = load(keyName()); if(k && !fresh) return Promise.resolve(k);
+  function keyName(ch){ return 'cdStreamKey:' + (ch || channel); }
+  function streamKey(fresh, ch){
+    var k = load(keyName(ch)); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
     if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
     if(Date.now() - keyAsked < 70000) return Promise.resolve(k);  /* (access_key: one new key a minute) */
     keyAsked = Date.now();
     return keyWait = fetch(cfg.url + '/rest/v1/rpc/access_key', { method: 'POST', headers: headers(), body: JSON.stringify({ q_twitch_token: tw }) })
-      .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(), j); return j; }
+      .then(function(r){ return r.json().then(function(j){ if(r.ok && typeof j === 'string' && j.indexOf('cd_') === 0){ store(keyName(ch), j); return j; }
         log('no stream key: ' + ((j && j.message) || r.status)); return ''; }); }, function(){ return ''; })
       .then(function(v){ keyWait = null; return v; });
   }
   var keyWait = null;
   /* a cloud call with the key; a refused key gets a new one once (its old one may have been replaced elsewhere) */
   function keyed(fn, body, ms){
+    if(fn === 'design-enemy') body = designBody(body);   /* (emotes never reach the designer, from any path) */
     return streamKey(false).then(function(k){ if(!k) return { ok: false, status: 401, error: 'no stream key' };
       return cloud(fn, Object.assign({ stream_key: k }, body), ms).then(function(r){
         if(r.status !== 401 && r.error !== 'bad key') return r;
@@ -480,7 +544,7 @@
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
      game's herald (pool_window warn, 15 s), GO and the box (open, 10 s), closed (the box spins). The window's lines are
-     read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random: begin_build lands the box on it, the
+     read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random (last winners' odds cut: winStreak): begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
   function rest(ms, run, stop){ var end = Date.now() + ms, last = Date.now();
@@ -537,7 +601,25 @@
     now = now || Date.now(); var wins = recentWins(now); wins[k] = now;
     store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
   }
-  CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin };   /* (for the page's own checks) */
+  /* Repeat winners (Mott 2026-12-11): the chatter who won the last roulette has half the odds of any other entry
+     to win the next one, a second straight win halves it again (1, 0.5, 0.25, 0.125 ...). The first roulette with a
+     winner that isn't them (entered or not) puts them back to normal. A roulette with no winner changes nothing. Kept in
+     localStorage per channel ({user, wins}), so it outlives deaths, new runs and reloads (on the PC: storage.json). */
+  function streakName(){ return 'cdWinStreak:' + channel.toLowerCase(); }
+  function winStreak(){ try{ var v = JSON.parse(load(streakName()) || '{}') || {}; return { user: String(v.user || ''), wins: Math.max(0, v.wins | 0) }; }catch(e){ return { user: '', wins: 0 }; } }
+  function noteWinner(user){
+    var u = String(user || '').toLowerCase(); if(!u) return;
+    var s = winStreak(); store(streakName(), JSON.stringify({ user: u, wins: s.user === u ? s.wins + 1 : 1 }));
+  }
+  function oddsOf(user, s){ s = s || winStreak(); var u = String(user || '').toLowerCase(); return s.user && s.user === u ? Math.pow(0.5, s.wins) : 1; }
+  /* one of list, each weighted by its chatter's odds (all 1 = a plain random pick) */
+  function weightedPick(list, userOf){
+    if(!list.length) return null;
+    var s = winStreak(), w = list.map(function(x){ return oddsOf(userOf(x), s); }), sum = w.reduce(function(a, b){ return a + b; }, 0), r = Math.random() * sum;
+    for(var i = 0; i < list.length; i++){ r -= w[i]; if(r < 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  CD._recent = { winKey: winKey, recentWins: recentWins, noteWin: noteWin, winStreak: winStreak, noteWinner: noteWinner, oddsOf: oddsOf, weightedPick: weightedPick };   /* (for the page's own checks) */
   /* chat.py grant's reasons for a read idea the roulette never takes (the normal roulette is ENEMIES ONLY, Mott 2026-12-08) */
   var LET_GO = { weapon: "the roulette only picks enemies: guns come from the clown's gun roulette",
                  armor: "chat doesn't make weapons, armor or trinkets right now (CHAT_MAKES_GEAR)",
@@ -582,8 +664,8 @@
     var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
-    var pick = from.length ? from[Math.floor(Math.random() * from.length)].line : null;
-    if(pick) noteWin(pick.words);
+    var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
+    if(pick){ noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
@@ -752,7 +834,7 @@
       if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
-      var words = designWords(text, emotes);
+      var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
       pool.push({ id: r.id, user: user, words: words, shown: text, at: at, test: !!test });
       if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
@@ -1020,6 +1102,7 @@
     tags = tags || {};
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
     var who = tags['display-name'] || login, said = String(text || '').trim();
+    emoteLearn(text, tags.emotes); if(/^\d+$/.test(tags['room-id'] || '')) emoteLoad(tags['room-id']);
     /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
     if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
     if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
@@ -1036,5 +1119,8 @@
     ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
   };
   CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
+  /* the signed-in streamer's stream key, for daily.js (the Daily Dungeon's lives): the same key and the same one-a-minute
+     ask as the roulette's, so the two never take each other's key away. fresh: the old one was refused. */
+  CD.streamKey = function(ch, fresh){ ch = String(ch || '').toLowerCase(); if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return Promise.resolve(''); return streamKey(!!fresh, ch); };
   CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
