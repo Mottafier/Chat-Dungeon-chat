@@ -46,15 +46,13 @@
       {key:'toast with keys',text:'toast with keys',owner:'you',uses:9,people:4,dungeons:3,look:{color:'#ff7a1a',frame:'plain',bg:'plain',effect:'none',badges:['','']},badges:[],name:'Toasty',danger:'weak',sprite:null,made_at:new Date().toISOString()}],
       unlocks:null,badges:K.BADGES};
     return {state:function(){ return Promise.resolve(JSON.parse(JSON.stringify(S))); },quick:function(slot,t){ S.quick=S.quick.filter(function(q){ return q.slot!==slot; }); if(t) S.quick.push({slot:slot,text:t,info:info(t,'',0)}); S.quick.sort(function(a,b){ return a.slot-b.slot; }); return this.state(); },
-      originals:function(){ return Promise.resolve(JSON.parse(JSON.stringify(O))); },card:function(k,L2){ var p=O.list.filter(function(x){ return x.key===k; })[0]; p.look=L2; return Promise.resolve(p); },
-      page:function(t){ return Promise.resolve({latest:[{who:'grimbo',streamer:'vex_tv',at:new Date(Date.now()-120000).toISOString()},{who:'tofu',streamer:'mottafierr',at:new Date(Date.now()-3600e3).toISOString()}]}); }}; })():null;
+      originals:function(){ return Promise.resolve(JSON.parse(JSON.stringify(O))); },card:function(k,L2){ var p=O.list.filter(function(x){ return x.key===k; })[0]; p.look=L2; return Promise.resolve(p); }}; })():null;
   var api={
     state:function(){ if(demo) return demo.state(); return X.rpc('prompts_state',X.withTok({q_name:X.me||'',q_code:X.room||''})); },
     quick:function(slot,t){ if(demo) return demo.quick(slot,t); return X.rpc('quick_prompt_set',X.withTok({q_name:X.me||'',q_slot:slot,q_text:t||'',q_code:X.room||''})); },
     originals:function(){ if(demo) return demo.originals(); return X.rpc('originals_state',X.withTok({q_name:X.me||''})); },
     card:function(k,L){ if(demo) return demo.card(k,L); var b=L.badges||['',''];
-      return X.rpc('prompt_card_set',X.withTok({q_name:X.me||'',q_key:k,q_color:L.color||'',q_frame:L.frame,q_bg:L.bg,q_effect:L.effect,q_badge_l:b[0]||'',q_badge_r:b[1]||''})); },
-    page:function(t){ if(demo) return demo.page(t); return X.rpc('prompt_page',{q_text:t}); }
+      return X.rpc('prompt_card_set',X.withTok({q_name:X.me||'',q_key:k,q_color:L.color||'',q_frame:L.frame,q_bg:L.bg,q_effect:L.effect,q_badge_l:b[0]||'',q_badge_r:b[1]||''})); }
   };
 
   /* ---------------------------------------------------------------- the two tab buttons and the panel */
@@ -146,14 +144,14 @@
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&S.shown) poll(true); });
 
   /* ---------------------------------------------------------------- Originals */
-  var O={j:null,sort:'most',sel:'',view:'list',page:{},cust:null};
+  var O={j:null,sort:'most',sel:'',view:'list',cust:null};
   function openOriginals(){ closeOriginals(); var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
     w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Originals"><div class="pq-hd"></div><div class="pq-bd"><p class="pq-none">Loading…</p></div></div>';
     document.body.appendChild(w); document.documentElement.classList.add('pq-open');
     w.querySelector('.pq-dim').addEventListener('click',closeOriginals);
     w.addEventListener('click',popClick); document.addEventListener('keydown',popKey);
     if(!signedIn()&&!DEMO){ drawHead(); w.querySelector('.pq-bd').innerHTML='<div class="pq-out"><p>Sign in with Twitch to see the enemies you made first.</p><button type="button" class="twbtn" id="pqtw2">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>'; $('pqtw2').addEventListener('click',function(){ X.twConnect(); }); return; }
-    O.view='list'; api.originals().then(function(j){ O.j=j; if(!O.sel&&j&&j.list&&j.list[0]) O.sel=j.list[0].key; drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
+    O.view='list'; api.originals().then(function(j){ O.j=j; drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
   function closeOriginals(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); }
   function popKey(e){ if(e.key==='Escape'){ if(O.view==='cust'){ O.view='list'; drawPop(); } else closeOriginals(); } }
   function sel(){ var l=O.j&&O.j.list||[]; for(var i=0;i<l.length;i++) if(l[i].key===O.sel) return l[i]; return l[0]||null; }
@@ -164,33 +162,25 @@
     if(!l.length){ bd.innerHTML='<div class="pq-out"><p><b>No originals yet.</b></p><p>When a prompt nobody has used before wins a roulette, it’s yours: its card shows your name every time anyone sends it, and you can dress it up here.</p></div>'; return; }
     if(O.view==='cust'){ drawCust(bd); return; }
     if(O.sort==='new') l.sort(function(a,b){ return new Date(b.made_at)-new Date(a.made_at); });
-    var p=sel();
-    bd.innerHTML='<div class="pq-list"><div class="pq-bar"><button type="button" class="pq-chip'+(O.sort==='most'?' on':'')+'" data-sort="most">Most used</button><button type="button" class="pq-chip'+(O.sort==='new'?' on':'')+'" data-sort="new">Newest</button></div><div class="pq-rows">'+
-      l.map(function(x){ return '<button type="button" class="pq-row'+(x.key===p.key?' sel':'')+'" data-sel="'+esc(x.key)+'"><span class="pq-pic">'+K.sprite(x.sprite,52,'')+'</span><span class="pq-mid"><span class="pq-nm">'+esc(x.name||'')+' '+K.stars(x.danger)+'</span>'+K.card(x.look,'',x.text,'sm',['',''])+'</span><span class="pq-uses">'+N(x.uses)+'<small>uses</small></span></button>'; }).join('')+'</div></div>'+
-      '<div class="pq-det">'+detail(p)+'</div>';
-    K.paint(bd); latest(p); }
+    bd.innerHTML='<div class="pq-gal"><div class="pq-bar"><button type="button" class="pq-chip'+(O.sort==='most'?' on':'')+'" data-sort="most">Most used</button><button type="button" class="pq-chip'+(O.sort==='new'?' on':'')+'" data-sort="new">Newest</button></div><div class="pq-gF">'+l.map(tileHtml).join('')+'</div></div>';
+    K.paint(bd); }
+  /* one original: a tile painted in its own card look (Mott 2026-12-13, round 3 "A": the name and prompt straight on the tile) */
+  function tileHtml(x){ var L=K.lookOf(x.look), classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+'" data-sel="'+esc(x.key)+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'" aria-label="'+esc((x.name||x.text)+', '+N(x.uses)+' uses: customize its card')+'">'+
+      '<span class="pq-tp"><span class="pq-tu">'+N(x.uses)+'<small>uses</small></span>'+K.stars(x.danger,2)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
+      '<span class="pq-tpl"><b>'+esc(x.name||'')+'</b><span class="pq-tq">“'+esc(x.text)+'”</span></span></button>'; }
   /* the next card part its uses unlock */
   function nextUnlock(p){ var u=O.j&&O.j.unlocks; if(!u) return null; var best=null;
     ['bg','frame','effect'].forEach(function(g){ Object.keys(u[g]||{}).forEach(function(id){ var n=u[g][id]; if(n>p.uses&&(!best||n<best.n)) best={g:g,id:id,n:n}; }); });
     return best; }
   function partName(g,id){ var E=root.CDBOX, set=g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; return set&&set[id]&&set[id].name||id; }
-  function detail(p){ var nu=nextUnlock(p), got={}, L=K.lookOf(p.look); (p.badges||[]).forEach(function(b){ got[b]=1; });
-    var sample=nu?(function(){ var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[nu.g]=nu.id; return s; })():null;
-    return '<div class="pq-stage wall">'+K.card(p.look,me(),p.text,'lg')+'<span class="pq-big">'+K.sprite(p.sprite,180,p.name||'')+'</span></div>'+
-      '<div class="pq-info"><div class="pq-col"><h3>'+esc(p.name||'')+' '+K.stars(p.danger,3)+'</h3>'+
-      '<div class="pq-tiles"><div class="pq-tile"><b>'+N(p.uses)+'</b><span>uses</span></div><div class="pq-tile"><b>'+N(p.people)+'</b><span>people</span></div><div class="pq-tile"><b>'+N(p.dungeons)+'</b><span>dungeons</span></div></div>'+
-      (nu?'<div class="pq-next"><span class="pq-by">Next unlock</span>'+K.card(sample,'',partName(nu.g,nu.id),'sm')+'<div class="pq-bar2"><i style="width:'+Math.min(100,Math.round(p.uses/nu.n*100))+'%"></i></div><b class="n">'+N(p.uses)+'/'+N(nu.n)+'</b></div>':'<div class="pq-next"><span class="pq-by">Every card part is unlocked.</span></div>')+
-      '<div class="pq-badges">'+K.BADGES.map(function(b){ return K.badge(b.id,2,!got[b.id]); }).join('')+'</div>'+
-      '<div class="pq-acts"><button type="button" class="pq-btn go" data-cust>'+ico('pen',2,{w:'#241300',y:'#241300'})+' Customize card</button><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy prompt</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></div></div>'+
-      '<div class="pq-col"><div class="pq-sech">Latest uses</div><div class="pq-feed" id="pqfeed">'+feedHtml(O.page[p.key])+'</div></div></div>'; }
-  function feedHtml(pg){ if(!pg) return '<p class="pq-none">…</p>'; var l=pg.latest||[]; if(!l.length) return '<p class="pq-none">No uses yet. Send it in a roulette, or share it.</p>';
-    return l.map(function(f){ return '<div><b>'+esc(f.who)+'</b> in '+esc(f.streamer)+'’s dungeon<i>'+K.ago(f.at)+'</i></div>'; }).join(''); }
-  function latest(p){ if(!p||O.page[p.key]) return; api.page(p.text).then(function(pg){ O.page[p.key]=pg||{latest:[]}; var f=$('pqfeed'); if(f&&sel()&&sel().key===p.key) f.innerHTML=feedHtml(O.page[p.key]); },function(){}); }
+  function nextHtml(p){ var nu=nextUnlock(p), L=K.lookOf(p.look); if(!nu) return '<div class="pq-next"><span class="pq-by">Every card part is unlocked</span></div>';
+    var sample={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; sample[nu.g]=nu.id;
+    return '<div class="pq-next"><span class="pq-by">Next unlock</span>'+K.card(sample,'',partName(nu.g,nu.id),'sm')+'<div class="pq-bar2"><i style="width:'+Math.min(100,Math.round(p.uses/nu.n*100))+'%"></i></div><b class="n">'+N(p.uses)+'/'+N(nu.n)+'</b></div>'; }
   function popClick(e){ var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); drawPop(); return; }
-    if(t.hasAttribute('data-cust')){ var p=sel(); O.view='cust'; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -211,7 +201,7 @@
       return '<button type="button" class="pq-tl'+(on?' on':'')+(lock?' locked':'')+'" data-part="'+g+':'+id+'"'+(lock?' aria-disabled="true" title="Unlocks at '+N(n)+' uses"':'')+'>'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span>'+(lock?'<span class="pq-lk">'+N(n)+' uses</span>':'')+'</button>'; };
     var setOf=function(g){ return g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; };
     var b=L.badges||['',''], pinned=(b[0]?1:0)+(b[1]?1:0);
-    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+K.card(L,me(),p.text,'lg',b)+'<span class="pq-big">'+K.sprite(p.sprite,200,p.name||'')+'</span></div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span></div></div>'+
+    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+K.card(L,me(),p.text,'lg',b)+'<span class="pq-big">'+K.sprite(p.sprite,200,p.name||'')+'</span></div><div class="pq-cuI">'+nextHtml(p)+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
       '<div class="pq-cuR"><div><div class="pq-sech">Color</div><div class="pq-sw"><button type="button" class="pq-cl'+(L.color?'':' on')+'" data-c="" title="Classic card" aria-label="Classic card"></button>'+E.BASICS.map(function(c){ return '<button type="button" style="background:'+c+'" class="'+(L.color===c?'on':'')+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div></div>'+
       GROUPS.map(function(G){ return '<div><div class="pq-sech">'+G[1]+'</div><div class="pq-tg">'+Object.keys(setOf(G[0])).map(function(id){ return tile(G[0],id); }).join('')+'</div></div>'; }).join('')+
       '<div><div class="pq-sech">Badges on the card <small>'+pinned+' of 2</small></div><div class="pq-bs">'+K.BADGES.map(function(x){ var side=b[0]===x.id?'L':b[1]===x.id?'R':'';
