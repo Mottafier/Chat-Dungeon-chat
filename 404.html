@@ -3527,7 +3527,15 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     /* for drops.js (the Drops tab's own jars) */
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
     spent:function(id,text,act){ spends.push({id:id,text:text,act:act||'drop',last:''}); spends=spends.slice(-5); },
-    onTab:null,onSide:null};
+    onTab:null,onSide:null,
+    /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
+       chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
+       or false (no way to chat here yet) */
+    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100); if(!t) return false;
+      var inp=$('otext'), f=$('osend');
+      if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
+      if(!code||!me) return false;
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); }};
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
   setTimeout(meterPoll,1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
@@ -3995,6 +4003,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 </script>
 <script defer src="/team.js?v=20"></script>
 <script defer src="/custom.js?v=14"></script>
+<script defer src="/cards.js?v=1"></script>
+<script defer src="/prompts.js?v=1"></script>
 <script defer src="/quests.js?v=8"></script>
 <script defer src="/drops.js?v=10"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */

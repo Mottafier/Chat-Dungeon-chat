@@ -539,7 +539,10 @@
       return false;
     });
   }
-  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; return ask(m); }
+  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
+  /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
+     "Roulette is open. Tap one to enter." and counts down */
+  function phase(kind, seconds){ var k = load(keyName()); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
@@ -585,11 +588,14 @@
     return readLock().tab === TAB;
   }
   function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
-  /* Recent winners (chat.py recent_wins, keep in step; Mott 2026-12-08): a line whose exact words (case and spaces evened
-     out) won on this channel in the last 20 minutes is only drawn when the draw has nothing else. Kept in localStorage per
-     channel, so it outlives deaths, new runs and reloads. Plain text matching, nothing reads chat for it. */
+  /* Resting prompts (Mott 2026-12-13, Prompts and Originals; creations.sql "Prompts and Originals"): a prompt rests 20
+     minutes for everyone in this stream once it WINS here, and 20 minutes for the person who SENT it, in every stream.
+     A resting entry is never drawn. The stream's rest is kept here too (localStorage per channel, so it outlives deaths,
+     new runs and reloads, and holds with no database); the database's prompt_entries adds the sender's own rest from any
+     stream. "The same prompt" is creations.sql prompt_key: case, spaces and punctuation ignored. Plain text matching,
+     nothing reads chat for it. */
   var RECENT_WIN_MS = 20 * 60 * 1000;
-  function winKey(t){ return String(t || '').toLowerCase().split(/\s+/).filter(Boolean).join(' '); }
+  function winKey(t){ return String(t || '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[!-\/:-@\[-`{-~]|\p{P}/gu, ' ').split(/\s+/).filter(Boolean).join(' '); }
   function recentWins(now){
     now = now || Date.now(); var all = {}, out = {};
     try{ all = JSON.parse(load('cdRecentWins:' + channel.toLowerCase()) || '{}') || {}; }catch(e){}
@@ -660,8 +666,18 @@
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
       else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
-    /* new first, then repeats of things in the game, then this channel's last 20 minutes' winners (recentWins) */
-    var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
+    /* resting prompts are out (won here in the last 20 minutes; sent by that person in the last 20 minutes, any stream) */
+    var wins = recentWins();
+    fresh = fresh.filter(function(i){ if(!wins[winKey(i.line.words)]) return true; drop(i.line, 'this prompt is resting: it won here in the last 20 minutes'); return false; });
+    var live = fresh.filter(function(i){ return !i.line.test; });
+    if(live.length){ var k = load(keyName());
+      var ent = k ? await Promise.race([rpc('prompt_entries', { stream_key: k, rows: live.map(function(i){ return { user: i.line.login || i.line.user, text: i.line.words }; }) }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]) : null;
+      if(gs.run !== run) return { pick: null, others: [] };
+      if(Array.isArray(ent)){ var rest = {}; live.forEach(function(i, n){ var e = ent[n]; if(e && e.resting) rest[i.line.id] = Math.ceil((e.left | 0) / 60); });
+        fresh = fresh.filter(function(i){ if(!rest[i.line.id]) return true; drop(i.line, 'this prompt is resting for ' + i.line.user + ' (' + rest[i.line.id] + ' min left)'); return false; }); }
+      else log('window: the database did not say which entries rest (taken as none)'); }
+    /* new first, then repeats of things in the game */
+    var rank = function(i){ return i.repeat ? 1 : 0; };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
     var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
@@ -699,10 +715,20 @@
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
     if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
+      var won = pick.test ? null : await promptWon(pick, r.creation_id);
+      if(stale(pick.id) || gs.run !== run) return;
+      if(won && won.owner) g.prompt = { owner: won.owner, uses: won.uses | 0, look: won.look || null, first: !!won['new'] };
       log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status));
       report('design_failed', 'the pick could not be designed: ' + (r.error || 'status ' + r.status) + (r.reason ? ' (' + String(r.reason).slice(0, 120) + ')' : '')); }
     await ask(g, 10000);
+  }
+  /* a roulette winner spawned: one use of its prompt (creations.sql prompt_won; the first win of new words makes the
+     winner its owner). -> {owner, uses, look, new} for the winner card, or null (no key, the database didn't answer) */
+  function promptWon(pick, creation){
+    var k = load(keyName()); if(!k) return Promise.resolve(null);
+    var row = { user: pick.login || pick.user, text: pick.words }; if(+creation > 0) row.creation = +creation;
+    return Promise.race([rpc('prompt_won', { stream_key: k, rows: [row] }).then(function(a){ return Array.isArray(a) ? a[0] : null; }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]);
   }
   /* ---- the clown's GUN ROULETTE (chat.py gun_roulette, keep in step; the game: World/ClownGuns.cs) ----
      The clown sells spins for lemons. The game asks for one with "gunRoulette" on its replies (the spin's number) and says
@@ -714,7 +740,7 @@
      then the enemy roulette goes on, and the gun is designed meanwhile (kind weapon; with clown: true the designer also
      writes what the clown says about it), its card building beside the clown. */
   function gunWanted(){ return on && gs.open && !gs.ended && gs.gun > gunDone; }
-  function callOff(){ log('window called off: the clown\'s gun roulette goes first'); return ask({ type: 'pool_window', kind: 'cancel', nextSpawn: 0 }); }
+  function callOff(){ log('window called off: the clown\'s gun roulette goes first'); phase('closed', 0); return ask({ type: 'pool_window', kind: 'cancel', nextSpawn: 0 }); }
   async function gunRoulette(run){
     var req = gs.gun; gunDone = req; next = -2;
     log('GUN ROULETTE: the clown sold spin ' + req);
@@ -820,7 +846,7 @@
   }
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes, replyTo, wish, test){
+  function heard(user, color, badges, text, emotes, replyTo, wish, test, login){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
@@ -836,7 +862,7 @@
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      pool.push({ id: r.id, user: user, words: words, shown: text, at: at, test: !!test });
+      pool.push({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
       if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
       return r;
     });
@@ -1106,7 +1132,7 @@
     /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
     if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
     if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1');   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login);   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
   };
   /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
      (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */
