@@ -66,12 +66,7 @@
 .bd-mn{display:flex;flex-direction:column;gap:8px;min-width:0}
 .bd-mn h1{margin:0;overflow-wrap:anywhere}
 .bd-mh .bd-tiles{margin-left:auto}
-.bd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* a maker's originals: the Originals tiles (prompts.css .pq-tF), each one a link to its enemy (Copy is on that page, not on the card: Mott 2026-12-14) */
-.bd-g4{display:flex;flex-wrap:wrap;align-content:flex-start;--cw:min(260px,calc((100vw - 64px)/2));justify-content:center;gap:76px 44px;padding:16px 16px 50px 6px}
-.pcard.pq-tF.bd-t{cursor:pointer;text-decoration:none;color:#fff}
-.bd-t>:not(canvas){position:relative;z-index:1}
-.bd-t .pq-tsp{min-height:0}
 .bd-r .nm .ps{flex:none}
 @media (max-width:900px){
   .bd-r{grid-template-columns:40px 56px minmax(0,1fr) auto;gap:10px;padding:8px 10px 8px 0}
@@ -90,5 +85,5 @@
   .bd-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bd-mh .bd-tiles{margin-left:0;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media (max-width:760px){ .bd-g4{--cw:calc((100vw - 82px)/2);gap:56px 34px;padding:12px 0 40px} }
+
 .en .nm .ps{margin-left:auto;flex:none}

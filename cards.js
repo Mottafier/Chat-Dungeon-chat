@@ -89,7 +89,14 @@
     if(!b[0]&&!b[1]) return h;
     return '<span class="pseal">'+(b[0]?'<i class="fl l">'+mini(b[0])+'</i>':'')+h+(b[1]?'<i class="fl r">'+mini(b[1])+'</i>':'')+'</span>'; }
   /* draws the cards (a card measured while hidden is drawn the next time paint finds it shown) */
-  function paint(rootEl){ var E=root.CDBOX; if(!E) return; balance(rootEl); [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
+  /* a card's creature fills the room it has: its picture is cut down to the creature itself (the empty margin round it goes) */
+  function trim(rootEl){ [].forEach.call((rootEl||document).querySelectorAll('.pq-tsp img.psp:not([data-tr]),.wk-dance img.psp:not([data-tr])'),function(im){ im.setAttribute('data-tr','1');
+    function cut(){ try{ var w=im.naturalWidth, h=im.naturalHeight; if(!w||!h||w>512||h>512) return; var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); x.drawImage(im,0,0);
+        var d=x.getImageData(0,0,w,h).data, x0=w, y0=h, x1=-1, y1=-1, i, j; for(j=0;j<h;j++) for(i=0;i<w;i++) if(d[(j*w+i)*4+3]>8){ if(i<x0) x0=i; if(i>x1) x1=i; if(j<y0) y0=j; if(j>y1) y1=j; }
+        if(x1<x0||(x0===0&&y0===0&&x1===w-1&&y1===h-1)) return; var o=document.createElement('canvas'); o.width=x1-x0+1; o.height=y1-y0+1; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+        im.removeAttribute('width'); im.removeAttribute('height'); im.src=o.toDataURL('image/png'); }catch(e){} }
+    if(im.complete&&im.naturalWidth) cut(); else im.addEventListener('load',cut,{once:true}); }); }
+  function paint(rootEl){ var E=root.CDBOX; if(!E) return; trim(rootEl); balance(rootEl); [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
     var L=JSON.parse(b.getAttribute('data-look')||'{}'), key=b.getAttribute('data-look')+'|'+b.offsetWidth+'x'+b.offsetHeight; if(b._k===key||!b.offsetWidth) return; b._k=key;
     [].forEach.call(b.querySelectorAll('canvas'),function(c){ c.remove(); });
     /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
@@ -139,7 +146,7 @@
   /* Balanced rows (Mott 2026-12-14): a page of cards is always centred and its rows are evened out: one card sits in
      the middle, two sit side by side in the middle, five go 3 then 2 (never 4 then 1). The grid is a centred wrapping
      flex row; this narrows it (side padding) to the number of cards per row that keeps the rows even. */
-  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF,.bd-g4')); if(r.matches&&r.matches('.pq-gF,.bd-g4')) gs.push(r);
+  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF')); if(r.matches&&r.matches('.pq-gF')) gs.push(r);
     gs.forEach(function(g){ var n=0, first=null; [].forEach.call(g.children,function(c){ if(c.classList.contains('pq-tF')){ n++; first=first||c; } });
       g.style.paddingLeft=''; g.style.paddingRight=''; if(!first||!first.offsetWidth) return;
       var cs=getComputedStyle(g), pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0, gap=parseFloat(cs.columnGap)||0, cw=first.offsetWidth, W=g.clientWidth-pl-pr;
