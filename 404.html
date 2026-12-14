@@ -927,6 +927,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .onew{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);font-family:var(--display);font-size:13px;color:#0f0b16;background:var(--flame);border:2px solid #0f0b16;border-radius:3px;padding:3px 10px;cursor:pointer;z-index:2}
 .onew[hidden]{display:none}
 .osend{flex:0 0 auto;display:flex;gap:6px;padding:6px;border-top:2px solid var(--line);background:#14101a}
+.orbar:not([hidden])~.osend{border-top:0;padding-top:2px}
 .osend input{flex:1 1 auto;min-height:40px;height:40px;font-size:16px;padding:0 10px}
 .osend .ogo{font-family:var(--display);font-size:16px;letter-spacing:.03em;min-height:40px;border-radius:3px;cursor:pointer;border:2px solid #0f0b16;flex:0 0 auto;padding:0 14px;background:var(--flame);color:#0f0b16;font-weight:700}
 .osend .otw{flex:1 1 auto;min-height:40px}
@@ -945,11 +946,18 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .ol .orh span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.ol .orh b{color:#dedee3}
 .ol .orh svg,.orbar svg{width:13px;height:13px;flex:0 0 auto}
 .ol .orh .oe{height:16px;margin:-3px 0 -2px}
-.ol .orp{position:absolute;right:6px;top:2px;width:28px;height:28px;display:none;align-items:center;justify-content:center;padding:0;border:2px solid #39242d;border-radius:3px;background:#211b2a;color:#efeff1;cursor:pointer}
-.ol .orp svg{width:16px;height:16px}
+/* the reply arrow (2026-12-14, Mott: "just an icon that only appears on hover, no box"): a bare icon at the right end of the
+   line's first row. It floats, so the text always wraps around its spot: it never covers a chat and nothing moves when it shows. */
+.ol .orp{float:right;width:22px;height:19px;margin:0 -4px 0 4px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#8a8a94;cursor:pointer;opacity:0;transition:opacity .12s,color .12s,transform .12s}
+.ol .orp svg{width:15px;height:15px}
+.ol .orp:focus-visible{opacity:1}
+.tchat.nosay .orp{display:none}   /* (signed out: nothing to reply with) */
 .ol.sel{background:rgba(255,255,255,.06)}
-.ol.sel .orp{display:flex}
-@media (hover:hover){.ol:hover{background:rgba(255,255,255,.06)}.ol:hover .orp{display:flex}.ol .orp:hover{background:var(--flame);color:#0f0b16}}
+.ol.sel .orp{opacity:1}
+.ol.orto{background:rgba(255,178,58,.1);box-shadow:inset 3px 0 0 rgba(255,178,58,.6)}   /* the line being replied to, while you type */
+.ol.orto .orp{opacity:1;color:var(--flame)}
+@media (hover:hover){.ol:hover{background:rgba(255,255,255,.06)}.ol.orto:hover{background:rgba(255,178,58,.14)}.ol:hover .orp{opacity:1}.ol .orp:hover{color:var(--flame);transform:scale(1.15)}}
+@media (hover:none){.ol .orp{width:30px;height:24px;margin-top:-2px}.ol .orp svg{width:18px;height:18px}}
 .ol .ohd{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#d9c8ff;font-weight:700;margin-bottom:2px}
 .oico{width:15px;height:15px;flex:0 0 auto;vertical-align:-3px}
 .ol.ohl{background:rgba(145,71,255,.22);box-shadow:inset 3px 0 0 #9147ff;padding-top:5px;padding-bottom:5px;margin:2px 0}
@@ -966,12 +974,27 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .ol.odel .om{color:#8a8a94;font-style:italic}
 .ol.oflash{animation:oflash 1.2s ease-out}
 @keyframes oflash{0%{background:rgba(255,178,58,.35)}100%{background:transparent}}
-.orbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:6px 8px 6px 10px;background:#1a1622;border-top:2px solid var(--line);font-size:13px;color:#adadb8;min-width:0}
+.orbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;background:#14101a;border-top:2px solid var(--line);box-shadow:inset 3px 0 0 rgba(255,178,58,.6);font-size:12.5px;color:#adadb8;min-width:0;cursor:pointer;animation:orin .14s ease-out}
+@keyframes orin{from{opacity:0;transform:translateY(4px)}}
+.orbar svg{color:var(--flame)}
 .orbar[hidden],.omodes[hidden]{display:none}
 .orbar span{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.orbar b{color:#efeff1}.orbar .oe{height:16px;vertical-align:middle}
-.orbar .orx{flex:0 0 auto;width:26px;height:26px;padding:0;border:0;background:transparent;color:#adadb8;font-size:20px;line-height:1;cursor:pointer;border-radius:3px}
+.orbar .orx{flex:0 0 auto;width:24px;height:24px;padding:0;border:0;background:transparent;color:#adadb8;font-size:20px;line-height:1;cursor:pointer;border-radius:3px}
 .orbar .orx:hover{background:rgba(255,255,255,.1);color:#fff}
 .omodes{flex:0 0 auto;padding:3px 10px;font-size:12px;color:#adadb8;background:#14101a;border-top:1px solid var(--line)}
+/* 7TV / BTTV / FFZ emotes (2026-12-14): zero-width ones (7TV's overlays, BTTV's hats) sit on top of the emote before them */
+.ol .ostk{display:inline-grid;vertical-align:middle;margin:-4px 1px -2px}
+.ol .ostk>.oe{grid-area:1/1;margin:0;justify-self:center;align-self:end}
+.ol .orh .ostk,.orbar .ostk{margin:-3px 0 -2px}.ol .orh .ostk>.oe,.orbar .ostk>.oe{height:16px}
+/* the @name / :emote list over the chat box, like Twitch's */
+.osend{position:relative}
+.oac{position:absolute;left:6px;right:6px;bottom:100%;margin-bottom:4px;z-index:5;max-height:260px;overflow-y:auto;background:#1f1a29;border:2px solid #39242d;border-radius:3px;box-shadow:0 -4px 14px rgba(0,0,0,.55);padding:3px;font-family:var(--body);font-size:14px;color:#efeff1}
+.oac[hidden]{display:none}
+.oac .oai{display:flex;align-items:center;gap:8px;min-height:32px;padding:3px 8px;border-radius:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oac .oai.on{background:rgba(255,178,58,.2);box-shadow:inset 3px 0 0 var(--flame)}
+@media (hover:hover){.oac .oai:hover{background:rgba(255,255,255,.08)}}
+.oac .oai img{height:26px;width:auto;max-width:56px;flex:0 0 auto}
+.oac .oai small{margin-left:auto;padding-left:8px;font-size:11px;color:#8a8a94}
 .room.online.ownchat .popchat{display:none}   /* (PCs keep the "Your chats come to life" line; the embed's way out isn't needed) */
 @media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .room.online.ownchat .chatfoot{display:none} }
 /* Twitch buttons follow Twitch's brand look: Twitch purple #9146FF, the white Glitch logo unaltered, plain sans text */
@@ -2816,6 +2839,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function ocRebadge(){ if(!ocLog) return; [].forEach.call(ocLog.querySelectorAll('.ol[data-bd]'),function(d){ var s=d.querySelector('.obs'), n=ocBadges(d.getAttribute('data-bd'));
     if(s){ if(n) s.outerHTML=n; else s.remove(); } else if(n){ var nm=d.querySelector('.ol-n'); if(nm) nm.insertAdjacentHTML('beforebegin',n); } }); }
   function ocLoadLists(roomId){
+    ocTpLoad(roomId);
     var g=oc24('bg');
     if(g){ ocBd.g=g; ocRebadge(); } else ocHelix('chat/badges/global').catch(function(){ return ocIvr('badges/global'); }).then(function(j){ var o=ocBdNorm(j); if(o){ ocBd.g=o; oc24('bg',o); ocRebadge(); } }).catch(function(){});
     if(!roomId||ocBd.cFor===roomId) return; ocBd.cFor=roomId; ocBd.c=null; ocCh.list=null;
@@ -2837,6 +2861,56 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(!tiers||!tiers.length||n<1) return ''; var t=tiers[0]; tiers.forEach(function(x){ if(n>=x.min) t=x; });
     return '<span class="ochr"><img class="oe" src="'+esc(t.u1)+'" srcset="'+esc(t.u2)+' 2x" alt="'+esc(word)+'" title="'+esc(word)+'"><b style="color:'+t.col+'">'+n+'</b></span>'; }
 
+  /* ---- 7TV / BTTV / FFZ emotes (2026-12-14, chatters asked for 7TV): the channel's own sets and the global ones, read
+     from each service's public API by the channel's Twitch id, drawn like the extensions draw them: a whole word, exact case.
+     Channel emotes win over global ones, 7TV before BTTV before FFZ (the order the 7TV extension uses). Kept in this browser
+     for an hour (streamers change their 7TV sets often). Each emote is kept as a short code (source letter + id) and only
+     ever drawn from that service's own CDN; a 7TV zero-width emote (and BTTV's hats) stacks on the emote before it.
+     Display only: nothing here reads what chat says beyond matching emote names, the same way Twitch's own emotes show. */
+  var ocTp={g:null,c:null,cFor:''};
+  var OCBZW={SoSnowy:1,IceCold:1,SantaHat:1,TopHat:1,ReinDeer:1,CandyCane:1,cvMask:1,cvHazmat:1};
+  function ocTpJ(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return null; }); }
+  function ocTpPut(o,n,k){ if(typeof n==='string'&&n&&n.length<=60&&!/\s/.test(n)&&!(n in o)) o[n]=k; }
+  function ocTp7(set,o){ (set&&set.emotes||[]).forEach(function(e){ var id=e&&e.id; if(!/^[0-9A-Za-z]{8,40}$/.test(id||'')) return;
+    ocTpPut(o,e.name,'7'+id+(((e.flags|0)&1)||((e.data&&e.data.flags|0)&256)?'!':'')); }); }
+  function ocTpB(a,o){ (a||[]).forEach(function(e){ if(e&&/^[0-9a-f]{24}$/.test(e.id||'')&&!e.modifier) ocTpPut(o,e.code,'b'+e.id+(OCBZW[e.code]?'!':'')); }); }
+  function ocTpF(a,o){ (a||[]).forEach(function(e){ if(e&&/^\d{1,12}$/.test(String(e.id))&&!e.modifier) ocTpPut(o,e.code,'f'+e.id); }); }
+  function ocTpCached(k){ try{ var r=JSON.parse(localStorage.getItem(OC24+k)||'null'); return r&&Date.now()-r.at<36e5?r.v:null; }catch(e){ return null; } }
+  function ocTpLoad(roomId){
+    var g=ocTpCached('tpg');
+    if(g){ ocTp.g=g; ocTpRetro(); }
+    else Promise.all([ocTpJ('https://7tv.io/v3/emote-sets/global'),ocTpJ('https://api.betterttv.net/3/cached/emotes/global'),ocTpJ('https://api.betterttv.net/3/cached/frankerfacez/emotes/global')])
+      .then(function(r){ var o={}; ocTp7(r[0],o); ocTpB(r[1],o); ocTpF(r[2],o); if(!r[0]&&!r[1]&&!r[2]) return; ocTp.g=o; oc24('tpg',o); ocTpRetro(); });
+    if(!/^\d+$/.test(roomId||'')||ocTp.cFor===roomId) return; ocTp.cFor=roomId; ocTp.c=null;
+    var c=ocTpCached('tpc:'+roomId);
+    if(c){ ocTp.c=c; ocTpRetro(); return; }
+    Promise.all([ocTpJ('https://7tv.io/v3/users/twitch/'+roomId),ocTpJ('https://api.betterttv.net/3/cached/users/twitch/'+roomId),ocTpJ('https://api.betterttv.net/3/cached/frankerfacez/users/twitch/'+roomId)])
+      .then(function(r){ if(ocTp.cFor!==roomId) return; var o={}; ocTp7(r[0]&&r[0].emote_set,o); if(r[1]) ocTpB((r[1].channelEmotes||[]).concat(r[1].sharedEmotes||[]),o); ocTpF(r[2],o);
+        ocTp.c=o; oc24('tpc:'+roomId,o); ocTpRetro(); });
+  }
+  function ocTpKey(w){ var c=ocTp.c, g=ocTp.g; return c&&Object.prototype.hasOwnProperty.call(c,w)?c[w]:g&&Object.prototype.hasOwnProperty.call(g,w)?g[w]:''; }
+  function ocTpUrls(k){ var t=k.charAt(0), id=k.slice(1).replace(/!$/,'');
+    if(t==='7') return ['https://cdn.7tv.app/emote/'+id+'/1x.webp','https://cdn.7tv.app/emote/'+id+'/2x.webp'];
+    if(t==='b') return ['https://cdn.betterttv.net/emote/'+id+'/1x','https://cdn.betterttv.net/emote/'+id+'/2x'];
+    return ['https://cdn.betterttv.net/frankerfacez_emote/'+id+'/1','https://cdn.betterttv.net/frankerfacez_emote/'+id+'/2']; }
+  function ocTpImg(w){ var k=ocTpKey(w); if(!k) return ''; var u=ocTpUrls(k);
+    return '<img class="oe otp'+(/!$/.test(k)?' ozw':'')+'" src="'+u[0]+'" srcset="'+u[1]+' 2x" alt="'+esc(w)+'" title="'+esc(w)+'" loading="lazy">'; }
+  /* a zero-width emote goes on top of the emote just before it (when there is one), like 7TV draws it */
+  function ocStack(root){ if(!root) return; [].forEach.call(root.querySelectorAll('img.ozw'),function(z){ var p=z.previousSibling, gap=null;
+    if(p&&p.nodeType===3&&!p.nodeValue.trim()){ gap=p; p=p.previousSibling; }
+    if(!p||p.nodeType!==1) return;
+    if(p.classList.contains('oe')&&!p.classList.contains('oj')){ var w=document.createElement('span'); w.className='ostk'; p.parentNode.insertBefore(w,p); w.appendChild(p); p=w; }
+    if(!p.classList.contains('ostk')) return; if(gap) gap.remove(); p.appendChild(z); }); }
+  /* lines already on screen when the lists arrive (history, the first few seconds): their plain words become emotes too */
+  function ocTpRetro(){ var L=ocLog; if(!L) return;
+    [].forEach.call(L.querySelectorAll('.ol .om, .ol .orh span'),function(m){ var tw2=document.createTreeWalker(m,NodeFilter.SHOW_TEXT,null), nodes=[], n;
+      while((n=tw2.nextNode())) if(!n.parentNode.closest('a,.omn,.ohd')) nodes.push(n);
+      var hit=false;
+      nodes.forEach(function(t){ var parts=t.nodeValue.split(/(\s+)/); if(!parts.some(function(w,i){ return !(i%2)&&w&&ocTpKey(w); })) return;
+        var sp=document.createElement('span'); sp.innerHTML=parts.map(function(w,i){ return i%2||!w?esc(w):ocTpImg(w)||esc(w); }).join('');
+        var f=document.createDocumentFragment(); while(sp.firstChild) f.appendChild(sp.firstChild); t.parentNode.replaceChild(f,t); hit=true; });
+      if(hit) ocStack(m); }); }
+
   /* ---- emoji: the Fluent 3D set (Microsoft, MIT), file name = code points joined by '-'. A missing one falls back to the plain character. */
   var OCEMO='https://cdn.jsdelivr.net/npm/@lobehub/fluent-emoji-3d@1.1.0/assets/';
   var ocEmoRe=null; try{ ocEmoRe=new RegExp('(?:[\\u{1F1E6}-\\u{1F1FF}]{2}|[#*0-9]\\uFE0F?\\u20E3|\\p{Extended_Pictographic}\\uFE0F?\\p{Emoji_Modifier}?(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?\\p{Emoji_Modifier}?)*)','gu'); }catch(e){}
@@ -2850,6 +2924,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(/^https?:\/\/\S+$/.test(w)) return '<a href="'+esc(w)+'" target="_blank" rel="noopener nofollow">'+esc(w)+'</a>';
     var m=/^@([A-Za-z0-9_]{2,25})(.*)$/.exec(w); if(m) return '<span class="omn'+(tw.login&&m[1].toLowerCase()===tw.login?' you':'')+'" data-n="'+esc(m[1])+'">@'+esc(m[1])+'</span>'+ocEmoji(m[2]);
     if(bits){ var c=ocCheer(w); if(c) return c; }
+    var tp=ocTpImg(w); if(tp) return tp;
     return ocEmoji(w); }).join(''); }
   function ocBody(text,emotes,mine,o){ o=o||{}; var ch=Array.from(text), spans=[], skip=o.skip||0, big=o.big;
     if(emotes) emotes.split('/').forEach(function(e){ var c=e.indexOf(':'), id=e.slice(0,c); if(c<1||!/^[A-Za-z0-9_]+$/.test(id)) return;
@@ -2873,7 +2948,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(nm.toLowerCase()!==login&&login) nm=login;   /* names in other alphabets: show the plain login */
     var pl=tags['reply-parent-user-login'], pn=tags['reply-parent-display-name']||pl;
     if(pl&&tags['reply-parent-msg-body']!=null){
-      h+='<div class="orh" data-p="'+esc(tags['reply-parent-msg-id']||'')+'">'+OCRP+'<span>Replying to <b>@'+esc(pn)+'</b>: '+ocEmoji(String(tags['reply-parent-msg-body']).slice(0,200))+'</span></div>';
+      h+='<div class="orh" data-p="'+esc(tags['reply-parent-msg-id']||'')+'">'+OCRP+'<span>Replying to <b>@'+esc(pn)+'</b>: '+ocText(String(tags['reply-parent-msg-body']).slice(0,200))+'</span></div>';
       var pre='@'+pl.toLowerCase()+' '; if(text.slice(0,pre.length).toLowerCase()===pre) skip=Array.from(text.slice(0,pre.length)).length; }
     h+=ocBadges(tags.badges)+'<b class="ol-n" style="color:'+col+'">'+esc(nm)+'</b>'+(act?' ':'<span class="oc">: </span>')
       +'<span class="om"'+(act?' style="color:'+col+'"':'')+'>'+ocBody(text,tags.emotes,mine,{skip:skip,bits:+tags.bits>0,big:msgId==='gigantified-emote-message'})+'</span>';
@@ -2881,13 +2956,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function ocMsg(tags,login,text,mine){ var act=/^\x01ACTION ([\s\S]*)\x01$/.exec(text); if(act) text=act[1];
     var d=document.createElement('div'), msgId=tags['msg-id']||'', hl=msgId==='highlighted-message', rw=!!tags['custom-reward-id'], bits=+tags.bits>0, h='';
     d.className='ol'+(act?' me':'')+(mine?' mine':'')+(hl?' ohl':'')+(rw&&!hl?' orw':'')+(bits?' obits':'')+(msgId==='animated-message'?' oani':'')
-      +(!mine&&tw.login&&new RegExp('(^|\\W)@'+tw.login+'(\\W|$)','i').test(text)?' at':'')+(tags['reply-parent-user-login']&&tw.login&&tags['reply-parent-user-login']===tw.login&&!mine?' at':'');
+      +(!mine&&tw.login&&new RegExp('(^|[^\\w@])@?'+tw.login+'(\\W|$)','i').test(text)?' at':'')+(tags['reply-parent-user-login']&&tw.login&&tags['reply-parent-user-login']===tw.login&&!mine?' at':'');
     d.setAttribute('data-u',login); if(tags.id) d.setAttribute('data-id',tags.id); if(tags.badges) d.setAttribute('data-bd',tags.badges);
     if(hl) h+='<div class="ohd">Redeemed Highlight My Message</div>';
     else if(rw) h+='<div class="ohd">'+OCPT+'Redeemed a channel point reward</div>';
     if(bits) h+='<div class="ohd obh">'+OCBT+'Cheered '+(+tags.bits)+' bit'+(+tags.bits===1?'':'s')+'</div>';
-    d.innerHTML=h+ocLineHtml(tags,login,text,mine,act)+(tags.id||mine?'<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>':'');
-    d.oc={id:tags.id||'',login:login,name:tags['display-name']||login,text:text};
+    d.innerHTML=(tags.id?'<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>':'')+h+ocLineHtml(tags,login,text,mine,act);
+    ocStack(d); d.oc={id:tags.id||'',login:login,name:tags['display-name']||login,text:text};
     ocSeen(login,tags['display-name']||login); ocAdd(d); return d; }
   /* subs, gifts, raids, announcements, Bits badge tiers ... : Twitch's own wording (system-msg), as a card like Twitch's */
   var OCPT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 6a4 4 0 014 4h-2a2 2 0 00-2-2V6z"/><path fill="currentColor" fill-rule="evenodd" d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm2 0a6 6 0 1112 0 6 6 0 01-12 0z" clip-rule="evenodd"/></svg>';
@@ -2899,7 +2974,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       d.className='ol oun oann'; d.style.setProperty('--oa',col); h='<div class="ohd">'+OCST+'Announcement</div>'; if(text) h+='<div>'+ocLineHtml(t,login,text,false,false)+'</div>'; }
     else { if(!sys&&!text) return; var kind=/raid/.test(id)?'oraid':/sub|gift|upgrade|paidupgrade|primepaid|standardpayforward|communitypayforward/.test(id)?'osub':'';
       d.className='ol oun '+kind; h='<div class="ohd">'+(kind==='oraid'?'':OCST)+esc(sys)+'</div>'; if(text) h+='<div class="oub">'+ocLineHtml(t,login,text,false,false)+'</div>'; }
-    d.innerHTML=h; if(t.id) d.setAttribute('data-id',t.id); d.setAttribute('data-u',login); if(t.badges&&text) d.setAttribute('data-bd',t.badges);
+    d.innerHTML=h; ocStack(d); if(t.id) d.setAttribute('data-id',t.id); d.setAttribute('data-u',login); if(t.badges&&text) d.setAttribute('data-bd',t.badges);
     if(login) ocSeen(login,t['display-name']||login); ocAdd(d); }
   function ocDel(d){ if(!d||d.classList.contains('odel')) return; d.classList.add('odel'); var m=d.querySelector('.om'); if(m) m.innerHTML='&lt;message deleted&gt;'; var r=d.querySelector('.orp'); if(r) r.remove(); if(ocReply&&d.oc&&ocReply.id===d.oc.id) ocReplyTo(null); }
 
@@ -2919,7 +2994,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       ocModes(); return; }
     if(c==='USERSTATE'||c==='GLOBALUSERSTATE'){ if(t['display-name']) tw.name=t['display-name']; if(t.color) tw.color=t.color; if(c==='USERSTATE') tw.badges=t.badges||'';
       /* Twitch answers each line we send with a USERSTATE carrying its id: our own line can then be replied to and deleted like anyone's */
-      if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(!mine.querySelector('.orp')) mine.insertAdjacentHTML('beforeend','<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'); } }
+      if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(!mine.querySelector('.orp')) mine.insertAdjacentHTML('afterbegin','<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'); } }
       return; }
     if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old) ocKeep(l); ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
     if(c==='USERNOTICE'){ if(!old) ocKeep(l); ocNotice(t,a[1]||''); return; }
@@ -2974,10 +3049,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the chat modes Twitch reports (slow, followers-only, subs-only, emote-only), shown in the box like Twitch does */
   function ocModes(){ var inp=$('otext'), m=[]; if(ocRoom.slow) m.push('Slow mode '+ocRoom.slow+'s'); if(ocRoom.foll>=0) m.push('Followers-only'); if(ocRoom.subs) m.push('Subscribers-only'); if(ocRoom.emote) m.push('Emote-only');
     var b=$('omodes'); if(b){ b.textContent=m.join(' · '); b.hidden=!m.length; } if(inp) inp.placeholder=ocReply?'Send a reply':'Send a message'; }
-  function ocReplyTo(o){ ocReply=o&&o.id?o:null; var b=$('orbar'); if(!b) return;
+  function ocFind(id){ return id&&ocLog?[].filter.call(ocLog.querySelectorAll('.ol[data-id]'),function(d){ return d.getAttribute('data-id')===id; })[0]:null; }
+  function ocJump(id){ var p=ocFind(id); if(p){ p.scrollIntoView({block:'center',behavior:'smooth'}); p.classList.remove('oflash'); void p.offsetWidth; p.classList.add('oflash'); } }
+  function ocReplyTo(o){ var same=o&&ocReply&&o.id===ocReply.id; ocReply=o&&o.id&&!same?o:null; var b=$('orbar'); if(!b) return;   /* (the arrow again on the same line: never mind) */
+    if(ocLog){ var was=ocLog.querySelector('.ol.orto'); if(was) was.classList.remove('orto'); var sl=ocLog.querySelector('.ol.sel'); if(sl) sl.classList.remove('sel'); }
     if(!ocReply){ b.hidden=true; b.innerHTML=''; ocModes(); return; }
-    b.innerHTML=OCRP+'<span>Replying to <b>@'+esc(ocReply.name)+'</b>: '+ocEmoji(ocReply.text.slice(0,140))+'</span><button type="button" class="orx" aria-label="Cancel reply" title="Cancel reply">&times;</button>';
-    b.hidden=false; ocModes(); var inp=$('otext'); if(inp) inp.focus(); }
+    var tl=ocFind(ocReply.id); if(tl) tl.classList.add('orto');
+    b.innerHTML=OCRP+'<span>Replying to <b>@'+esc(ocReply.name)+'</b>: '+ocText(ocReply.text.slice(0,140))+'</span><button type="button" class="orx" aria-label="Cancel reply" title="Cancel reply">&times;</button>';
+    ocStack(b); b.hidden=false; ocModes(); var inp=$('otext'); if(inp) inp.focus(); }
   function ocStart(box){ box.classList.add('own'); $('room').classList.add('ownchat'); ocTry=0; ocStuck=false; ocUsers=[];
     box.innerHTML='<div class="olog" id="olog" role="log"></div><button type="button" class="onew" id="onew" hidden>New messages</button>'
       +'<div class="orbar" id="orbar" hidden></div><div class="omodes" id="omodes" hidden></div>'
@@ -2995,10 +3074,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(!line) return;
       if(el.closest('.orp')){ e.preventDefault(); if(line.oc) ocReplyTo(line.oc); return; }
       var n=el.closest('.ol-n,.omn'); if(n&&tw.tok){ var nm=n.classList.contains('omn')?n.getAttribute('data-n'):n.textContent, inp=$('otext'); if(inp&&nm){ var v=inp.value; inp.value=(v&&!/\s$/.test(v)?v+' ':v)+'@'+nm+' '; inp.focus(); } return; }
-      var rh=el.closest('.orh'); if(rh){ var pid=rh.getAttribute('data-p'), p=pid&&[].filter.call(ocLog.querySelectorAll('.ol[data-id]'),function(d){ return d.getAttribute('data-id')===pid; })[0];
-        if(p){ p.scrollIntoView({block:'center',behavior:'smooth'}); p.classList.remove('oflash'); void p.offsetWidth; p.classList.add('oflash'); } return; }
-      if(!line.classList.contains('sys')){ var was=ocLog.querySelector('.ol.sel'); if(was&&was!==line) was.classList.remove('sel'); line.classList.toggle('sel'); } });
-    $('orbar').addEventListener('click',function(e){ if(e.target.closest('.orx')) ocReplyTo(null); });
+      var rh=el.closest('.orh'); if(rh){ ocJump(rh.getAttribute('data-p')); return; }
+      /* phones have no hover: a tap on a line shows its arrow. With a mouse the arrow is already there, a click does nothing. */
+      if(!line.classList.contains('sys')&&window.matchMedia&&window.matchMedia('(hover:none)').matches){ var was=ocLog.querySelector('.ol.sel'); if(was&&was!==line) was.classList.remove('sel'); line.classList.toggle('sel'); } });
+    $('orbar').addEventListener('click',function(e){ if(e.target.closest('.orx')){ ocReplyTo(null); var i2=$('otext'); if(i2) i2.focus(); } else if(ocReply) ocJump(ocReply.id); });
     /* the Chat button sends and puts the keyboard away; the keyboard's own send key sends and keeps it up; and Safari's
        Done (the tick above the keyboard) sends too: that's the box losing focus with nothing on the page having been touched */
     var btnAt=0, touchAt=0;
@@ -3008,28 +3087,64 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     $('osend').addEventListener('focusout',function(e){ var inp=$('otext'); if(e.target!==inp||!inp.value.trim()) return;
       setTimeout(function(){ if(document.activeElement===inp||Date.now()-touchAt<700||document.hidden||!document.hasFocus()||!ocLog) return; ocSubmit(); },80); });
     $('osend').addEventListener('submit',function(e){ e.preventDefault(); ocSubmit(); });   /* (the keyboard stays up after sending: Mott 2026-11-23) */
-    /* Tab finishes a name, like Twitch: "@mo" + Tab -> "@Mottafierr " (repeat Tab for the next match) */
-    var tab=null;
+    /* typing "@" lists the chatters (most recent first) and ":" + two letters lists emotes (7TV, BTTV, FFZ, and the Twitch
+       ones seen in this chat), over the box like Twitch / 7TV do: arrows move, Tab or Enter picks, Esc closes, a tap picks.
+       Tab with no list open finishes a name or emote in place, like Twitch: "@mo" + Tab -> "@Mottafier " (Tab again: next match). */
+    var tab=null, ac=null;
+    function acWord(inp){ var v=inp.value, end=inp.selectionStart==null?v.length:inp.selectionStart, w=/(^|\s)([@:]?)([^\s@:]*)$/.exec(v.slice(0,end));
+      return w?{v:v,end:end,st:end-w[2].length-w[3].length,at:w[2],q:w[3]}:null; }
+    function acEmotes(q,prefixOnly){ var lq=q.toLowerCase(), seen={}, a=[], b=[];
+      [ocTp.c,ocTp.g,ocEm].forEach(function(o){ if(o) Object.keys(o).forEach(function(n){ if(seen[n]) return; seen[n]=1; var i=n.toLowerCase().indexOf(lq);
+        if(i===0) a.push(n); else if(i>0&&!prefixOnly) b.push(n); }); });
+      var by=function(x,y){ return x.length-y.length||(x<y?-1:1); }; return a.sort(by).concat(b.sort(by)); }
+    function acUsers(q){ var lq=q.toLowerCase(), h=ocUsers.filter(function(u){ return u.indexOf(lq)===0&&u!==tw.login; }), ch=channel&&channel.toLowerCase();
+      if(ch&&ch!==tw.login&&ch.indexOf(lq)===0&&h.indexOf(ch)<0) h.push(ch); return h; }
+    function acImg(n){ var tp=ocTpKey(n); if(tp) return '<img src="'+ocTpUrls(tp)[0]+'" alt="" loading="lazy">';
+      return ocEm[n]?'<img src="https://static-cdn.jtvnw.net/emoticons/v2/'+ocEm[n]+'/default/dark/1.0" alt="" loading="lazy">':''; }
+    function acSrc(n){ var k=ocTpKey(n); return k?{'7':'7TV',b:'BTTV',f:'FFZ'}[k.charAt(0)]:'Twitch'; }
+    function acBox(){ var f=$('osend'), b=$('oac'); if(!b&&f){ b=document.createElement('div'); b.className='oac'; b.id='oac'; b.hidden=true; b.setAttribute('role','listbox'); f.insertBefore(b,f.firstChild);
+      b.addEventListener('mousedown',function(e){ e.preventDefault(); });
+      b.addEventListener('click',function(e){ var it=e.target.closest('.oai'); if(it&&ac){ acPick(+it.getAttribute('data-i')); } }); } return b; }
+    function acClose(){ ac=null; var b=$('oac'); if(b){ b.hidden=true; b.innerHTML=''; } }
+    function acDraw(){ var b=acBox(); if(!b||!ac) return;
+      b.innerHTML=ac.items.map(function(n,i){ return '<div class="oai'+(i===ac.i?' on':'')+'" role="option" data-i="'+i+'">'+(ac.at==='@'?'<span>@'+esc(ocUsers[n]||n)+'</span>':acImg(n)+'<span>'+esc(n)+'</span><small>'+acSrc(n)+'</small>')+'</div>'; }).join('');
+      b.hidden=false; var on=b.querySelector('.oai.on'); if(on&&on.scrollIntoView) on.scrollIntoView({block:'nearest'}); }
+    function acUpdate(){ var inp=$('otext'); if(!inp||document.activeElement!==inp){ acClose(); return; } var w=acWord(inp);
+      var items=!w||!w.at?[]:w.at==='@'?acUsers(w.q):w.q.length>=2?acEmotes(w.q):[];
+      if(!items.length){ acClose(); return; } ac={at:w.at,st:w.st,items:items.slice(0,25),i:0}; acDraw(); }
+    function acPick(i){ var inp=$('otext'); if(!ac||!inp) return; var n=ac.items[i]; if(n==null){ acClose(); return; }
+      var w=acWord(inp), st=w?w.st:ac.st, end=w?w.end:inp.value.length, put=(ac.at==='@'?'@'+(ocUsers[n]||n):n)+' ';
+      var rest=inp.value.slice(end).replace(/^\s+/,''); inp.value=inp.value.slice(0,st)+put+rest; var c=st+put.length; try{ inp.setSelectionRange(c,c); }catch(e){}
+      acClose(); tab=null; inp.focus(); }
+    $('osend').addEventListener('input',function(e){ if(e.target===$('otext')){ tab=null; acUpdate(); } });
+    $('osend').addEventListener('focusout',function(e){ if(e.target===$('otext')) setTimeout(function(){ if(document.activeElement!==$('otext')) acClose(); },150); });
     $('osend').addEventListener('keydown',function(e){ var inp=$('otext'); if(e.target!==inp) return;
-      if(e.key==='Escape'&&ocReply){ ocReplyTo(null); return; }
+      if(ac){ var n=ac.items.length;
+        if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); ac.i=(ac.i+(e.key==='ArrowDown'?1:n-1))%n; acDraw(); return; }
+        if(e.key==='Tab'||e.key==='Enter'){ e.preventDefault(); acPick(ac.i); return; }
+        if(e.key==='Escape'){ e.preventDefault(); acClose(); return; } }
+      if((e.key==='Escape'||(e.key==='Backspace'&&!inp.value))&&ocReply){ ocReplyTo(null); return; }
       if(e.key!=='Tab'){ tab=null; return; } var v=inp.value, end=inp.selectionStart; if(end!==v.length) return;
-      if(!tab){ var w=/(^|\s)(@?)([A-Za-z0-9_]+)$/.exec(v); if(!w) return; var at=w[2], pre=w[3].toLowerCase();
-        var hits=ocUsers.filter(function(u){ return u.indexOf(pre)===0&&u!==tw.login; }); if(!hits.length) return;
-        tab={base:v.slice(0,v.length-w[2].length-w[3].length),at:at,hits:hits,i:-1}; }
-      e.preventDefault(); tab.i=(tab.i+1)%tab.hits.length; var u=tab.hits[tab.i]; inp.value=tab.base+tab.at+(ocUsers[u]||u)+' '; });
+      if(!tab){ var w=/(^|\s)(@?)([^\s@]+)$/.exec(v); if(!w) return; var at=w[2], q=w[3], hits;
+        hits=at||/^[A-Za-z0-9_]+$/.test(q)?acUsers(q):[];
+        hits=hits.map(function(u){ return {u:u}; }); if(!at) hits=hits.concat(acEmotes(q,true).map(function(n){ return {e:n}; }));
+        if(!hits.length) return;
+        tab={base:v.slice(0,v.length-at.length-q.length),at:at,hits:hits,i:-1}; }
+      e.preventDefault(); tab.i=(tab.i+1)%tab.hits.length; var h=tab.hits[tab.i];
+      inp.value=tab.base+(h.e?h.e:tab.at+(ocUsers[h.u]||h.u))+' '; });
     function ocSubmit(){ var inp=$('otext'); if(!inp) return; var t=inp.value.replace(/[\r\n]+/g,' ').trim(); if(!t) return;
       if(!ocS||ocS.readyState!==1||!tw.ok){ ocSys('Chat is still connecting. Try again in a moment.'); return; }
       var now=Date.now(); if(now-ocLast<1200) return; ocLast=now;
       var rp=ocReply&&/^[A-Za-z0-9-]{1,64}$/.test(ocReply.id)?ocReply:null, tags={'display-name':tw.name||tw.login,color:tw.color,badges:tw.badges};
       if(rp){ if(t.toLowerCase().indexOf('@'+rp.login+' ')!==0) t='@'+rp.login+' '+t;
         tags['reply-parent-msg-id']=rp.id; tags['reply-parent-user-login']=rp.login; tags['reply-parent-display-name']=rp.name; tags['reply-parent-msg-body']=rp.text; }
-      ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null;
+      ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null; acClose();
       ocSent.push(ocMsg(tags,tw.login,t,true)); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); if(!ocHold) ocLog.scrollTop=ocLog.scrollHeight;
       ocKeep('@'+Object.keys(tags).map(function(k){ return k+'='+ocTagV(tags[k]); }).join(';')+';tmi-sent-ts='+Date.now()+' :'+tw.login+'!'+tw.login+'@'+tw.login+'.tmi.twitch.tv PRIVMSG #'+channel.toLowerCase()+' :'+t); }
     drawSend(); ocHistory();
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
-  function drawSend(){ var f=$('osend'), sb=$('settw'); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
+  function drawSend(){ var f=$('osend'), sb=$('settw'); var bx=$('tchat'); if(bx) bx.classList.toggle('nosay',!tw.tok); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
     if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } ocReplyTo(null); }
     else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login (2026-12-10): Twitch's own page in a small window over this one (twitch-sign.js); the page keeps
