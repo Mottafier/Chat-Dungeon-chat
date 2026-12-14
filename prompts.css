@@ -20,8 +20,6 @@ svg.pi{display:inline-block;vertical-align:middle;shape-rendering:crispEdges;fle
 .pseal .fl.l{transform:translateY(-3px)}
 .pseal .fl.r{transform:translateY(3px)}
 .ps{display:inline-flex;gap:2px;align-items:center;vertical-align:middle}
-.ps.k4{filter:drop-shadow(0 0 3px #ff9a2a)}
-.ps.k5{filter:drop-shadow(0 0 3px #ff5a2a) drop-shadow(0 0 7px #ff2a2a)}
 img.psp{image-rendering:pixelated;display:block;object-fit:contain}   /* (a creature keeps its own proportions, whatever box it sits in) */
 .psp.none{display:flex;align-items:center;justify-content:center;font:400 20px var(--pq-num);color:#4a3d5c;background:#0d0a12;border:2px dashed #2c2438;box-sizing:border-box}
 .bdgi{display:inline-flex}
@@ -177,4 +175,4 @@ html.pq-open{overflow:hidden}
 .pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
 @media (max-width:1100px){ .pq-gF{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:18px;height:18px;margin:0 -2px !important} .pq-tu{font-size:19px} .pq-tu small{display:none} }
+@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:15px} .pq-tu{font-size:19px} .pq-tu small{display:none} }
