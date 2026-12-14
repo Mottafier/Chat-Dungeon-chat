@@ -157,7 +157,7 @@ html.pq-open{overflow:hidden}
 
 /* Originals: a gallery of tiles, each painted in its enemy's card look (Mott 2026-12-13, round 3 "B") */
 .pq-gal{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.pq-gF{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:46px 46px;padding:28px 36px 34px;align-content:start}
+.pq-gF{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:74px 46px;padding:28px 40px 60px 36px;align-content:start}
 .pcard.pq-tF{display:flex;flex-direction:column;align-items:stretch;gap:0;height:280px;padding:10px 12px 12px;box-sizing:border-box;cursor:pointer;border:0;background:none;min-width:0;max-width:none;font:14px/1.3 Inter,system-ui,sans-serif;text-align:center}
 .pq-tF>span{position:relative;z-index:1}
 .pq-tF:hover,.pq-tF:focus-visible{filter:brightness(1.12);transform:translateY(-2px)}
@@ -166,7 +166,10 @@ html.pq-open{overflow:hidden}
 .pq-tb{display:flex;gap:3px;justify-self:start;align-items:center}
 .pq-tp .ps{justify-self:center;grid-column:2}
 .pq-tb.r{justify-self:end;grid-column:3}
-.pq-tpl .pq-tu{font-size:17px;color:var(--pq-fl,#ffb23a);background:none !important;box-shadow:none !important;padding:0 !important}
+/* its uses are not part of the card: a big number hanging off the bottom right corner (Mott 2026-12-14, his pick A, "a bit lower") */
+.pcard.pq-tF>.pq-th{position:absolute;z-index:5;right:-14px;bottom:-36px;font:400 40px/1 var(--pq-num);color:var(--pq-fl,#ffb23a);white-space:nowrap;pointer-events:none;
+  text-shadow:3px 0 0 #000,-3px 0 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000,0 6px 0 #000}
+.pq-th small{font:500 13px var(--pq-disp);margin-left:6px;color:#fff}
 .pq-tu{font:400 22px/1 var(--pq-num);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000}
 .pq-tu small{font:500 11px var(--pq-disp);margin-left:5px;opacity:.85}
 .pq-tF .ps{filter:drop-shadow(0 2px 0 #000)}
@@ -180,17 +183,21 @@ html.pq-open{overflow:hidden}
 .pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
 @media (max-width:1100px){ .pq-gF{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:17px} .pq-tu{font-size:19px} .pq-tu small{display:none} }
+@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:17px} .pcard.pq-tF>.pq-th{font-size:30px;bottom:-28px;right:-8px} .pq-gF{gap:54px 22px} }
 
 /* Text plates (Mott 2026-12-14): words laid straight on a painted card background (Originals and maker tiles,
-   leaderboard rows) sit in a box of that background's darkest colour (--pk, set by cards.js paint): one box for the
-   name with its prompt, one for each number. */
-.pcard:not(.classic) :is(.pq-tu,.pq-tpl,.nm,.ppl,.us,.rk){background:var(--pk,transparent);box-shadow:0 0 0 2px var(--pk,transparent);padding:5px 10px}
+   leaderboard rows) sit on a plate of that background's darkest colour (--pk, set by cards.js paint). Each piece of
+   text has its own plate (never one box round a name and its prompt), and a plate hugs its words line by line:
+   i.pk is the inline run of text, its background cloned on every line it wraps to. */
+.pk{font-style:inherit}
+.pcard:not(.classic) .pk{background:var(--pk,transparent);padding:1px 5px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.pcard:not(.classic) :is(.ppl,.us,.rk){background:var(--pk,transparent);padding:1px 5px 2px}
 .pcard:not(.classic) :is(.pq-tu,.pq-tpl b,.pq-tq,.nm b,.nm .q,.nm .by,.ppl,.us,.rk){text-shadow:none}
-.pcard:not(.classic) .pq-tpl{align-self:center;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 12px 7px}
-.pcard:not(.classic) .pq-tq{min-height:0}
-.pcard:not(.classic) .pq-tu{padding:3px 7px}
-.pcard:not(.classic) .nm{justify-self:start;max-width:100%;box-sizing:border-box}
-.pcard:not(.classic) .nm .by{opacity:.85}
+.pcard:not(.classic) :is(.pq-tpl b,.nm b){overflow:visible;white-space:normal}
+.pcard:not(.classic) .pq-tpl{gap:5px}
+.pcard:not(.classic) .pq-tq{min-height:0;line-height:1.45;padding:1px 0 2px}
+.pcard:not(.classic) .nm{gap:6px}
+.pcard:not(.classic) .nm .q{line-height:1.45;padding:1px 0 2px}
+.pcard:not(.classic) .nm .by{opacity:1}
 .pcard:not(.classic) :is(.ppl,.us){justify-self:end}
-.pcard:not(.classic) .rk{justify-self:center;padding:2px 7px}
+.pcard:not(.classic) .rk{justify-self:center}
