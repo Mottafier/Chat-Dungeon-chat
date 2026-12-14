@@ -27,7 +27,7 @@
 .bd-r.pcard .ppl,.bd-r.pcard .us{color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000}
 .bd-r.pcard .ppl b{color:#fff}
 .bd-r.pcard .us b{text-shadow:0 2px 0 #000,0 0 8px #000}
-.bd-list0:has(.bd-r.pcard){gap:22px;padding:8px 6px}
+.bd-list0:has(.bd-r.pcard){gap:40px;padding:14px 6px 20px}   /* (Mott 2026-12-14: space between them, so each box floats on its own rather than sitting in a list) */
 .bd-r .ppl{font:500 12px var(--display);color:var(--parch-dim);text-align:right;white-space:nowrap}
 .bd-r .ppl b{font:400 19px var(--digits);color:#c9b8dc;margin-right:3px}
 .bd-r .us{font:500 12px var(--display);color:var(--parch-dim);text-align:right;white-space:nowrap}
@@ -68,7 +68,7 @@
 .bd-mh .bd-tiles{margin-left:auto}
 .bd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* a maker's originals: the Originals tiles (prompts.css .pq-tF), each a link to its enemy with Copy under it */
-.bd-g4{gap:34px 34px;padding:10px 6px}
+.bd-g4{gap:48px 44px;padding:16px 6px}
 .pcard.pq-tF.bd-t{height:auto;min-height:310px;cursor:default}
 .bd-t>:not(canvas){position:relative;z-index:1}
 .bd-t a{text-decoration:none;color:#fff}
