@@ -3,7 +3,7 @@
    - enemies.html: the leaderboard (#board): Most used / This week / Rising / Newest, and Top makers (?view=makers).
    - enemy.html: once enemies.js has drawn the enemy (event 'cd-enemy'), its prompt: the maker's card with its badges,
      rank, uses, people, dungeons, Copy prompt (into one of your 4 quick prompts), Share, who used it most, spin-offs.
-   - maker.html?who=name: one maker's originals.
+   - maker.html?who=name: one maker's originals, on the card wheel (wheel.js).
    Database (creations.sql "Prompts and Originals"): prompt_board, top_makers, prompt_page, maker_page, readable signed
    out; prompts_state + quick_prompt_set need the site sign-in (localStorage cdTokName / cdTok, as the streamer page).
    Before the database has these, the leaderboard stays hidden and the enemy page shows what it always did.
@@ -126,11 +126,12 @@
       var h='<div class="bd-mh"><span class="av big">'+esc(m.who.charAt(0).toUpperCase())+'</span><div class="bd-mn"><h1>'+esc(m.who)+'</h1>'+
         ((m.badges||[]).length?'<div class="bd-medals">'+m.badges.map(function(id){ var x=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span title="'+esc(x?x.name:id)+'">'+K.badge(id,2)+'</span>'; }).join('')+'</div>':'')+'</div>'+
         '<div class="bd-tiles t3"><div><b>#'+N(m.rank)+'</b><span>top makers</span></div><div><b>'+N(m.originals)+'</b><span>originals</span></div><div><b>'+N(m.uses)+'</b><span>uses</span></div></div></div>'+
-        '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<a href="'+K.href(p)+'" class="pq-tF bd-t'+boxed(p.look)+'>'+
-          '<span class="pq-tp">'+K.stars(p.danger,3)+'</span>'+
-          '<span class="pq-tsp">'+K.sprite(p.sprite,116,'')+'</span>'+
-          '<span class="pq-tpl"><b'+(seal1(p.look,0)?' class="hb"':'')+'>'+(seal1(p.look,0)?'<span class="pq-nb l">'+seal1(p.look,0)+'</span>':'')+'<i class="pk">'+esc(name(p))+'</i>'+(seal1(p.look,1)?'<span class="pq-nb r">'+seal1(p.look,1)+'</span>':'')+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></span><span class="pq-th">'+N(p.uses)+'<small>uses</small></span></a>'; }).join('')+'</div>';
+        '<div class="wk" id="mwheel"></div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
+      /* the cards ride the wheel (wheel.js); a flipped card asks for its creature's moves and parts */
+      if(window.CDWHEEL) window.CDWHEEL.mount($('mwheel'),m.list||[],{design:function(id){
+        return fetch(DB+'creations?select=abilities:design->abilities,parts:design->parts&id=eq.'+(+id)+'&type=eq.enemy&limit=1',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
+          .then(function(r){ return r.json(); }).then(function(r){ return r&&r[0]||{}; }); }});
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });
   }
 })();
