@@ -178,13 +178,14 @@ html.pq-open{overflow:hidden}
 @media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:17px} .pq-tu{font-size:19px} .pq-tu small{display:none} }
 
 /* Text plates (Mott 2026-12-14): words laid straight on a painted card background (Originals and maker tiles,
-   leaderboard rows) sit in a box of that background's darkest colour (--pk, set by cards.js paint). */
-.pcard:not(.classic) :is(.pq-tu,.pq-tpl b,.pq-tq,.nm b,.nm .q,.nm .by,.ppl,.us,.rk){background:var(--pk,transparent);box-shadow:0 0 0 3px var(--pk,transparent);text-shadow:none;padding-left:3px;padding-right:5px}
-.pcard:not(.classic) .pq-tpl{align-items:center;gap:9px}
-.pcard:not(.classic) :is(.pq-tpl b,.pq-tq){max-width:calc(100% - 8px);min-height:0}
-.pcard:not(.classic) .pq-tu{padding:1px 3px}
-.pcard:not(.classic) .nm{align-items:flex-start;gap:8px}
-.pcard:not(.classic) .nm :is(b,.q,.by){max-width:100%}
-.pcard:not(.classic) .nm .by{opacity:1}
+   leaderboard rows) sit in a box of that background's darkest colour (--pk, set by cards.js paint): one box for the
+   name with its prompt, one for each number. */
+.pcard:not(.classic) :is(.pq-tu,.pq-tpl,.nm,.ppl,.us,.rk){background:var(--pk,transparent);box-shadow:0 0 0 2px var(--pk,transparent),0 0 0 4px rgba(0,0,0,.35);padding:5px 10px}
+.pcard:not(.classic) :is(.pq-tu,.pq-tpl b,.pq-tq,.nm b,.nm .q,.nm .by,.ppl,.us,.rk){text-shadow:none}
+.pcard:not(.classic) .pq-tpl{align-self:center;max-width:calc(100% - 24px);box-sizing:border-box;padding:6px 12px 7px}
+.pcard:not(.classic) .pq-tq{min-height:0}
+.pcard:not(.classic) .pq-tu{padding:3px 7px}
+.pcard:not(.classic) .nm{justify-self:start;max-width:100%;box-sizing:border-box}
+.pcard:not(.classic) .nm .by{opacity:.85}
 .pcard:not(.classic) :is(.ppl,.us){justify-self:end}
-.pcard:not(.classic) .rk{justify-self:center;padding:0 4px}
+.pcard:not(.classic) .rk{justify-self:center;padding:2px 7px}
