@@ -10,9 +10,8 @@
         daily:[{id,title,n,of,state:'open'|'done'|'got'|'shut', reward:{kind:'rubies',n}}],
         quests:[{id,group,title,n,of,state, reward:{kind:'rubies'|'egg'|'frame'|'bg'|'effect',n,id}}]}
      quest_claim(q_name,q_token,q_id) -> the same shape. Errors: 'not done', 'claimed', 'no account', 'egg prompt'.
-     An EGG reward (Dropship I) is claimed with what it should hatch into (Mott 2026-12-04): a big "You got an Egg!" popup in
-     the middle of the screen asks for it, and only that claims the quest: quest_claim_egg(q_name,q_token,q_id,q_text) ->
-     {quests, team (team_state), card}. Closing the popup claims nothing. The egg then flies to the Pets tab (team.js).
+     Pets and eggs are gone (2026-12-13, Prompts and Originals replace them): a quest whose reward is still an egg is not
+     shown, since it can't be claimed. Give it another reward in the Owner Dashboard's Quests tab and it comes back.
    Every challenge checks something that happened in the game or on the site, never the words of a prompt. */
 (function(root){
   'use strict';
@@ -35,8 +34,7 @@
   /* ---------- small pictures of its own ---------- */
   var PAL={k:'#0b0706',w:'#f4ecd8',a:'#ead9ae',A:'#b9a67c',y:'#ffc93a',r:'#e8324a',R:'#b3122d',g:'#6f6a66',e:'#5fcf4a',E:'#16a83a'};
   var ART={
-    cal:[12,'','..g....g','.rrrrrrrrrr','.rRRRRRRRRr','.wwwwwwwwww','.wwwwwwwEEw','.wwwwwwEEEw','.wEEwwEEEww','.wEEEEEEwww','.wwEEEEwwwa','.wwwEEwwaaa'],
-    egg:[12,'','.....aa','....aaaa','...aaaaaa','...aayaaa','..aaaaaaaa','..aaaaayaa','..ayaaaaaa','..aaaaaaAA','...aaaaAA','....AAAA']
+    cal:[12,'','..g....g','.rrrrrrrrrr','.rRRRRRRRRr','.wwwwwwwwww','.wwwwwwwEEw','.wwwwwwEEEw','.wEEwwEEEww','.wEEEEEEwww','.wwEEEEwwwa','.wwwEEwwaaa']
   };
   var memo={};
   function pix(name,size){ var a=ART[name]; if(!a) return X.pix(name,size);
@@ -60,11 +58,10 @@
   function demoState(){
     if(NEW) return {on:true,starter:true,reset_in:0,
       daily:[{id:'s1',title:'Spend 50 Juice',n:50,of:50,state:'done',reward:{kind:'rubies',n:10}},
-             {id:'s2',title:'Link your Twitch',n:0,of:1,state:'open',reward:{kind:'egg'}},
-             {id:'s3',title:'Hatch your first egg',n:0,of:1,state:'shut',reward:{kind:'rubies',n:20}}],quests:[]};
+             {id:'s2',title:'Link your Twitch',n:0,of:1,state:'open',reward:{kind:'rubies',n:20}}],quests:[]};
     return {on:true,starter:false,reset_in:0,daily:[],
       quests:[
-        {id:'dropship_1',tier:1,name:'Dropship I',title:'Spend 100 Juice on dropping packages for a streamer',n:100,of:100,state:'got',reward:{kind:'egg'}},
+        {id:'dropship_1',tier:1,name:'Dropship I',title:'Spend 100 Juice on dropping packages for a streamer',n:100,of:100,state:'got',reward:{kind:'rubies',n:10}},
         {id:'dropship_2',tier:2,name:'Dropship II',title:'Spend 1000 power on dropping packages for a streamer',n:1000,of:1000,state:'done',reward:{kind:'rubies',n:30}},
         {id:'sniper_1',tier:1,name:'Stream Sniper I',title:'Land the finishing blow on a streamer with your creation',n:0,of:1,state:'open',reward:{kind:'frame',id:'bone'}},
         {id:'roulette_3',tier:3,name:'Roulette Player III',title:'Get picked 30 times',n:12,of:30,state:'open',reward:{kind:'rubies',n:40}},
@@ -78,7 +75,6 @@
   function rewardHtml(r,c){
     if(!r||!r.kind) return '';
     if(r.kind==='rubies') return '<span class="qz-rw"><b>+'+(r.n|0)+'</b>'+X.pix('ruby',24)+'</span>';
-    if(r.kind==='egg') return '<span class="qz-rw">'+pix('egg',36)+'</span>';
     return '<span class="qz-rw"><canvas width="34" height="20" style="width:68px;height:40px" data-box="'+esc(r.kind)+':'+esc(r.id)+':'+esc(c)+'"></canvas></span>';
   }
   function rowHtml(q,c){
@@ -140,7 +136,6 @@
   function claim(id,btn){ var q=find(id); if(!q||btn.disabled) return; var rw=q.reward;
     if(guest()){ if(X.once) X.once(btn,'no',450); if(X.twNudge) X.twNudge(); return; }
     btn.disabled=true;
-    if(rw&&rw.kind==='egg'){ eggAsk(q,btn); return; }
     if(DEMO){ q.state='got'; q.n=q.of; claimed(btn,rw); draw(); return; }
     X.rpc('quest_claim',X.withTok({q_name:X.me||'',q_id:id})).then(function(j){ claimed(btn,rw); stateIn(j); }).catch(function(){ btn.disabled=false; }); }
   /* the claim itself: the button bursts into sparks of the box's colour and a checkmark stamps down where it was,
@@ -160,49 +155,11 @@
       document.body.appendChild(f);
       requestAnimationFrame(function(){ requestAnimationFrame(function(){ f.style.transform='translate('+Math.round(Math.cos(a)*d)+'px,'+Math.round(Math.sin(a)*d*.8+10)+'px) scale(.3)'; f.style.opacity='0'; }); });
       setTimeout(function(){ f.remove(); },700); })(i); }
-  /* ---------- an egg reward: "You got an Egg!" in the middle of the screen, asking what it should hatch into ----------
-     Like the big ruby popup (the same glow and rays). The quest is claimed only when the answer goes in; the × (or Escape)
-     leaves it unclaimed, ready to claim again. Once claimed the egg flies out of the popup to the Pets tab. */
-  var EGG_ERR={'not allowed':'Those words aren\u2019t allowed. Try something else.','claimed':'You already got this egg.',
-    'not done':'This quest isn\u2019t finished yet.','team off':'Pets aren\u2019t switched on yet.','no account':'Sign in with Twitch to claim it.'};
-  var egg={el:null,busy:false};
-  function eggAsk(q,btn){ if(egg.el) return; var max=typeof X.eggWordMax==='function'?X.eggWordMax():20;
-    var v=document.createElement('div'); v.className='qe-veil'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','You got an Egg!');
-    var sp='', SP=[[-120,-150,0],[112,-128,.2],[-96,-40,.45],[124,-60,.1],[-20,-210,.3],[52,-190,.55]], i;
-    for(i=0;i<SP.length;i++) sp+='<i class="rg-sp" style="left:'+SP[i][0]+'px;top:'+SP[i][1]+'px;animation-delay:'+SP[i][2]+'s"></i>';
-    v.innerHTML='<div class="qe-fx" aria-hidden="true"><i class="rg-glow"></i><i class="rg-rays"></i>'+sp+'</div>'
-      +'<div class="qe-box"><button type="button" class="qe-x" aria-label="Close">\u00d7</button>'
-      +'<span class="qe-egg">'+(typeof X.eggSvg==='function'?X.eggSvg(6):pix('egg',140))+'</span>'
-      +'<b class="qe-h">You got an Egg!</b>'
-      +'<form class="qe-f" autocomplete="off"><label for="qeword">What should it hatch into?</label>'
-      +'<div class="qe-row"><input id="qeword" maxlength="'+max+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit" class="qe-go">OK</button></div>'
-      +'<p class="qe-err" role="status"></p></form></div>';
-    document.body.appendChild(v); egg.el=v; egg.q=q; egg.btn=btn;
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ v.classList.add('in'); }); });
-    v.querySelector('.qe-x').addEventListener('click',eggClose);
-    v.querySelector('form').addEventListener('submit',function(e){ e.preventDefault(); eggSend(); });
-    v.querySelector('input').addEventListener('input',function(){ v.querySelector('.qe-err').textContent=''; });
-    setTimeout(function(){ var i=v.querySelector('input'); if(i&&egg.el===v) try{ i.focus({preventScroll:true}); }catch(e){} },350); }
-  function eggClose(){ var v=egg.el; if(!v||egg.busy) return; egg.el=null; if(egg.btn) egg.btn.disabled=false;
-    v.classList.remove('in'); setTimeout(function(){ v.remove(); },260); }
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&egg.el) eggClose(); });
-  function eggSend(){ var v=egg.el; if(!v||egg.busy) return; var inp=v.querySelector('input'), go=v.querySelector('.qe-go'), er=v.querySelector('.qe-err');
-    var t=inp.value.replace(/\s+/g,' ').trim(); if(!t){ if(X.once) X.once(inp.parentNode,'no',450); inp.focus(); return; }
-    egg.busy=true; go.disabled=true; inp.readOnly=true; v.classList.add('busy'); var q=egg.q, btn=egg.btn;
-    var done=function(j){ egg.busy=false; var from=v.querySelector('.qe-egg');
-      claimed(btn,q.reward); if(j&&j.quests) stateIn(j.quests);
-      if(j&&j.team&&typeof X.eggArrived==='function') X.eggArrived(j.team,j.card,from);
-      egg.el=null; v.classList.add('gone'); v.classList.remove('in'); setTimeout(function(){ v.remove(); },420); if(S.open) close(); };
-    if(DEMO){ q.state='got'; q.n=q.of; setTimeout(function(){ done(null); draw(); },300); return; }
-    X.rpc('quest_claim_egg',X.withTok({q_name:X.me||'',q_id:q.id,q_text:t})).then(done).catch(function(e){ var m=String(e&&e.message||'');
-      egg.busy=false; go.disabled=false; inp.readOnly=false; v.classList.remove('busy');
-      er.textContent=EGG_ERR[m]||'Couldn\u2019t reach the server. Try again.'; if(X.once) X.once(inp.parentNode,'no',450);
-      if(m==='claimed'||m==='not done'){ setTimeout(function(){ eggClose(); poll(); },1400); } else inp.focus(); }); }
-
   /* ---------- the database's answer ---------- */
   function stateIn(j){ j=j&&j.length?j[0]:j; S.got=true; S.on=!!(j&&j.on); document.documentElement.classList.toggle('qz-on',S.on);
     if(!S.on){ el.btn.hidden=true; if(tab) tab.hidden=true; if(X.sideNow==='quests') X.sideTab('chat'); return; }
-    j.daily=j.daily||[]; j.quests=j.quests||[]; S.data=j; S.until=Date.now()+(j.reset_in|0)*1000; draw(); }
+    var claimable=function(q){ return !(q&&q.reward&&q.reward.kind==='egg'); };
+    j.daily=(j.daily||[]).filter(claimable); j.quests=(j.quests||[]).filter(claimable); S.data=j; S.until=Date.now()+(j.reset_in|0)*1000; draw(); }
   function poll(){ if(DEMO){ if(!S.data) stateIn(demoState()); return; }
     X.rpc('quests_state',X.withTok({q_name:X.me||''})).then(stateIn).catch(function(){}); }
 

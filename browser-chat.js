@@ -233,7 +233,7 @@
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
-    if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
+    if((r.questEvents && r.questEvents.length) || killsLeft.length || guardsLeft.length) killNote(r.questEvents);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
     if(r.prints && r.prints.length) printNote(r.prints);
@@ -539,7 +539,10 @@
       return false;
     });
   }
-  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; return ask(m); }
+  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
+  /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
+     "Roulette is open. Tap one to enter." and counts down */
+  function phase(kind, seconds){ var k = load(keyName()); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
@@ -585,11 +588,14 @@
     return readLock().tab === TAB;
   }
   function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
-  /* Recent winners (chat.py recent_wins, keep in step; Mott 2026-12-08): a line whose exact words (case and spaces evened
-     out) won on this channel in the last 20 minutes is only drawn when the draw has nothing else. Kept in localStorage per
-     channel, so it outlives deaths, new runs and reloads. Plain text matching, nothing reads chat for it. */
+  /* Resting prompts (Mott 2026-12-13, Prompts and Originals; creations.sql "Prompts and Originals"): a prompt rests 20
+     minutes for everyone in this stream once it WINS here, and 20 minutes for the person who SENT it, in every stream.
+     A resting entry is never drawn. The stream's rest is kept here too (localStorage per channel, so it outlives deaths,
+     new runs and reloads, and holds with no database); the database's prompt_entries adds the sender's own rest from any
+     stream. "The same prompt" is creations.sql prompt_key: case, spaces and punctuation ignored. Plain text matching,
+     nothing reads chat for it. */
   var RECENT_WIN_MS = 20 * 60 * 1000;
-  function winKey(t){ return String(t || '').toLowerCase().split(/\s+/).filter(Boolean).join(' '); }
+  function winKey(t){ return String(t || '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[!-\/:-@\[-`{-~]|\p{P}/gu, ' ').split(/\s+/).filter(Boolean).join(' '); }
   function recentWins(now){
     now = now || Date.now(); var all = {}, out = {};
     try{ all = JSON.parse(load('cdRecentWins:' + channel.toLowerCase()) || '{}') || {}; }catch(e){}
@@ -660,12 +666,24 @@
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
       else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
-    /* new first, then repeats of things in the game, then this channel's last 20 minutes' winners (recentWins) */
-    var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
+    /* resting prompts are out (won here in the last 20 minutes; sent by that person in the last 20 minutes, any stream).
+       Test chat (F3, phone page) never rests and never starts a rest: its few fake viewers repeat a handful of prompts,
+       so a rest would soon leave its draws empty. */
+    var wins = recentWins();
+    fresh = fresh.filter(function(i){ if(i.line.test || !wins[winKey(i.line.words)]) return true; drop(i.line, 'this prompt is resting: it won here in the last 20 minutes'); return false; });
+    var live = fresh.filter(function(i){ return !i.line.test; });
+    if(live.length){ var k = load(keyName());
+      var ent = k ? await Promise.race([rpc('prompt_entries', { stream_key: k, rows: live.map(function(i){ return { user: i.line.login || i.line.user, text: i.line.words }; }) }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]) : null;
+      if(gs.run !== run) return { pick: null, others: [] };
+      if(Array.isArray(ent)){ var rest = {}; live.forEach(function(i, n){ var e = ent[n]; if(e && e.resting) rest[i.line.id] = Math.ceil((e.left | 0) / 60); });
+        fresh = fresh.filter(function(i){ if(!rest[i.line.id]) return true; drop(i.line, 'this prompt is resting for ' + i.line.user + ' (' + rest[i.line.id] + ' min left)'); return false; }); }
+      else log('window: the database did not say which entries rest (taken as none)'); }
+    /* new first, then repeats of things in the game */
+    var rank = function(i){ return i.repeat ? 1 : 0; };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
     var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
-    if(pick){ noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
+    if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
@@ -699,11 +717,47 @@
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
     if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
+      var won = pick.test ? null : await promptWon(pick, r.creation_id);
+      if(stale(pick.id) || gs.run !== run) return;
+      /* (own: the winner owns it. The game knows display names only, so it's told here, and a winner's own card never
+         says "made by" themselves) */
+      if(won && won.owner) g.prompt = { owner: won.owner, uses: won.uses | 0, look: won.look || null, first: !!won['new'],
+        own: String(won.owner).toLowerCase() === String(pick.login || pick.user || '').toLowerCase() };
       log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status));
       report('design_failed', 'the pick could not be designed: ' + (r.error || 'status ' + r.status) + (r.reason ? ' (' + String(r.reason).slice(0, 120) + ')' : '')); }
     await ask(g, 10000);
   }
+  /* a roulette winner spawned: one use of its prompt (creations.sql prompt_won; the first win of new words makes the
+     winner its owner). -> {owner, uses, look, new} for the winner card, or null (no key, the database didn't answer) */
+  function promptWon(pick, creation){
+    var k = load(keyName()); if(!k) return Promise.resolve(null);
+    var row = { user: pick.login || pick.user, text: pick.words }; if(+creation > 0) row.creation = +creation;
+    return Promise.race([rpc('prompt_won', { stream_key: k, rows: [row] }).then(function(a){ return Array.isArray(a) ? a[0] : null; }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]);
+  }
+  /* a roulette enemy killed the streamer (the game's questEvents "kill_streamer" carries the grant's words when the
+     prompt has an owner): one kill for its prompt (creations.sql prompt_kill: First Blood, Slayer) */
+  /* (the game sends each event once, so a kill whose call fails is kept and tried again, at most every 30 s and 5 times) */
+  /* Guardians (Mott 2026-12-14): database enemies that woke in a fight room he walked into (the game's questEvents
+     "guardian_used" carries each one's creation id): a use of each one's prompt (creations.sql prompt_guardian; the
+     same prompt counts once per stream in 20 minutes). With no stream key nothing counts. */
+  var killsLeft = [], killAt = 0, guardsLeft = [], guardAt = 0;
+  function killNote(events){
+    var k = load(keyName()); if(!k) return;
+    (events || []).forEach(function(e){
+      if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 });
+      if(e && e.what === 'guardian_used' && +e.creation > 0) guardsLeft.push({ id: Math.floor(+e.creation), tries: 0 }); });
+    var fresh = !!(events && events.length);
+    if(killsLeft.length && (fresh || Date.now() >= killAt)){
+      var rows = killsLeft.splice(0, 50); killAt = Date.now() + 30000;
+      rpc('prompt_kill', { stream_key: k, rows: rows.map(function(r){ return { text: r.text }; }) }).then(function(n){
+        if(n == null) killsLeft = rows.filter(function(r){ return ++r.tries < 5; }).concat(killsLeft); }); }
+    if(guardsLeft.length && (fresh || Date.now() >= guardAt)){
+      var ids = guardsLeft.splice(0, 20); guardAt = Date.now() + 30000;
+      rpc('prompt_guardian', { stream_key: k, q_ids: ids.map(function(r){ return r.id; }) }).then(function(n){
+        if(n == null) guardsLeft = ids.filter(function(r){ return ++r.tries < 5; }).concat(guardsLeft); }); }
+  }
+
   /* ---- the clown's GUN ROULETTE (chat.py gun_roulette, keep in step; the game: World/ClownGuns.cs) ----
      The clown sells spins for lemons. The game asks for one with "gunRoulette" on its replies (the spin's number) and says
      "building" meanwhile, so no enemy window starts; one under way and not yet read is called off ("cancel"). The gun
@@ -714,7 +768,7 @@
      then the enemy roulette goes on, and the gun is designed meanwhile (kind weapon; with clown: true the designer also
      writes what the clown says about it), its card building beside the clown. */
   function gunWanted(){ return on && gs.open && !gs.ended && gs.gun > gunDone; }
-  function callOff(){ log('window called off: the clown\'s gun roulette goes first'); return ask({ type: 'pool_window', kind: 'cancel', nextSpawn: 0 }); }
+  function callOff(){ log('window called off: the clown\'s gun roulette goes first'); phase('closed', 0); return ask({ type: 'pool_window', kind: 'cancel', nextSpawn: 0 }); }
   async function gunRoulette(run){
     var req = gs.gun; gunDone = req; next = -2;
     log('GUN ROULETTE: the clown sold spin ' + req);
@@ -820,7 +874,7 @@
   }
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes, replyTo, wish, test){
+  function heard(user, color, badges, text, emotes, replyTo, wish, test, login){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
@@ -836,7 +890,7 @@
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      pool.push({ id: r.id, user: user, words: words, shown: text, at: at, test: !!test });
+      pool.push({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
       if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
       return r;
     });
@@ -877,7 +931,7 @@
         .then(function(j){ return j ? !!(j.data && j.data.length) : null; }, function(e){ log('Twitch live check failed: ' + e); return null; });
     });
   }
-  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); teamCloseAll('game_closed'); teamDropWaiting(k); if(k && teamReports.length) rpc('browser_team_report', { stream_key: k, rows: teamReports.splice(0, 100) }, keep); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
     while(on){
@@ -904,7 +958,7 @@
         if(typeof c === 'string' && c){ if(room !== c) log('room ' + c + ' is open: #' + channel + ' shows in Fill the Dungeon and the website can send to this game'); room = c; roomAt = Date.now(); }
         else roomAt = Date.now() - 20000;   /* (again in 10 s) */
       }
-      if(room){ await takeSends(k); await teamRetry(); await teamFlush(k); }
+      if(room){ await takeSends(k); }
     }
     closeRoom();
     looping2 = false;
@@ -944,8 +998,9 @@
       var text = String(r.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 500);
       var user = String(r.chatter || '').replace(/[^\w]/g, '').slice(0, 25) || 'web_viewer';
       if(!r.id || (!text && act !== 'team')) continue;
+      /* (pets are gone, 2026-12-13: a pet send still queued is refunded) */
+      if(act === 'team'){ mark(k, r.id, 'failed', 'enemy', ''); answers.push({ id: r.id, ok: false, message: 'pets are gone' }); continue; }
       if(act === 'spawn' || act === 'boss'){ siteSpawn(k, r, user, text, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
-      if(act === 'team'){ siteTeam(k, r, user, false); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(SITE_ACTIONS[act]){ siteAction(k, r, user, act); answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       if(act === 'genie_wish'){   /* (the website genie's wish box: its line, read as a wish) */
         var w = await heard(user, '', [], text, '', undefined, true);
@@ -1017,73 +1072,6 @@
     mark(k, r.id, status, kind, thing);
   }
 
-  /* ---- pet (team) sends: chat.py site_team / team_note / team_flush, keep in step ---- */
-  var teamActive = {}, teamReports = [], teamWaiting = [], teamLeft = {}, teamRetryAt = 0;
-  var TEAM_WHYS = { killed: 1, floor_end: 1, run_end: 1, game_closed: 1, despawned: 1 };
-  function num(v, lo, hi){ v = +v; if(!isFinite(v)) v = 0; if(lo != null && v < lo) v = lo; if(hi != null && v > hi) v = hi; return v; }
-  function teamSide(v){ v = String(v || '').trim().toLowerCase(); return v === 'help' || v === 'attack' ? v : ''; }
-  async function siteTeam(k, r, user, retry){
-    var info = await rpc('browser_team_send_info', { stream_key: k, q_request: +r.id });
-    if(Array.isArray(info)) info = info[0];
-    var form = info && typeof info.form === 'object' ? info.form : null, design = form && form.design;
-    if(!design || typeof design !== 'object' || !design.parts){ mark(k, r.id, 'failed', 'enemy', ''); log('pet send ' + r.id + ': not found'); return 'failed'; }
-    var owner = String(info.owner || '').replace(/[^\w]/g, '').slice(0, 25) || user, title = cleanTitle(info.title);
-    var nxt = info.next && typeof info.next === 'object' ? info.next : {}, nextDesign = nxt.design && nxt.design.parts ? nxt.design : null;
-    var evolve = !!info.evolve && !!nextDesign, egg = !!info.egg;
-    var formName = String(form.name || design.name || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 60);
-    var name = title || (egg ? 'Egg' : formName) || 'Team Member', side = egg ? '' : (teamSide(info.side) || 'attack');
-    if(side === 'help' && !retry && teamWaiting.length){ teamWaiting.push({ r: r, user: user }); return 'wait'; }
-    if(gs.finale || gs.call === 'boss'){ mark(k, r.id, 'failed', 'enemy', ''); return 'failed'; }
-    mark(k, r.id, 'building', 'enemy', name);
-    var a = await ask({ type: 'team_spawn', req: +r.id, card: +info.card || 0, owner: owner, title: title, egg: egg, hue: (info.hue | 0) % 360,
-                        evolve: evolve, formN: +form.n || 1, formName: formName, form: design,
-                        nextN: evolve ? (+nxt.n || 0) : 0, nextName: evolve ? String(nxt.name || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 60) : '',
-                        next: evolve ? nextDesign : null, side: side }, 10000);
-    if(a && a.wait){ if(!retry) teamWaiting.push({ r: r, user: user }); return 'wait'; }
-    if(a && a.ok){ teamActive[r.id] = { owner: owner, name: name, started: Date.now(), live: {} }; mark(k, r.id, 'spawned', 'enemy', name); log('pet ' + name + ' (' + owner + ') joined, ' + (side || 'egg')); return 'ok'; }
-    mark(k, r.id, 'failed', 'enemy', ''); log('pet send ' + r.id + ': ' + ((a && a.message) || 'the game is gone'));
-    return 'failed';
-  }
-  async function teamRetry(){
-    if(!teamWaiting.length || Date.now() < teamRetryAt) return;
-    teamRetryAt = Date.now() + 5000;
-    var k = load(keyName()); if(!k) return;
-    while(teamWaiting.length){ var w = teamWaiting[0]; if(await siteTeam(k, w.r, w.user, true) === 'wait') break; teamWaiting.shift(); }
-  }
-  function teamDropWaiting(k){ var gone = teamWaiting.splice(0); if(k) gone.forEach(function(w){ mark(k, w.r.id, 'failed', 'enemy', ''); }); }
-  function teamNote(events, live){
-    (live || []).forEach(function(snap){ if(snap && teamActive[snap.id]) teamActive[snap.id].live = snap; });
-    (events || []).forEach(function(e){
-      if(!e || !e.id) return;
-      var rid = +e.id, ev = String(e.event || ''), row;
-      if(ev === 'hatch'){ row = { id: rid, event: ev }; if(teamSide(e.side)) row.side = teamSide(e.side); teamReports.push(row); }
-      else if(ev === 'evolve') teamReports.push({ id: rid, event: ev });
-      else if(ev === 'left' && !teamLeft[rid]){
-        teamLeft[rid] = 1; delete teamActive[rid];
-        var why = String(e.why || 'despawned');
-        row = { id: rid, event: 'left', alive_s: Math.round(num(e.alive_s) * 10) / 10, hearts: Math.round(num(e.hearts) * 2) / 2, ko: !!e.ko,
-                soaked: Math.round(num(e.soaked, 0, 1) * 100) / 100, died: !!e.died, why: TEAM_WHYS[why] ? why : 'despawned' };
-        var hpMax = Math.round(num(e.hp_max));
-        if(hpMax > 0){ row.hp_max = hpMax; row.hp = row.died ? 0 : Math.min(hpMax, Math.round(num(e.hp))); }
-        if(teamSide(e.side)) row.side = teamSide(e.side);
-        row.dealt = Math.round(num(e.dealt, 0, 10000000)); row.kos = Math.round(num(e.kos, 0, 1000));
-        teamReports.push(row);
-      }
-    });
-    if(teamReports.length > 300) teamReports.splice(0, teamReports.length - 300);
-  }
-  function teamCloseAll(why){
-    var rows = [];
-    for(var id in teamActive){ var m = teamActive[id], lv = m.live || {};
-      rows.push(Object.assign({}, lv, { id: +id, event: 'left', died: false, why: why, alive_s: lv.alive_s != null ? lv.alive_s : (Date.now() - m.started) / 1000 })); }
-    if(rows.length) teamNote(rows, null);
-  }
-  async function teamFlush(k){
-    if(!teamReports.length) return;
-    var rows = teamReports.splice(0, 100);
-    var res = await rpc('browser_team_report', { stream_key: k, rows: rows });
-    if(res == null){ teamReports.unshift.apply(teamReports, rows); if(teamReports.length > 300) teamReports.splice(300); }
-  }
 
   /* ---- what the page calls ---- */
   CD.setup = function(url, key){ cfg.url = String(url || '').replace(/\/+$/, ''); cfg.key = String(key || ''); };
@@ -1116,7 +1104,7 @@
     /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
     if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
     if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1');   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login);   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
   };
   /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
      (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */
