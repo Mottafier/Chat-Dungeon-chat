@@ -157,8 +157,9 @@ html.pq-open{overflow:hidden}
 
 /* Originals: a gallery of tiles, each painted in its enemy's card look (Mott 2026-12-13, round 3 "B") */
 .pq-gal{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.pq-gF{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:74px 46px;padding:28px 40px 60px 36px;align-content:start}
-.pcard.pq-tF{display:flex;flex-direction:column;align-items:stretch;gap:0;height:280px;padding:10px 12px 12px;box-sizing:border-box;cursor:pointer;border:0;background:none;min-width:0;max-width:none;font:14px/1.3 Inter,system-ui,sans-serif;text-align:center}
+/* (every creature card is one fixed shape, a trading card's 5:7, on every screen: Mott 2026-12-14) */
+.pq-gF{flex:1;overflow:auto;display:grid;--cw:min(240px,calc((100vw - 64px)/2));grid-template-columns:repeat(auto-fill,var(--cw));grid-auto-rows:calc(var(--cw)*1.4);justify-content:center;gap:74px 46px;padding:28px 40px 60px 36px;align-content:start}
+.pcard.pq-tF{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;height:100%;padding:10px 12px 12px;box-sizing:border-box;cursor:pointer;border:0;background:none;min-width:0;max-width:none;font:14px/1.3 Inter,system-ui,sans-serif;text-align:center}
 .pq-tF>span{position:relative;z-index:1}
 .pq-tF:hover,.pq-tF:focus-visible{filter:brightness(1.12);transform:translateY(-2px)}
 /* a tile's top line (Mott 2026-12-14, a trial): a badge in each corner, its oranges in the middle; its uses sit under its name */
@@ -182,16 +183,17 @@ html.pq-open{overflow:hidden}
 .pcard.pq-tF.classic::before{border-radius:12px}
 .pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
-@media (max-width:1100px){ .pq-gF{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:17px} .pcard.pq-tF>.pq-th{font-size:30px;bottom:-28px;right:-8px} .pq-gF{gap:54px 22px} }
+@media (max-width:760px){ .pq-gF{padding:18px} .pcard.pq-tF{padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:17px;height:17px} .pcard.pq-tF>.pq-th{font-size:30px;bottom:-28px;right:-8px} .pq-gF{--cw:calc((100vw - 84px)/2);gap:54px 18px;padding:18px 8px 50px} }
 
 /* Text plates (Mott 2026-12-14): words laid straight on a painted card background (Originals and maker tiles,
    leaderboard rows) sit on a plate of that background's darkest colour (--pk, set by cards.js paint). Each piece of
-   text has its own plate (never one box round a name and its prompt), and a plate hugs its words line by line:
-   i.pk is the inline run of text, its background cloned on every line it wraps to. */
+   text has its own plate, and the plate ends exactly at the letters' own edges: cards.js plates() measures every
+   line's ink and hangs a plate (.pkb>i) from its baseline. No padding anywhere. */
 .pk{font-style:inherit}
-.pcard:not(.classic) .pk{background:var(--pk,transparent);padding:1px 5px 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.pcard:not(.classic) :is(.ppl,.us,.rk){background:var(--pk,transparent);padding:1px 5px 2px}
+.pkl{display:inline-block;position:relative;z-index:0;white-space:nowrap}
+.pkb{display:inline-block;position:relative;width:0;height:0;vertical-align:baseline}
+.pkb>i{position:absolute;z-index:-1;background:var(--pk,transparent);pointer-events:none}
+.bd-r .nm .by .mu.pk{margin-left:5px}
 .pcard:not(.classic) :is(.pq-tu,.pq-tpl b,.pq-tq,.nm b,.nm .q,.nm .by,.ppl,.us,.rk){text-shadow:none}
 .pcard:not(.classic) :is(.pq-tpl b,.nm b){overflow:visible;white-space:normal}
 .pcard:not(.classic) .pq-tpl{gap:5px}

@@ -68,11 +68,11 @@
 .bd-mh .bd-tiles{margin-left:auto}
 .bd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 /* a maker's originals: the Originals tiles (prompts.css .pq-tF), each a link to its enemy with Copy under it */
-.bd-g4{gap:76px 44px;padding:16px 16px 50px 6px}
-.pcard.pq-tF.bd-t{height:auto;min-height:310px;cursor:default}
+.bd-g4{--cw:min(240px,calc((100vw - 64px)/2));grid-template-columns:repeat(auto-fill,var(--cw));grid-auto-rows:calc(var(--cw)*1.4);justify-content:center;gap:76px 44px;padding:16px 16px 50px 6px}
+.pcard.pq-tF.bd-t{cursor:default}
 .bd-t>:not(canvas){position:relative;z-index:1}
 .bd-t a{text-decoration:none;color:#fff}
-.bd-t .pq-tsp{min-height:140px}
+.bd-t .pq-tsp{min-height:0}
 .bd-r .nm .ps{flex:none}
 .bd-t .bd-tf{display:flex;justify-content:center;padding-top:8px}
 @media (max-width:900px){
@@ -88,10 +88,9 @@
   .bd-r>.us{display:none}
   .bd-m{grid-template-columns:40px 56px minmax(0,1fr) auto}
   .bd-m .ppl{display:none}.bd-m>.us{display:block;grid-column:4}
-  .bd-g4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bd-two{grid-template-columns:1fr}
   .bd-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bd-mh .bd-tiles{margin-left:0;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-@media (max-width:520px){ .bd-g4{grid-template-columns:1fr} }
+@media (max-width:760px){ .bd-g4{gap:56px 20px;padding:12px 0 40px} }
 .en .nm .ps{margin-left:auto;flex:none}

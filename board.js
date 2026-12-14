@@ -72,10 +72,10 @@
   if($('board')){
     var B={sort:'most',view:/[?&]view=makers\b/.test(location.search)?'makers':'board',shown:0,busy:false}, PAGE=30, box=$('board');
     function row(p){ var r=p.rank|0, cls=r<=3&&B.sort!=='new'?' r'+r:'', n=B.sort==='week'||B.sort==='rising'?p.n:p.uses;
-      return '<div class="bd-r'+cls+boxed(p.look)+'><span class="rk">'+r+'</span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
-        '<a class="nm" href="'+K.href(p)+'"><span class="n1"><b><i class="pk">'+esc(name(p))+'</i></b>'+K.stars(p.danger,2)+seals(p.look)+'</span><span class="q"><i class="pk">“'+esc(p.text)+'”</i></span><span class="by"><i class="pk">by '+esc(p.owner)+'<i class="mu"> · '+N(n)+' uses</i></i></span></a>'+
-        '<span class="ppl"><b>'+N(p.people)+'</b> people</span>'+
-        '<span class="us"><b>'+N(n)+'</b>'+(B.sort==='week'?' this week':B.sort==='rising'?' in 2 days':'')+'</span>'+
+      return '<div class="bd-r'+cls+boxed(p.look)+'><span class="rk"><i class="pk">'+r+'</i></span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
+        '<a class="nm" href="'+K.href(p)+'"><span class="n1"><b><i class="pk">'+esc(name(p))+'</i></b>'+K.stars(p.danger,2)+seals(p.look)+'</span><span class="q"><i class="pk">“'+esc(p.text)+'”</i></span><span class="by"><i class="pk">by '+esc(p.owner)+'</i><i class="pk mu">· '+N(n)+' uses</i></span></a>'+
+        '<span class="ppl"><b><i class="pk">'+N(p.people)+'</i></b> <i class="pk">people</i></span>'+
+        '<span class="us"><b><i class="pk">'+N(n)+'</i></b>'+(B.sort==='week'?' <i class="pk">this week</i>':B.sort==='rising'?' <i class="pk">in 2 days</i>':'')+'</span>'+
         copyBtn(p.text)+'</div>'; }
     function mrow(m){ var r=m.rank|0;
       return '<a class="bd-r bd-m'+(r<=3?' r'+r:'')+'" href="'+maker(m.who)+'"><span class="rk">'+r+'</span><span class="av">'+esc(String(m.who||'?').charAt(0).toUpperCase())+'</span>'+
