@@ -127,9 +127,9 @@
         ((m.badges||[]).length?'<div class="bd-medals">'+m.badges.map(function(id){ var x=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span title="'+esc(x?x.name:id)+'">'+K.badge(id,2)+'</span>'; }).join('')+'</div>':'')+'</div>'+
         '<div class="bd-tiles t3"><div><b>#'+N(m.rank)+'</b><span>top makers</span></div><div><b>'+N(m.originals)+'</b><span>originals</span></div><div><b>'+N(m.uses)+'</b><span>uses</span></div></div></div>'+
         '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<div class="pq-tF bd-t'+boxed(p.look)+'>'+
-          '<span class="pq-tp"><span class="pq-tb">'+seal1(p.look,0)+'</span>'+K.stars(p.danger,2)+'<span class="pq-tb r">'+seal1(p.look,1)+'</span></span>'+
+          '<span class="pq-tp">'+K.stars(p.danger,3)+'</span>'+
           '<a class="pq-tsp" href="'+K.href(p)+'">'+K.sprite(p.sprite,116,'')+'</a>'+
-          '<a class="pq-tpl" href="'+K.href(p)+'"><b><i class="pk">'+esc(name(p))+'</i></b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></a><span class="pq-th">'+N(p.uses)+'<small>uses</small></span>'+
+          '<a class="pq-tpl" href="'+K.href(p)+'"><b'+(seal1(p.look,0)?' class="hb"':'')+'>'+(seal1(p.look,0)?'<span class="pq-nb l">'+seal1(p.look,0)+'</span>':'')+'<i class="pk">'+esc(name(p))+'</i>'+(seal1(p.look,1)?'<span class="pq-nb r">'+seal1(p.look,1)+'</span>':'')+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></a><span class="pq-th">'+N(p.uses)+'<small>uses</small></span>'+
           '<span class="bd-tf">'+copyBtn(p.text)+'</span></div>'; }).join('')+'</div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });

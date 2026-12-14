@@ -165,10 +165,12 @@
     bd.innerHTML='<div class="pq-gal"><div class="pq-bar"><button type="button" class="pq-chip'+(O.sort==='most'?' on':'')+'" data-sort="most">Most used</button><button type="button" class="pq-chip'+(O.sort==='new'?' on':'')+'" data-sort="new">Newest</button></div><div class="pq-gF">'+l.map(tileHtml).join('')+'</div></div>';
     K.paint(bd); }
   /* one original: a tile painted in its own card look (Mott 2026-12-13, round 3 "A": the name and prompt straight on the tile) */
+  /* (a card's badge, to hang left (0) or right (1) of the first line of its name) */
+  function nb(L,i){ var m=(L.badges||[])[i]?K.mini(L.badges[i]):''; return m?'<span class="pq-nb '+(i?'r':'l')+'">'+m+'</span>':''; }
   function tileHtml(x){ var L=K.lookOf(x.look), classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
     return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+'" data-sel="'+esc(x.key)+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'" aria-label="'+esc((x.name||x.text)+', '+N(x.uses)+' uses: customize its card')+'">'+
-      '<span class="pq-tp"><span class="pq-tb">'+((L.badges||[])[0]?K.mini(L.badges[0]):'')+'</span>'+K.stars(x.danger,2)+'<span class="pq-tb r">'+((L.badges||[])[1]?K.mini(L.badges[1]):'')+'</span></span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
-      '<span class="pq-tpl"><b><i class="pk">'+esc(x.name||'')+'</i></b><span class="pq-tq"><i class="pk">“'+esc(x.text)+'”</i></span></span><span class="pq-th">'+N(x.uses)+'<small>uses</small></span></button>'; }
+      '<span class="pq-tp">'+K.stars(x.danger,3)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
+      '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(x.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(x.text)+'”</i></span></span><span class="pq-th">'+N(x.uses)+'<small>uses</small></span></button>'; }
   /* the next card part its uses unlock */
   function nextUnlock(p){ var u=O.j&&O.j.unlocks; if(!u) return null; var best=null;
     ['bg','frame','effect'].forEach(function(g){ Object.keys(u[g]||{}).forEach(function(id){ var n=u[g][id]; if(n>p.uses&&(!best||n<best.n)) best={g:g,id:id,n:n}; }); });

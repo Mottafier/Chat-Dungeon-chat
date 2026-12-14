@@ -114,11 +114,13 @@
      of an i.pk is measured (canvas measureText gives the ink box) and gets its own plate, hung from the baseline. */
   var pkCx=null;
   function plates(rootEl){ if(!pkCx) pkCx=document.createElement('canvas').getContext('2d');
-    [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic) .pk'),function(el){
+    [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic) .pk,.pcard .pq-tpl b .pk'),function(el){
       var par=el.parentNode; if(!par||!par.offsetWidth) return;
       if(el._t==null) el._t=el.textContent.replace(/\s+/g,' ').trim();
       var cs=getComputedStyle(el), font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily, key=el._t+'|'+par.clientWidth+'|'+font+'|'+cs.whiteSpace+'|'+(document.fonts?document.fonts.status:'');
       if(el._pk===key) return; el._pk=key;
+      /* (a name's badges hang left and right of its first line: they are parked back beside the name while it is re-measured) */
+      [].slice.call(el.querySelectorAll('.pq-nb')).forEach(function(n){ par.appendChild(n); });
       var words=el._t.split(' ').filter(Boolean); if(!words.length){ el.textContent=''; return; }
       /* where the browser breaks the lines */
       el.innerHTML=words.map(function(w){ return '<span>'+esc(w)+'</span>'; }).join(' ');
@@ -129,7 +131,8 @@
       var tt=cs.textTransform;
       el.innerHTML=lines.map(function(l){ var s=l.join(' '), ms=tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s, m=pkCx.measureText(ms);
         var a=m.actualBoundingBoxAscent, de=m.actualBoundingBoxDescent, x0=-m.actualBoundingBoxLeft, x1=m.actualBoundingBoxRight;
-        return '<span class="pkl"><i class="pkb"><i style="left:'+x0.toFixed(2)+'px;top:'+(-a).toFixed(2)+'px;width:'+(x1-x0).toFixed(2)+'px;height:'+(a+de).toFixed(2)+'px"></i></i>'+esc(s)+'</span>'; }).join('<br>'); }); }
+        return '<span class="pkl"><i class="pkb"><i style="left:'+x0.toFixed(2)+'px;top:'+(-a).toFixed(2)+'px;width:'+(x1-x0).toFixed(2)+'px;height:'+(a+de).toFixed(2)+'px"></i></i>'+esc(s)+'</span>'; }).join('<br>');
+      var l1=el.querySelector('.pkl'); if(l1) [].slice.call(par.children).forEach(function(n){ if(n.classList.contains('pq-nb')) l1.appendChild(n); }); }); }
   if(root.document&&document.fonts){ if(document.fonts.ready) document.fonts.ready.then(function(){ plates(document); }); if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ plates(document); }); }
   var pkT=0; if(root.addEventListener) root.addEventListener('resize',function(){ clearTimeout(pkT); pkT=setTimeout(function(){ balance(document); plates(document); },120); });
 
