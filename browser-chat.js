@@ -16,7 +16,7 @@
   var CD = window.CDChat = {};
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0 };
+  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
@@ -233,6 +233,7 @@
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
+    gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
     if((r.teamEvents && r.teamEvents.length) || (r.teamLive && r.teamLive.length)) teamNote(r.teamEvents, r.teamLive);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
@@ -612,10 +613,15 @@
     var s = winStreak(); store(streakName(), JSON.stringify({ user: u, wins: s.user === u ? s.wins + 1 : 1 }));
   }
   function oddsOf(user, s){ s = s || winStreak(); var u = String(user || '').toLowerCase(); return s.user && s.user === u ? Math.pow(0.5, s.wins) : 1; }
+  /* Friendly winners (Mott 2026-12-14): a friendly idea that wins the roulette comes out as a FRIEND, fighting for the
+     streamer. While he already has a friend, every friendly idea in the draw has 25% lower odds (x0.75), however many
+     friends he has: it never drops further. friendlyOf(x): is x a friendly idea (the roulette's one read says so). */
+  var FRIEND_ODDS = 0.75;
   /* one of list, each weighted by its chatter's odds (all 1 = a plain random pick) */
-  function weightedPick(list, userOf){
+  function weightedPick(list, userOf, friendlyOf){
     if(!list.length) return null;
-    var s = winStreak(), w = list.map(function(x){ return oddsOf(userOf(x), s); }), sum = w.reduce(function(a, b){ return a + b; }, 0), r = Math.random() * sum;
+    var s = winStreak(), cut = gs.friends > 0 && friendlyOf ? FRIEND_ODDS : 1;
+    var w = list.map(function(x){ return oddsOf(userOf(x), s) * (cut < 1 && friendlyOf(x) ? cut : 1); }), sum = w.reduce(function(a, b){ return a + b; }, 0), r = Math.random() * sum;
     for(var i = 0; i < list.length; i++){ r -= w[i]; if(r < 0) return list[i]; }
     return list[list.length - 1];
   }
@@ -651,7 +657,8 @@
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
       if(x.kind !== 'none'){ l.hl = Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }   /* (chat.py grant: every read idea) */
       l.character = String(x.character || '');
-      if(x.kind === 'thing') ideas.push({ line: l, repeat: !!x.repeat });
+      /* (a friendly thing, or an "ally" (one that fights for him), is a friendly idea: it spawns as a friend) */
+      if(x.kind === 'thing' || x.kind === 'ally') ideas.push({ line: l, repeat: !!x.repeat, friendly: x.kind === 'ally' || x.friendly === true });
       else if(x.kind === 'none'){ drop(l, x.reason || 'not a request'); if(whys.indexOf(x.reason || 'not a request') < 0) whys.push(String(x.reason || 'not a request').slice(0, 60)); }
       else drop(l, LET_GO[x.kind] || 'chat only makes enemies: items come from the website\'s Power buttons');
     });
@@ -664,14 +671,17 @@
     var wins = recentWins(), rank = function(i){ return (wins[winKey(i.line.words)] ? 2 : 0) + (i.repeat ? 1 : 0); };
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
-    var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
+    var won = weightedPick(from, function(i){ return i.line.user; }, function(i){ return i.friendly; }), pick = won ? won.line : null;
+    if(pick) pick.friendly = !!won.friendly;
     if(pick){ noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
     if(!r.ok) report('read_failed', 'reading ' + lines.length + ' lines failed: ' + (r.error || 'status ' + r.status));
     else if(!pick) report('no_ideas', lines.length + ' lines read, no idea in them' + (whys.length ? ' (' + whys.slice(0, 4).join('; ') + ')' : ''));
-    log('window: ' + lines.length + ' lines read, ' + fresh.length + ' ideas' + (pick ? ', picked "' + pick.words + '"' : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
+    var friendly = fresh.filter(function(i){ return i.friendly; }).length;
+    log('window: ' + lines.length + ' lines read, ' + fresh.length + ' ideas' + (friendly ? ' (' + friendly + ' friendly' + (gs.friends > 0 ? ', odds x' + FRIEND_ODDS : '') + ')' : '') +
+      (pick ? ', picked "' + pick.words + '"' + (pick.friendly ? ' (a friend)' : '') : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     return { pick: pick, others: shown.filter(function(l){ return l !== pick; }).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; }) };
   }
   /* chat.py send_highlights: the reader's key words go orange on the winner card; only words really in the line, 5 at most,
@@ -688,16 +698,18 @@
   async function spawn(pick, others, run){
     var began = false, giveUp = Date.now() + 60000;
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run){
-      var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others });
+      var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly });
       if(b && b.ok){ began = true; break; }
       if(b && b.stale) break;
       await sleep(2000);
     }
     if(!began){ report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
-    /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first) */
-    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test }, 150000);
+    /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
+       is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
+       the friend note, never saved) */
+    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test, friend: !!pick.friendly }, 150000);
     if(stale(pick.id) || gs.run !== run) return;
-    var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words };
+    var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
     if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status));
