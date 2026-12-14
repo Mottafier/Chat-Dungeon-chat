@@ -5,7 +5,8 @@
      engine (custom.js, window.CDBOX) so the site and the game draw the same card (the game: ChatBoxArt.cs). A look with
      no colour is the classic purple card. Up to two badges float beside it, left and right, at the frame's pixel size.
      paint(root) draws every card put in the page since.
-   - stars(danger, z): power stars, dull metal at 1, gold at 3, burning at 5 (players see stars, never tier words).
+   - stars(danger, z): power stars, dull metal at 1, gold at 3, burning at 5 (players see stars, never tier words). Only
+     the stars it has, no empty ones (Mott 2026-12-14): a row ends where its last star is (on a tile: the top right corner).
    - badge(id, z): the big ornate medal (badge lists, enemy and maker pages); mini(id): the small one beside a card.
    Needs custom.js loaded first (for window.CDBOX). */
 (function(root){
@@ -21,10 +22,9 @@
   function starN(d){ var k=STARS[String(d||'').toLowerCase()]; return k==null?2:k; }
   var STAR=['....y....','....y....','...yhy...','yyyyhhyyy','.yyhhhyy.','..yhhhy..','..yyyyy..','.yyy.yyy.','.y.....y.'];
   var SPAL=[null,{y:'#7d6f62',h:'#7d6f62'},{y:'#c2a765',h:'#c2a765'},{y:'#ffcf3f',h:'#ffe58a'},{y:'#ffb21f',h:'#fff3b0'},{y:'#ff8a1f',h:'#ffffff'}];
-  var OFF={y:'#2a2236',h:'#2a2236'};
   function star(p,z){ var s='',x,y; for(y=0;y<9;y++) for(x=0;x<9;x++){ var c=STAR[y][x]; if(c!=='.') s+=R(x,y,p[c]); } return svg(9,9,z,s); }
   function stars(d,z){ var k=typeof d==='number'?d:starN(d), h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 stars">', i; z=z||2;
-    for(i=0;i<5;i++) h+=star(i<k?SPAL[k]:OFF,z); return h+'</span>'; }
+    for(i=0;i<k;i++) h+=star(SPAL[k],z); return h+'</span>'; }
 
   /* ---- badges (the same list as creations.sql private.prompt_badge_list) ---- */
   var BADGES=[

@@ -22,7 +22,7 @@ svg.pi{display:inline-block;vertical-align:middle;shape-rendering:crispEdges;fle
 .ps{display:inline-flex;gap:2px;align-items:center;vertical-align:middle}
 .ps.k4{filter:drop-shadow(0 0 3px #ff9a2a)}
 .ps.k5{filter:drop-shadow(0 0 3px #ff5a2a) drop-shadow(0 0 7px #ff2a2a)}
-img.psp{image-rendering:pixelated;display:block}
+img.psp{image-rendering:pixelated;display:block;object-fit:contain}   /* (a creature keeps its own proportions, whatever box it sits in) */
 .psp.none{display:flex;align-items:center;justify-content:center;font:400 20px var(--pq-num);color:#4a3d5c;background:#0d0a12;border:2px dashed #2c2438;box-sizing:border-box}
 .bdgi{display:inline-flex}
 
