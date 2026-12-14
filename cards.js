@@ -89,7 +89,7 @@
     if(!b[0]&&!b[1]) return h;
     return '<span class="pseal">'+(b[0]?'<i class="fl l">'+mini(b[0])+'</i>':'')+h+(b[1]?'<i class="fl r">'+mini(b[1])+'</i>':'')+'</span>'; }
   /* draws the cards (a card measured while hidden is drawn the next time paint finds it shown) */
-  function paint(rootEl){ var E=root.CDBOX; if(!E) return; [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
+  function paint(rootEl){ var E=root.CDBOX; if(!E) return; balance(rootEl); [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
     var L=JSON.parse(b.getAttribute('data-look')||'{}'), key=b.getAttribute('data-look')+'|'+b.offsetWidth+'x'+b.offsetHeight; if(b._k===key||!b.offsetWidth) return; b._k=key;
     [].forEach.call(b.querySelectorAll('canvas'),function(c){ c.remove(); });
     /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
@@ -131,7 +131,17 @@
         var a=m.actualBoundingBoxAscent, de=m.actualBoundingBoxDescent, x0=-m.actualBoundingBoxLeft, x1=m.actualBoundingBoxRight;
         return '<span class="pkl"><i class="pkb"><i style="left:'+x0.toFixed(2)+'px;top:'+(-a).toFixed(2)+'px;width:'+(x1-x0).toFixed(2)+'px;height:'+(a+de).toFixed(2)+'px"></i></i>'+esc(s)+'</span>'; }).join('<br>'); }); }
   if(root.document&&document.fonts){ if(document.fonts.ready) document.fonts.ready.then(function(){ plates(document); }); if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ plates(document); }); }
-  var pkT=0; if(root.addEventListener) root.addEventListener('resize',function(){ clearTimeout(pkT); pkT=setTimeout(function(){ plates(document); },120); });
+  var pkT=0; if(root.addEventListener) root.addEventListener('resize',function(){ clearTimeout(pkT); pkT=setTimeout(function(){ balance(document); plates(document); },120); });
+
+  /* Balanced rows (Mott 2026-12-14): a page of cards is always centred and its rows are evened out: one card sits in
+     the middle, two sit side by side in the middle, five go 3 then 2 (never 4 then 1). The grid is a centred wrapping
+     flex row; this narrows it (side padding) to the number of cards per row that keeps the rows even. */
+  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF,.bd-g4')); if(r.matches&&r.matches('.pq-gF,.bd-g4')) gs.push(r);
+    gs.forEach(function(g){ var n=0, first=null; [].forEach.call(g.children,function(c){ if(c.classList.contains('pq-tF')){ n++; first=first||c; } });
+      g.style.paddingLeft=''; g.style.paddingRight=''; if(!first||!first.offsetWidth) return;
+      var cs=getComputedStyle(g), pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0, gap=parseFloat(cs.columnGap)||0, cw=first.offsetWidth, W=g.clientWidth-pl-pr;
+      var max=Math.max(1,Math.floor((W+gap+0.5)/(cw+gap))), per=Math.ceil(n/Math.ceil(n/max)), extra=Math.floor((W-(per*cw+(per-1)*gap))/2)-1;
+      if(extra>0){ g.style.paddingLeft=(pl+extra)+'px'; g.style.paddingRight=(pr+extra)+'px'; } }); }
 
   function spriteOk(s){ return typeof s==='string'&&s.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(s); }
   function sprite(s,size,alt){ return spriteOk(s)?'<img class="psp" width="'+size+'" height="'+size+'" alt="'+esc(alt||'')+'" src="data:image/png;base64,'+s+'">':'<span class="psp none" style="width:'+size+'px;height:'+size+'px">?</span>'; }
@@ -143,5 +153,5 @@
   /* a link to one prompt's page */
   function href(p){ return '/enemy.html?'+(p&&p.id?'id='+(+p.id):'p='+encodeURIComponent(p&&p.text||'')); }
 
-  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
+  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
 })(window);
