@@ -5,8 +5,8 @@
      engine (custom.js, window.CDBOX) so the site and the game draw the same card (the game: ChatBoxArt.cs). A look with
      no colour is the classic purple card. Up to two badges float beside it, left and right, at the frame's pixel size.
      paint(root) draws every card put in the page since.
-   - stars(danger, z): power stars on Mott's rarity scale: plain yellow 1, light blue 2, green 3, purple 4, gold + aura 5 (players see stars, never tier words). Only
-     the stars it has, no empty ones (Mott 2026-12-14): a row ends where its last star is (on a tile: the top right corner).
+   - stars(danger, z, lime): the danger rating in lemons, 1 to 5, all the same plain lemon (limes for friendly ones);
+     only the lemons it has, so a row ends at its last lemon (on a tile: the top right corner).
    - badge(id, z): the big ornate medal (badge lists, enemy and maker pages); mini(id): the small one beside a card.
    Needs custom.js loaded first (for window.CDBOX). */
 (function(root){
@@ -17,35 +17,20 @@
   function svg(w,h,z,rects,style){ return '<svg class="pi" aria-hidden="true" style="display:inline-block;vertical-align:middle;shape-rendering:crispEdges;flex:none'+(style?';'+style:'')+'" width="'+w*z+'" height="'+h*z+'" viewBox="0 0 '+w+' '+h+'">'+rects+'</svg>'; }
   function R(x,y,c){ return '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>'; }
 
-  /* ---- power stars: Mott's rarity scale (2026-12-14), each rating its own star: 1 a plain flat yellow, 2 light blue, 3 green,
-     4 purple with rays and a glow, 5 gold with rays, sparks and an aura. 15 px art (the 9 px star, a 1 px outline, room
-     for rays); every star in a row wears that row's look ---- */
+  /* ---- danger in LEMONS (Mott 2026-12-14, in place of stars): 1 lemon the weakest ... 5 lemons legendary. Every lemon
+     is the same plain lemon, no glow and no tier colours; only the lemons it has are drawn. lime: true draws limes (a
+     friendly creature's, once something says which are friendly). Players never see tier words. ---- */
   var STARS={harmless:0,weak:1,minor:1,normal:2,tough:3,deadly:4,god:5,legendary:5};
   function starN(d){ var k=STARS[String(d||'').toLowerCase()]; return k==null?2:k; }
-  var STAR=['....y....','....y....','...yhy...','yyyyhhyyy','.yyhhhyy.','..yhhhy..','..yyyyy..','.yyy.yyy.','.y.....y.'];
-  var ST2=[null,
-    {f:'#cdb45a',h:'#cdb45a',d:'#9c873d',o:'#000'},
-    {f:'#6fd0ff',h:'#d4f3ff',d:'#2f8fd0',o:'#000'},
-    {f:'#4be05a',h:'#d2ffc8',d:'#1f9a3a',o:'#000',glint:1},
-    {f:'#b266ff',h:'#ecd4ff',d:'#6a2fd0',o:'#24083f',core:'#f6e6ff',rays:'#c98aff',glow:'drop-shadow(0 0 3px rgba(170,90,255,.95))'},
-    {f:'#ffd23f',h:'#ffffff',d:'#ff9a1f',o:'#a85a00',core:'#ffffff',rays:'#ffe58a',sparks:'#fff3b0',ring:'#5a2a00',glow:'drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 7px rgba(255,170,30,.95))'}];
-  var starMemo={};
-  function star(k,z){ var id=k+':'+z; if(starMemo[id]) return starMemo[id];
-    var p=ST2[k], o=3, s='', x, y;
-    function on(x,y){ return y>=0&&y<9&&x>=0&&x<9&&STAR[y][x]!=='.'; }
-    function nb(x,y,r){ for(var a=-r;a<=r;a++) for(var b=-r;b<=r;b++) if(Math.abs(a)+Math.abs(b)<=r&&on(x+a,y+b)) return 1; return 0; }
-    for(y=-3;y<12;y++) for(x=-3;x<12;x++){ var c=null;
-      if(on(x,y)){ var t=x+y; c=t<=6?p.h:t>=11?p.d:p.f; if(k<3&&t<=6) c=(t<=5&&k===2)?p.h:p.f; if(p.core&&Math.abs(x-4)+Math.abs(y-4.5)<=1.6) c=p.core; }
-      else if(nb(x,y,1)) c=p.o;
-      else if(p.ring&&nb(x,y,2)) c=p.ring;
-      if(c) s+=R(x+o,y+o,c); }
-    if(p.glint) s+=R(o+3,o+3,'#fff')+R(o+2,o+4,'#fff');
-    if(p.rays) [[4,-3],[4,-2],[-2,3],[10,3],[0,10],[8,10]].forEach(function(q){ s+=R(q[0]+o,q[1]+o,p.rays); });
-    if(p.sparks) [[0,-1],[9,0],[-3,6],[11,7],[4,11],[-2,0],[10,-2]].forEach(function(q){ s+=R(q[0]+o,q[1]+o,p.sparks); });
-    return (starMemo[id]=svg(15,15,z,s,'margin:0 -'+(z*2)+'px'+(p.glow?';filter:'+p.glow:''))); }
-  function stars(d,z){ var k=typeof d==='number'?d:starN(d), h, i; k=Math.max(0,Math.min(5,k|0)); z=z||2;
-    h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 stars"'+(k?' style="padding:0 '+(z*2)+'px"':'')+'>';
-    for(i=0;i<k;i++) h+=star(k,z); return h+'</span>'; }
+  var LEMON=['.......gg..','.....oog...','...ooyyyoo.','..oyhhyyyyo','.oyhhyyyyyo','oyyhyyyyydo','oyyyyyyyydo','.oyyyyyyddo','..oyyyyddo.','...oooooo..'];
+  var LPAL={lemon:{o:'#3a2a00',y:'#ffd93b',h:'#fff6a8',d:'#e0a81a',g:'#4fae3a'},lime:{o:'#0f2e0a',y:'#7ed13a',h:'#d8f7a0',d:'#4c9a22',g:'#2f7a2a'}};
+  var lemonMemo={};
+  function lemon(z,lime){ var id=z+(lime?'l':'y'); if(lemonMemo[id]) return lemonMemo[id];
+    var p=LPAL[lime?'lime':'lemon'], s='', x, y; for(y=0;y<10;y++) for(x=0;x<11;x++){ var c=LEMON[y][x]; if(c!=='.') s+=R(x,y,p[c]); }
+    return (lemonMemo[id]=svg(11,10,z,s)); }
+  function stars(d,z,lime){ var k=typeof d==='number'?d:starN(d), h, i; k=Math.max(0,Math.min(5,k|0)); z=z||2;
+    h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 '+(lime?'limes':'lemons')+'">';
+    for(i=0;i<k;i++) h+=lemon(z,lime); return h+'</span>'; }
 
   /* ---- badges (the same list as creations.sql private.prompt_badge_list) ---- */
   var BADGES=[

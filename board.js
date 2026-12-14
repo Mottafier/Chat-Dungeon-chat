@@ -60,14 +60,19 @@
   function copyBtn(t,big){ return '<button type="button" class="pq-btn'+(big?' go':' sm')+'" data-copy="'+esc(t)+'">'+K.COPY+(big?' Copy prompt':' Copy')+'</button>'; }
   function shareBtn(t,id){ return '<button type="button" class="pq-btn" data-share="'+esc(t)+'" data-id="'+(id|0)+'">'+K.SHARE+' Share</button>'; }
   function name(p){ return p.name||p.text; }
+  /* The enemy's card look IS the box (Mott 2026-12-14: "it can all just be boxes made by the enemy's promptbox settings"):
+     a leaderboard row or a maker's tile is painted whole in its prompt's colour, frame, background and effect, as the
+     Originals tiles are. boxed(look): the rest of the element's class and its data-look; seals(look): its badges, small. */
+  function boxed(look){ var L=K.lookOf(look), classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return ' pcard'+(classic?' classic':'')+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"'; }
+  function seals(look){ var b=K.lookOf(look).badges||[]; return (b[0]?K.mini(b[0]):'')+(b[1]?K.mini(b[1]):''); }
 
   /* ---------------------------------------------------------------- the leaderboard */
   if($('board')){
     var B={sort:'most',view:/[?&]view=makers\b/.test(location.search)?'makers':'board',shown:0,busy:false}, PAGE=30, box=$('board');
     function row(p){ var r=p.rank|0, cls=r<=3&&B.sort!=='new'?' r'+r:'', n=B.sort==='week'||B.sort==='rising'?p.n:p.uses;
-      return '<div class="bd-r'+cls+'"><span class="rk">'+r+'</span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
-        '<a class="nm" href="'+K.href(p)+'"><span>'+esc(name(p))+'</span>'+K.stars(p.danger,2)+'</a>'+
-        '<span class="cd">'+K.card(p.look,p.owner,p.text,'sm')+'</span>'+
+      return '<div class="bd-r'+cls+boxed(p.look)+'><span class="rk">'+r+'</span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
+        '<a class="nm" href="'+K.href(p)+'"><span class="n1"><b>'+esc(name(p))+'</b>'+K.stars(p.danger,2)+seals(p.look)+'</span><span class="q">“'+esc(p.text)+'”</span><span class="by">by '+esc(p.owner)+'<i class="mu"> · '+N(n)+' uses</i></span></a>'+
         '<span class="ppl"><b>'+N(p.people)+'</b> people</span>'+
         '<span class="us"><b>'+N(n)+'</b>'+(B.sort==='week'?' this week':B.sort==='rising'?' in 2 days':'')+'</span>'+
         copyBtn(p.text)+'</div>'; }
@@ -120,9 +125,11 @@
       var h='<div class="bd-mh"><span class="av big">'+esc(m.who.charAt(0).toUpperCase())+'</span><div class="bd-mn"><h1>'+esc(m.who)+'</h1>'+
         ((m.badges||[]).length?'<div class="bd-medals">'+m.badges.map(function(id){ var x=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span title="'+esc(x?x.name:id)+'">'+K.badge(id,2)+'</span>'; }).join('')+'</div>':'')+'</div>'+
         '<div class="bd-tiles t3"><div><b>#'+N(m.rank)+'</b><span>top makers</span></div><div><b>'+N(m.originals)+'</b><span>originals</span></div><div><b>'+N(m.uses)+'</b><span>uses</span></div></div></div>'+
-        '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<div class="bd-c"><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,112,'')+'</a><div class="inn">'+
-          '<a class="nm" href="'+K.href(p)+'"><span>'+esc(name(p))+'</span>'+K.stars(p.danger,2)+'</a>'+K.card(p.look,p.owner,p.text,'sm wrap')+
-          '<div class="bd-ft"><span class="us"><b>'+N(p.uses)+'</b> uses</span>'+copyBtn(p.text)+'</div></div></div>'; }).join('')+'</div>';
+        '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<div class="pq-tF bd-t'+boxed(p.look)+'>'+
+          '<span class="pq-tp"><span class="pq-tu">'+N(p.uses)+'<small>uses</small></span>'+K.stars(p.danger,2)+'</span>'+
+          '<a class="pq-tsp" href="'+K.href(p)+'">'+K.sprite(p.sprite,116,'')+'</a>'+
+          '<a class="pq-tpl" href="'+K.href(p)+'"><b>'+esc(name(p))+'</b><span class="pq-tq">“'+esc(p.text)+'”</span></a>'+
+          '<span class="bd-tf">'+copyBtn(p.text)+'</span></div>'; }).join('')+'</div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });
   }
