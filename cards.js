@@ -105,7 +105,32 @@
         lum=B.d[i]*0.3+B.d[i+1]*0.59+B.d[i+2]*0.11; if(lum<best){ best=lum; dk=[B.d[i],B.d[i+1],B.d[i+2]]; } }
       if(dk) b.style.setProperty('--pk','rgb('+dk.join(',')+')'); else b.style.removeProperty('--pk'); });
     back.style.filter='drop-shadow(0 0 8px rgba('+T.c.map(Math.round).join(',')+',.5))';
-    if(L.effect&&L.effect!=='none'&&E.FX[L.effect]) layer('fx',function(B){ E.FX[L.effect].draw(B,G,T,2.3); }); }); }
+    if(L.effect&&L.effect!=='none'&&E.FX[L.effect]) layer('fx',function(B){ E.FX[L.effect].draw(B,G,T,2.3); }); }); plates(rootEl); }
+
+  /* Text plates (Mott 2026-12-14): words laid on a painted card background sit on a plate of the background's darkest
+     colour (--pk), and the plate ends exactly where the letters' ink ends: not a pixel past the top, bottom, left or
+     right of the text itself. An inline background can't do that (it covers the font's whole line box), so every line
+     of an i.pk is measured (canvas measureText gives the ink box) and gets its own plate, hung from the baseline. */
+  var pkCx=null;
+  function plates(rootEl){ if(!pkCx) pkCx=document.createElement('canvas').getContext('2d');
+    [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic) .pk'),function(el){
+      var par=el.parentNode; if(!par||!par.offsetWidth) return;
+      if(el._t==null) el._t=el.textContent.replace(/\s+/g,' ').trim();
+      var cs=getComputedStyle(el), font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily, key=el._t+'|'+par.clientWidth+'|'+font+'|'+cs.whiteSpace+'|'+(document.fonts?document.fonts.status:'');
+      if(el._pk===key) return; el._pk=key;
+      var words=el._t.split(' ').filter(Boolean); if(!words.length){ el.textContent=''; return; }
+      /* where the browser breaks the lines */
+      el.innerHTML=words.map(function(w){ return '<span>'+esc(w)+'</span>'; }).join(' ');
+      var lines=[], top=null; [].forEach.call(el.children,function(sp,i){ var t=sp.offsetTop; if(top===null||Math.abs(t-top)>2){ lines.push([]); top=t; } lines[lines.length-1].push(words[i]); });
+      var clampEl=par, clamp=0; while(clampEl&&clampEl!==document.body&&!clamp){ clamp=parseInt(getComputedStyle(clampEl).webkitLineClamp,10)||0; if(clampEl.classList&&clampEl.classList.contains('pcard')) break; clampEl=clampEl.parentNode; }
+      if(clamp&&lines.length>clamp){ lines=lines.slice(0,clamp); var last=lines[clamp-1]; if(last.length>1) last.pop(); last[last.length-1]=last[last.length-1].replace(/[.,;:!?”"']+$/,'')+'…'; }
+      pkCx.font=font; try{ pkCx.letterSpacing=cs.letterSpacing==='normal'?'0px':cs.letterSpacing; }catch(e){}
+      var tt=cs.textTransform;
+      el.innerHTML=lines.map(function(l){ var s=l.join(' '), ms=tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s, m=pkCx.measureText(ms);
+        var a=m.actualBoundingBoxAscent, de=m.actualBoundingBoxDescent, x0=-m.actualBoundingBoxLeft, x1=m.actualBoundingBoxRight;
+        return '<span class="pkl"><i class="pkb"><i style="left:'+x0.toFixed(2)+'px;top:'+(-a).toFixed(2)+'px;width:'+(x1-x0).toFixed(2)+'px;height:'+(a+de).toFixed(2)+'px"></i></i>'+esc(s)+'</span>'; }).join('<br>'); }); }
+  if(root.document&&document.fonts){ if(document.fonts.ready) document.fonts.ready.then(function(){ plates(document); }); if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ plates(document); }); }
+  var pkT=0; if(root.addEventListener) root.addEventListener('resize',function(){ clearTimeout(pkT); pkT=setTimeout(function(){ plates(document); },120); });
 
   function spriteOk(s){ return typeof s==='string'&&s.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(s); }
   function sprite(s,size,alt){ return spriteOk(s)?'<img class="psp" width="'+size+'" height="'+size+'" alt="'+esc(alt||'')+'" src="data:image/png;base64,'+s+'">':'<span class="psp none" style="width:'+size+'px;height:'+size+'px">?</span>'; }
@@ -117,5 +142,5 @@
   /* a link to one prompt's page */
   function href(p){ return '/enemy.html?'+(p&&p.id?'id='+(+p.id):'p='+encodeURIComponent(p&&p.text||'')); }
 
-  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
+  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
 })(window);
