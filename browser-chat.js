@@ -666,9 +666,11 @@
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
       else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
-    /* resting prompts are out (won here in the last 20 minutes; sent by that person in the last 20 minutes, any stream) */
+    /* resting prompts are out (won here in the last 20 minutes; sent by that person in the last 20 minutes, any stream).
+       Test chat (F3, phone page) never rests and never starts a rest: its few fake viewers repeat a handful of prompts,
+       so a rest would soon leave its draws empty. */
     var wins = recentWins();
-    fresh = fresh.filter(function(i){ if(!wins[winKey(i.line.words)]) return true; drop(i.line, 'this prompt is resting: it won here in the last 20 minutes'); return false; });
+    fresh = fresh.filter(function(i){ if(i.line.test || !wins[winKey(i.line.words)]) return true; drop(i.line, 'this prompt is resting: it won here in the last 20 minutes'); return false; });
     var live = fresh.filter(function(i){ return !i.line.test; });
     if(live.length){ var k = load(keyName());
       var ent = k ? await Promise.race([rpc('prompt_entries', { stream_key: k, rows: live.map(function(i){ return { user: i.line.login || i.line.user, text: i.line.words }; }) }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]) : null;
@@ -681,7 +683,7 @@
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
     var won = weightedPick(from, function(i){ return i.line.user; }), pick = won ? won.line : null;
-    if(pick){ noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
+    if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
