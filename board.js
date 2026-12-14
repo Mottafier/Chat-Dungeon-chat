@@ -73,7 +73,7 @@
     var B={sort:'most',view:/[?&]view=makers\b/.test(location.search)?'makers':'board',shown:0,busy:false}, PAGE=30, box=$('board');
     function row(p){ var r=p.rank|0, cls=r<=3&&B.sort!=='new'?' r'+r:'', n=B.sort==='week'||B.sort==='rising'?p.n:p.uses;
       return '<div class="bd-r'+cls+boxed(p.look)+'><span class="rk">'+r+'</span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
-        '<a class="nm" href="'+K.href(p)+'"><span class="n1"><b>'+esc(name(p))+'</b>'+K.stars(p.danger,2)+seals(p.look)+'</span><span class="q">“'+esc(p.text)+'”</span><span class="by">by '+esc(p.owner)+'<i class="mu"> · '+N(n)+' uses</i></span></a>'+
+        '<a class="nm" href="'+K.href(p)+'"><span class="n1"><b><i class="pk">'+esc(name(p))+'</i></b>'+K.stars(p.danger,2)+seals(p.look)+'</span><span class="q"><i class="pk">“'+esc(p.text)+'”</i></span><span class="by"><i class="pk">by '+esc(p.owner)+'<i class="mu"> · '+N(n)+' uses</i></i></span></a>'+
         '<span class="ppl"><b>'+N(p.people)+'</b> people</span>'+
         '<span class="us"><b>'+N(n)+'</b>'+(B.sort==='week'?' this week':B.sort==='rising'?' in 2 days':'')+'</span>'+
         copyBtn(p.text)+'</div>'; }
@@ -129,7 +129,7 @@
         '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<div class="pq-tF bd-t'+boxed(p.look)+'>'+
           '<span class="pq-tp"><span class="pq-tb">'+seal1(p.look,0)+'</span>'+K.stars(p.danger,2)+'<span class="pq-tb r">'+seal1(p.look,1)+'</span></span>'+
           '<a class="pq-tsp" href="'+K.href(p)+'">'+K.sprite(p.sprite,116,'')+'</a>'+
-          '<a class="pq-tpl" href="'+K.href(p)+'"><b>'+esc(name(p))+'</b><span class="pq-tu">'+N(p.uses)+'<small>uses</small></span><span class="pq-tq">“'+esc(p.text)+'”</span></a>'+
+          '<a class="pq-tpl" href="'+K.href(p)+'"><b><i class="pk">'+esc(name(p))+'</i></b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></a><span class="pq-th">'+N(p.uses)+'<small>uses</small></span>'+
           '<span class="bd-tf">'+copyBtn(p.text)+'</span></div>'; }).join('')+'</div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });
