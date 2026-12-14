@@ -37,14 +37,6 @@ if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
 <meta name="twitter:image" content="https://chatdungeon.io/preview.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap">
-<script>
-/* which tabs this visitor has unlocked, decided before anything is drawn so nothing flashes (team.js takes over from here) */
-(function(){ try{ var d=document.documentElement, q=location.search, demo=/[?&]team=demo\b/.test(q), fresh=demo&&/[?&]new=1\b/.test(q);
-  var u=fresh?'':demo?null:localStorage.getItem('cdUnl'), known=demo||!!(localStorage.getItem('cdTok')||localStorage.getItem('cdName'));
-  if(u==null&&known) return;
-  var have=(u||'').split(','); d.classList.add('cdpath');
-  ['pets','power','shop','col'].forEach(function(k){ if(have.indexOf(k)<0||(k==='col'&&have.indexOf('pets')<0)) d.classList.add('lk-'+k); }); }catch(e){} })();
-</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&text=0123456789%2B%2D%24%2C.%2F%25&display=swap">
 <style>
 /* Layout: phone first. One column on the dungeon wall: sign and room on top, the draw timer,
@@ -1357,28 +1349,11 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .sview.rewv .chips{max-height:none}
 .sview.rewv .mkbox .go{padding:0 8px 3px}
 .m1 h4 label{font:inherit;color:inherit;cursor:text}
-.ptabs [hidden],.stabs [hidden],.pteam[hidden]{display:none!important}
-:has(> #pteam:not([hidden])) + .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
-/* ---- tabs unlock one at a time for a new visitor (2026-11-26). First visit = the stream and the chat, nothing else.
-   The lk-* classes are set before the first paint (the small script in the head) and kept up to date by team.js:
-   Power (the store with the Power bar and Instants) > Pets (with the first egg, from the Dropship I quest; 2026-12-04)
-   > Shop (and rubies) > Collection. The store shows once either is open. Players from before this see everything. ---- */
-.room.online .points{transition:opacity .5s ease,transform .55s cubic-bezier(.2,.9,.3,1),visibility 0s}
-html.lk-pets.lk-power .room.online .points{visibility:hidden;opacity:0;transform:translateY(14px);pointer-events:none;transition:none}
-html.lk-pets.lk-power .stabs [data-side=rewards]{display:none!important}
-html.lk-pets #ptabs [data-pt=team]{display:none!important}
-/* phones: Drops (the instant buttons) and Pets are two side tabs of their own; the little tab row inside the store is not needed there */
-.stabs [data-side=pets]{display:none}
-@media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=pets]{display:flex} }
-html.lk-pets .stabs [data-side=pets],html.lk-power .stabs [data-side=pets]{display:none!important}
+.ptabs [hidden],.stabs [hidden]{display:none!important}
+/* phones: Drops (the instant buttons) and Prompts (prompts.js) are two side tabs of their own; the little tab row inside the store is not needed there */
+.stabs [data-side=prompts]{display:none}
+@media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=prompts]{display:flex} }
 .sview.rewv .ptabs{display:none!important}
-.stabs .tegg{display:flex}
-.stabs .tegg svg{width:18px;height:22px;display:block}
-html.lk-power #ptabs [data-pt=spawn],html.lk-power #pacts,html.lk-power .dpbar,html.lk-power .tbb.powc,html.lk-power #pbonus2{display:none!important}
-html.lk-power .sview.rewv .ptabs{display:none!important}
-html.lk-shop .stabs [data-side=shop],html.lk-shop #rbtn,html.lk-shop #pbuy{display:none!important}
-html.lk-col .stabs [data-side=collection],html.lk-col .tcolhost{display:none!important}
-html.cdpath .stabs [data-side=avatar]{display:none!important}
 .tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
 /* ---- per-stream Power (2026-11-28). The bar is the stream's Power out of its cap (1000). Past the cap (only ruby packs
    do that) the bar is "overflowing": liquid bulges over its top edge and bubbles, drips run off its bottom, and the
@@ -1435,11 +1410,11 @@ html.cdpath .stabs [data-side=avatar]{display:none!important}
 .item.rp.ad.soon .il{font-size:16px}
 .item.rp.ad.soon .tag{font-size:14px}
 /* ---- ?lobby: the homepage's Shop popup (2026-12-06, Mott: stream pages only while someone streams). Only the side
-   panel shows, edge to edge; the panels that need a stream (Chat, Drops, Pets, Avatar, Power) stay out. ---- */
+   panel shows, edge to edge; the panels that need a stream (Chat, Drops, Prompts, Avatar, Power) stay out. ---- */
 html.lobby body{background:#100d15}
 html.lobby #wall,html.lobby #topbar,html.lobby .head,html.lobby .lcol,html.lobby #say,html.lobby #join,html.lobby #recharge,
 html.lobby .shopv h3:has(#pwhere),html.lobby #dppacks,html.lobby #dppacks+.plank,html.lobby #deals .deal:not(.look),
-html.lobby .stabs [data-side=chat],html.lobby .stabs [data-side=rewards],html.lobby .stabs [data-side=pets],html.lobby .stabs [data-side=avatar]{display:none!important}
+html.lobby .stabs [data-side=chat],html.lobby .stabs [data-side=rewards],html.lobby .stabs [data-side=prompts],html.lobby .stabs [data-side=avatar]{display:none!important}
 html.lobby .app.inroom{overflow:hidden}
 html.lobby .lwait{margin:24px 0;text-align:center;color:var(--parch-dim)}
 html.lobby .app.inroom .room.online{height:100dvh;min-height:0;overflow:hidden}
@@ -1464,7 +1439,7 @@ html.lobby .acv .foot{margin-top:14px}
 ), so the panels no longer melt into the background. Not in the Shop popup. */
 html:not(.lobby) body{background:#191b27 var(--stone,none) repeat;background-size:256px 128px;image-rendering:pixelated}
 html.lobby body{background:#17121f}
-/* 2026-12-06 (Mott): Drops/Pets tabs and the Juice bar share one row under the stream: bigger tabs on the left, then the
+/* 2026-12-06 (Mott): the store tabs and the Juice bar share one row under the stream: bigger tabs on the left, then the
    orange, the count, the bar, the cap (1,000) and a plus that opens the Shop on its Juice page. Wide screens only. */
 .dpplus{display:none}
 @media (min-width:1000px){
@@ -1644,7 +1619,7 @@ html.lobby .side:has(.shopv:not([hidden])) .stabs button[aria-selected=true]{bac
    count, open the Storefront as a wide popout over the page (a full sheet on phones). The popup page (?lobby) is already
    the popout, so nothing changes there. ---- */
 .tbb.shopc b{font-family:var(--display);font-weight:500;font-size:16px;color:var(--parch)}
-html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!important}
+html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!important}
 .shopout{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);animation:rgfade .14s ease-out both}
 .shopout[hidden]{display:none}
 .shopout .so-card{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#17121f;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.7);overflow:hidden}
@@ -1775,7 +1750,6 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
               <div class="ptabs" id="ptabs" role="tablist" aria-label="Store">
                 <button type="button" role="tab" data-pt="spawn" aria-selected="true"><span data-px="drop:24"></span>Drops</button>
                 <button type="button" role="tab" data-pt="deck" aria-selected="false"><span data-px="cards:24"></span>Deck</button>
-                <button type="button" role="tab" data-pt="team" aria-selected="false" hidden><span data-px="cards:24"></span>Pets</button>
               </div>
               <div class="pacts" id="pacts">
                 <button type="button" class="act" data-act="random_enemy" data-desc="Send an enemy into the dungeon"><span class="ai" data-px="enemy:40"></span><span class="an">Enemy</span><span class="ap"><span data-px="suns:24"></span><i data-price="random_enemy">20</i></span><span class="ad">Send an enemy into the dungeon</span></button>
@@ -1784,7 +1758,6 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
                 <button type="button" class="act" hidden data-act="genie" id="geniebtn" data-desc="Spawn into the game as a genie and grant 3 wishes instantly"><span class="ai" data-px="genie:40"></span><span class="an">Become a Genie</span><span class="ap"><span data-px="suns:24"></span><i data-price="genie">200</i></span><span class="ad" id="geniesub">Spawn into the game as a genie and grant 3 wishes instantly</span></button>
               </div>
               <div class="pdeck" id="pdeck" hidden><div class="deck" id="deck"></div></div>
-              <div class="pteam" id="pteam" hidden></div>
             </div>
             <div class="pline">
               <div class="pmsg" id="pmsg" role="status" aria-live="polite"></div>
@@ -1806,9 +1779,8 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
             <button type="button" role="tab" data-side="chat" aria-selected="true"><span data-px="chat:24"></span>Chat</button>
             <button type="button" role="tab" data-side="quests" aria-selected="false" title="Quests" hidden><span data-px="scroll:24"></span>Quests</button>
             <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="drop:24"></span>Drops</button>
-            <button type="button" role="tab" data-side="pets" aria-selected="false" title="Pets" hidden><span data-px="cards:24"></span>Pets</button>
+            <button type="button" role="tab" data-side="prompts" aria-selected="false" title="Prompts" hidden><span data-px="cards:24"></span>Prompts</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
-            <button type="button" role="tab" data-side="collection" aria-selected="false" title="Bag" hidden><span data-px="bag:24"></span>Bag</button>
             <button type="button" role="tab" data-side="custom" aria-selected="false" title="Customize" hidden><span data-px="palette:24"></span>Customize</button>
             <button type="button" role="tab" data-side="avatar" aria-selected="false"><span data-px="face:24"></span>Avatar</button>
             <button type="button" role="tab" data-side="account" aria-selected="false" class="ic" title="Account and settings" aria-label="Account and settings" hidden><span data-px="gear:24"></span>Account</button>
@@ -1848,7 +1820,6 @@ html.lobby #shopbtn,html.lk-shop #shopbtn,html:not(.lobby) .stabs [data-side=sho
             </div>
             </div>
           </div>
-          <div class="sview collv" data-view="collection" hidden></div>
           <div class="sview custv" data-view="custom" hidden></div>
           <div class="sview cardv" data-view="cards" hidden>
             <div class="cvhead"><h3><span data-px="cards:24"></span>All cards</h3><button type="button" class="plaque" id="cvback">Back</button></div>
@@ -3363,7 +3334,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('pcancel').addEventListener('click',closeAsk);
   $('pask').addEventListener('submit',function(e){ e.preventDefault(); var t=$('ptext').value.trim(); if(!t){ $('ptext').focus(); return; } spend(asking,t); });
   /* (no Get Power button, Mott 2026-11-28: running out is what takes you to the shop) */
-  function outOfPower(){ pmsg('You\'re out of Juice. Get more in the shop, or keep watching.','bad'); if(pts.account&&!document.documentElement.classList.contains('lk-shop')) sideTab('shop',true); }
+  function outOfPower(){ pmsg('You\'re out of Juice. Get more in the shop, or keep watching.','bad'); if(pts.account) sideTab('shop',true); }
   var SPEND_ERR={'not enough points':'Not enough Juice for that.','overflowing':'You\'re overflowing! Spend Juice here until you\'re back to the cap, then you can buy more.','no stream':'Juice belongs to a stream: open one to buy it.','room closed':'The streamer\'s game isn\'t running right now. Try again when it\'s live.',
     'slow down':'One at a time: wait a few seconds.','too busy':'Lots of people are using the buttons. Try again in a moment.','too long':'Keep it under 100 characters.','daily limit':'That\'s your makes for today. Come back tomorrow.',
     'empty':'Type something first.','no account':'Juice needs an account. Sign in with Twitch.','twitch needed':'Sign in with Twitch for that.','name taken':'This name is locked. Log in with its password.',
@@ -3518,22 +3489,30 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   }
   /* ?tab=shop|deck|make|rewards|account|avatar (links from the homepage) opens that panel once the room is up, then leaves the address */
   (function(){ var want=''; try{ var q=new URLSearchParams(location.search); want=String(q.get('tab')||'').toLowerCase(); if(want){ q.delete('tab'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
-    if(LOBBY||!/^(shop|deck|make|team|collection|rewards|account|avatar|instants)$/.test(want)) return; var n=0;
+    if(LOBBY||!/^(shop|deck|make|team|prompts|rewards|account|avatar|instants)$/.test(want)) return; var n=0;
     var iv=setInterval(function(){ if(++n>50){ clearInterval(iv); return; } if(!app.classList.contains('inroom')) return;
-      if(want==='make') want='team'; var store=want==='deck'||want==='team'||want==='instants'||want==='rewards';
-      if(store){ if((want==='deck'||want==='team')&&!cards.ok) return; if(want==='team'&&document.querySelector('#ptabs [data-pt=team]').hidden) want='deck'; if(phoneMq.matches) sideTab('rewards',true); if(want==='deck'||want==='team') pTab(want); else if(want==='instants') pTab('spawn'); }
+      if(want==='make'||want==='team'||want==='deck') want='prompts'; var store=want==='prompts'||want==='instants'||want==='rewards';
+      if(store){ if(phoneMq.matches) sideTab('rewards',true); if(want==='prompts'){ if(!window.CDPROMPTS) return; window.CDPROMPTS.open(); } else if(want==='instants') pTab('spawn'); }
       else { var sb=document.querySelector('.stabs [data-side="'+want+'"]'); if(sb&&!sb.hidden) sideTab(want,true); }
       clearInterval(iv); },300); })();
-  /* the bridge for team.js (the egg/team screens, another file): the page's own helpers, nothing more. onTab(t) is
-     called after every store tab change, onSide(t) after every side tab change, if team.js sets them. */
+  /* the bridge for the side files (prompts.js, quests.js, custom.js...): the page's own helpers, nothing more. onTab(t) is
+     called after every store tab change, onSide(t) after every side tab change, if one sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
     needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
     get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
-    cardsIn:cardsIn,teamOn:null,eggReady:null,
+    cardsIn:cardsIn,
     /* for drops.js (the Drops tab's own jars) */
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
     spent:function(id,text,act){ spends.push({id:id,text:text,act:act||'drop',last:''}); spends=spends.slice(-5); },
-    onTab:null,onSide:null};
+    onTab:null,onSide:null,
+    /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
+       chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
+       or false (no way to chat here yet) */
+    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100); if(!t) return false;
+      var inp=$('otext'), f=$('osend');
+      if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
+      if(!code||!me) return false;
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); }};
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
   setTimeout(meterPoll,1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
@@ -3566,15 +3545,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function cardsIn(j,quiet){ if(!j||typeof j!=='object'||!j.cards) return; var now=Date.now(), mk;
     cards.price=(j.price|0)||cards.price; cards.wprice=j.weapon_price|0; cards.anyPrice=j.any_price|0; cards.max=(j.max|0)||cards.max; cards.recharge=(j.recharge|0)||cards.recharge; cards.titleMax=(j.title_max|0)||cards.titleMax;
     mk=cards.making=j.making||null;
-    /* (an egg ordered before the Make tab went away: it goes straight to the Pets tab when it's ready) */
-    if(mk&&mk.ready&&cards.eggIn!==mk.id&&window.CDX&&typeof window.CDX.eggReady==='function'&&typeof window.CDX.teamOn==='function'&&window.CDX.teamOn()){ cards.eggIn=mk.id; try{ window.CDX.eggReady(mk); }catch(e){} }
     cards.list=(j.cards||[]).map(function(c){ c.until=now+(c.wait|0)*1000; return c; });
     if(j.note==='make failed'){ pmsg('That one couldn\'t be made, so your Bloobs are back.','bad'); gain.why='Refund'; myPoints(); }
     clearTimeout(cards.t); if(mk&&!mk.ready) cards.t=setTimeout(myCards,3500);
     drawCards(); }
   function pTab(t){ if(!cards.ok||t==='make') t='spawn'; ptNow=t;
     [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-pt')===t?'true':'false'); });
-    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; $('pteam').hidden=t!=='team'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } phoneTabs(); }
+    $('pacts').hidden=t!=='spawn'; if(t==='spawn'&&!meters.none) meterPoll(); $('pdeck').hidden=t!=='deck'; pHover=''; drawCards(); if(window.CDX&&typeof window.CDX.onTab==='function'){ try{ window.CDX.onTab(t); }catch(e){} } phoneTabs(); }
   [].forEach.call(document.querySelectorAll('#ptabs [data-pt]'),function(b){ b.addEventListener('click',function(){ pTab(b.getAttribute('data-pt')); }); });
   function deckList(){ return cards.list.filter(function(c){ return c.deck; }); }
   function drawCards(){ var pt=$('points'), now=Date.now();
@@ -3622,19 +3599,17 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(ph&&pa.parentNode!==tab) tab.appendChild(pa);
     else if(!ph&&pa.parentNode!==home){ home.insertBefore(pa,home.querySelector('.pline')); if(sideNow==='rewards') sideTab('chat'); } }
   if(phoneMq.addEventListener) phoneMq.addEventListener('change',placeStore); else if(phoneMq.addListener) phoneMq.addListener(placeStore);
-  /* phones: which of the two store tabs (Drops, Pets) is lit, the Pets tab's egg and its news dot */
-  function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=pets]'), tp=document.querySelector('#ptabs [data-pt=team]'); if(!bR||!bP||!tp||!phoneMq) return;
-    var split=phoneMq.matches&&!document.documentElement.classList.contains('lk-power'), eg=tp.querySelector('.tegg'), d=$('tmdot');
-    bP.hidden=!cards.ok||tp.hidden;
-    if(eg&&!bP.querySelector('.tegg')){ var nm=''; [].forEach.call(tp.childNodes,function(n){ if(n.nodeType===3) nm+=n.nodeValue; }); bP.innerHTML='<span class="tegg">'+eg.innerHTML+'</span>'+esc(nm.trim()||'Pets'); }
-    var pets=split&&sideNow==='rewards'&&ptNow==='team'&&!bP.hidden;
-    if(split&&sideNow==='rewards') bR.setAttribute('aria-selected',pets?'false':'true'); bP.setAttribute('aria-selected',pets?'true':'false');
-    var dot=bP.querySelector('.dot'), want=!pets&&((d&&!d.hidden)||!!bP.querySelector('.tnew'));
-    if(pets&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot tnew'; bP.appendChild(dot); } }
+  /* phones: which of the two store tabs (Drops, Prompts) is lit, and the Prompts tab's dot (the roulette is open) */
+  function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=prompts]'), tp=document.querySelector('#ptabs [data-pt=prompts]'); if(!bR||!bP||!phoneMq) return;
+    bP.hidden=!tp; if(!tp) return;
+    var on=phoneMq.matches&&sideNow==='rewards'&&ptNow==='prompts', pd=tp.querySelector('.pq-dot');
+    if(phoneMq.matches&&sideNow==='rewards') bR.setAttribute('aria-selected',on?'false':'true'); bP.setAttribute('aria-selected',on?'true':'false');
+    var dot=bP.querySelector('.dot'), want=!on&&!!pd&&!pd.hidden;
+    if(!want&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot'; bP.appendChild(dot); } }
   if(window.MutationObserver) new MutationObserver(phoneTabs).observe($('ptabs'),{subtree:true,attributes:true,childList:true});
-  function sideTab(t,scroll){ if(LOBBY&&/^(chat|rewards|pets|avatar)$/.test(t)) t='shop';   /* (the popup has none of those) */
+  function sideTab(t,scroll){ if(LOBBY&&/^(chat|rewards|prompts|avatar)$/.test(t)) t='shop';   /* (the popup has none of those) */
     if(!LOBBY&&t==='shop'){ shopOpen(); return; }   /* (on a stream page the Shop is a popout, not a side tab) */
-    var pet=t==='pets'; if(pet) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
+    var pq=t==='prompts'; if(pq) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ if(!LOBBY&&p.classList.contains('shopv')) return; p.hidden=p.getAttribute('data-view')!==t; });
     if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); sfDraw(); }
@@ -3642,9 +3617,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
     if(scroll&&window.innerWidth<1000) $('side').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
-    if(pet&&phoneMq.matches&&ptNow!=='team') pTab('team'); phoneTabs();
+    if(pq&&phoneMq.matches&&ptNow!=='prompts'&&window.CDPROMPTS) window.CDPROMPTS.open(); phoneTabs();
   }
-  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&phoneMq.matches&&ptNow==='team'&&!document.documentElement.classList.contains('lk-power')) pTab('spawn'); }); });
+  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&phoneMq.matches&&ptNow==='prompts') pTab('spawn'); }); });
   /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
   function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
     var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
@@ -3999,9 +3974,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/team.js?v=20"></script>
 <script defer src="/custom.js?v=14"></script>
-<script defer src="/quests.js?v=8"></script>
+<script defer src="/cards.js?v=1"></script>
+<script defer src="/prompts.js?v=1"></script>
+<script defer src="/quests.js?v=9"></script>
 <script defer src="/drops.js?v=10"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;

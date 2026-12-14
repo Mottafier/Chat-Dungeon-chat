@@ -509,7 +509,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   <div class="am" id="am" hidden>
     <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
     <div class="amenu" id="amenu" role="menu" hidden>
-      <a role="menuitem" href="#shop" data-shop="collection" id="mpets" hidden><span data-px="egg:18"></span>Pets</a>
       <a role="menuitem" href="#shop" data-shop="custom"><span data-px="palette:18"></span>Customize</a>
       <a role="menuitem" href="#shop" data-shop="quests" id="mquests" hidden><span data-px="scroll:18"></span>Quests<i class="dot" id="mqdot" hidden></i></a>
       <a role="menuitem" href="#shop" data-shop="account"><span data-px="gear:18"></span>Account</a>
@@ -1030,9 +1029,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   ART.scroll=[12,'','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'];
   ART.cart=[12,'','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'];
   ART.palette=[12,'','....tttttt','..ttrrtttyt','.tttrrttyyt','.tttttttttT','.tuuttttvvT','.tuutt.tvvT','..tteetttT','...teeTTT','....TTT'];
-  ART.egg=[12,'','....wwww','...wwuwww','..wwwwwwuw','..wuwwwwww','.wwwwwwuwws','.wwuwwwwwws','.wwwwwwwwss','.swwwuwwwss','..swwwwwss','...ssssss'];
-  ART.egg2=[12,'','....oooo','...ooyooo','..oooooyoo','..oyoooooo','.oooooyoooY','.ooyoooooYY','.oooooooYYY','.YoooyooYYY','..YYooYYYY','...YYYYYY'];
-  ART.egg3=[12,'','....qqqq','...qqvqqq','..qqqq.vqq','..qvq.qqqq','.qqqqqqvqqV','.qqvqqq.qqV','.qqqqqqqqVV','.VqqqvqqqVV','..VVqqqVVV','...VVVVVV'];
   ART.slime=[12,'','','','....eeee','...eeeeee','..eewkeewke','..eeeeeeeee','.eeeeeeeeeee','.eeeEEEEeeeE','.EEEEEEEEEEE'];
   ART.bat=[12,'','','.v........v','.vv.vvvv.vv','.vvvvvvvvvv','..vvwkvwkvv','...vvvvvvv','...vvVVvvv','....vV.Vv','...........'];
   ART.imp=[12,'','..r......r','..rr....rr','...rrrrrr','..rrwkrwkr','..rrrrrrrr','...rrRRrr','..rrrrrrrr','..R.rrrr.R','....R..R'];
@@ -1442,10 +1438,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     $('aname').textContent=n; $('am').hidden=false; $('twin').hidden=true;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account) return;
       setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
-    /* Pets shows only once team mode is on in the database (team_state.on); Quests the same way (quests_state.on), with a
-       red dot while a finished quest waits to be claimed */
-    rpc('team_state',{q_name:n,q_token:t}).then(function(j){ $('mpets').hidden=!(j&&j.on); }).catch(function(){});
-    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'; });
+    /* Quests shows only once they're on in the database (quests_state.on), with a red dot while a finished quest waits
+       to be claimed (an egg reward can't be claimed any more: pets are gone, 2026-12-13) */
+    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'&&!(q.reward&&q.reward.kind==='egg'); });
       $('qpill').hidden=!on; $('mquests').hidden=!on; $('qdot').hidden=!rdy; $('mqdot').hidden=!rdy; }).catch(function(){}); }
   function closeMenu(){ $('amenu').hidden=true; $('am').classList.remove('open'); $('apill').setAttribute('aria-expanded','false'); }
   $('apill').addEventListener('click',function(e){ e.stopPropagation(); var open=$('amenu').hidden; closeMenu();
