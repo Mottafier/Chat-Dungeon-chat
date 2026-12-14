@@ -177,4 +177,4 @@ html.pq-open{overflow:hidden}
 .pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
 @media (max-width:1100px){ .pq-gF{grid-template-columns:repeat(3,minmax(0,1fr))} }
-@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:11px;height:11px} .pq-tu{font-size:19px} .pq-tu small{display:none} }
+@media (max-width:760px){ .pq-gF{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 22px;padding:18px} .pcard.pq-tF{height:230px;padding:8px 9px 10px} .pq-tsp img{width:84px;height:84px} .pq-tF .ps svg{width:18px;height:18px;margin:0 -2px !important} .pq-tu{font-size:19px} .pq-tu small{display:none} }
