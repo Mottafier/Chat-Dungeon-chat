@@ -92,9 +92,10 @@
   function paint(rootEl){ var E=root.CDBOX; if(!E) return; [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
     var L=JSON.parse(b.getAttribute('data-look')||'{}'), key=b.getAttribute('data-look')+'|'+b.offsetWidth+'x'+b.offsetHeight; if(b._k===key||!b.offsetWidth) return; b._k=key;
     [].forEach.call(b.querySelectorAll('canvas'),function(c){ c.remove(); });
-    var M=E.M, w=Math.ceil(b.offsetWidth/2), h=Math.ceil(b.offsetHeight/2), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
+    /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
+    var Z=b.classList.contains('pq-tF')?3:2, M=E.M, w=Math.ceil(b.offsetWidth/Z), h=Math.ceil(b.offsetHeight/Z), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
     if(nm) nm.style.color=E.hex(T.name);
-    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){} var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*2+'px'; c.style.height=B.h*2+'px'; c.style.left=(-2*M)+'px'; c.style.top=(-2*M)+'px';
+    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){} var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*Z+'px'; c.style.height=B.h*Z+'px'; c.style.left=(-Z*M)+'px'; c.style.top=(-Z*M)+'px';
       var cx=c.getContext('2d'), im=cx.createImageData(B.w,B.h); im.data.set(B.d); cx.putImageData(im,0,0); b.insertBefore(c,cls==='fx'?null:b.firstChild); return c; }
     /* (text laid straight on a painted background sits on a plate of that background's own darkest colour, so it reads
        as part of the background: Mott 2026-12-14. --pk is that colour; the page's CSS draws the plates) */
