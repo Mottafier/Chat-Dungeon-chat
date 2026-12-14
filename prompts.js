@@ -167,8 +167,8 @@
   /* one original: a tile painted in its own card look (Mott 2026-12-13, round 3 "A": the name and prompt straight on the tile) */
   function tileHtml(x){ var L=K.lookOf(x.look), classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
     return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+'" data-sel="'+esc(x.key)+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'" aria-label="'+esc((x.name||x.text)+', '+N(x.uses)+' uses: customize its card')+'">'+
-      '<span class="pq-tp"><span class="pq-tb">'+((L.badges||[])[0]?K.mini(L.badges[0]):'')+((L.badges||[])[1]?K.mini(L.badges[1]):'')+'</span><span class="pq-tu">'+N(x.uses)+'<small>uses</small></span>'+K.stars(x.danger,2)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
-      '<span class="pq-tpl"><b>'+esc(x.name||'')+'</b><span class="pq-tq">“'+esc(x.text)+'”</span></span></button>'; }
+      '<span class="pq-tp"><span class="pq-tb">'+((L.badges||[])[0]?K.mini(L.badges[0]):'')+'</span>'+K.stars(x.danger,2)+'<span class="pq-tb r">'+((L.badges||[])[1]?K.mini(L.badges[1]):'')+'</span></span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
+      '<span class="pq-tpl"><b>'+esc(x.name||'')+'</b><span class="pq-tu">'+N(x.uses)+'<small>uses</small></span><span class="pq-tq">“'+esc(x.text)+'”</span></span></button>'; }
   /* the next card part its uses unlock */
   function nextUnlock(p){ var u=O.j&&O.j.unlocks; if(!u) return null; var best=null;
     ['bg','frame','effect'].forEach(function(g){ Object.keys(u[g]||{}).forEach(function(id){ var n=u[g][id]; if(n>p.uses&&(!best||n<best.n)) best={g:g,id:id,n:n}; }); });

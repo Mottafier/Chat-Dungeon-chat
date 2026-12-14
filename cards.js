@@ -95,13 +95,13 @@
     /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
     var Z=b.classList.contains('pq-tF')||b.classList.contains('bd-r')?3:2, M=E.M, w=Math.ceil(b.offsetWidth/Z), h=Math.ceil(b.offsetHeight/Z), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
     if(nm) nm.style.color=E.hex(T.name);
-    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){} var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*Z+'px'; c.style.height=B.h*Z+'px'; c.style.left=(-Z*M)+'px'; c.style.top=(-Z*M)+'px';
+    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){ if(root.console) console.warn('card paint', e); } var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*Z+'px'; c.style.height=B.h*Z+'px'; c.style.left=(-Z*M)+'px'; c.style.top=(-Z*M)+'px';
       var cx=c.getContext('2d'), im=cx.createImageData(B.w,B.h); im.data.set(B.d); cx.putImageData(im,0,0); b.insertBefore(c,cls==='fx'?null:b.firstChild); return c; }
     /* (text laid straight on a painted background sits on a plate of that background's own darkest colour, so it reads
        as part of the background: Mott 2026-12-14. --pk is that colour; the page's CSS draws the plates) */
     var back=layer('bk',function(B){ E.paint(B,G,{frame:L.frame,bg:L.bg},T);
       var in0=8, x, y, i, lum, best=1e9, dk=null;
-      for(y=M+in0;y<M+h-in0;y++) for(x=M+in0;x<M+w-in0;x++){ i=(y*B.w+x)*4; if(B.d[i+3]<250) continue;
+      for(y=M+in0;y<M+h-in0;y++) for(x=M+in0;x<M+w-in0;x++){ i=(y*B.w+x)*4; if(B.d[i+3]<200) continue;   /* (a background is painted at 95%) */
         lum=B.d[i]*0.3+B.d[i+1]*0.59+B.d[i+2]*0.11; if(lum<best){ best=lum; dk=[B.d[i],B.d[i+1],B.d[i+2]]; } }
       if(dk) b.style.setProperty('--pk','rgb('+dk.join(',')+')'); else b.style.removeProperty('--pk'); });
     back.style.filter='drop-shadow(0 0 8px rgba('+T.c.map(Math.round).join(',')+',.5))';
