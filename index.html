@@ -1232,6 +1232,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     $('gset').addEventListener('click',function(e){ e.stopPropagation(); if(state==='play') return; setsOpen(!sets); });
     tw.addEventListener('click',function(){ signIn(); }); $('plNeed').addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
+    var gameBuild='', whipsSent=0;
     /* The game starts loading by itself (2026-12-11, Mott; before, a first click started it). Its start still holds the
        page's one thread for seconds at a time, which is why a click used to be asked for, so it waits for the page to
        load and settle, for the tab to be in front, and for a visitor who is already picking a streamer (the mouse over
@@ -1285,6 +1286,13 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(w==='gate'){ gateTell(); return; }
       if(w==='settings'||w==='settings-open'||w==='settings-closed'){ setsOpen(w==='settings-open'||(w==='settings'&&!!e.detail.open),false); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
+      /* The game's whip recorder (its MouseLock.jslib): the view jumped, and this is the mouse data round the jump, what
+         the browser said beside what the game was handed. Saved so the game's mouse filter can be set from what really
+         happens on players' PCs (tools/mouse_whips.sql). Mouse numbers, browser and screen size only; the name is the
+         signed-in Twitch name if there is one, so a streamer's report can be found. At most 3 a visit. */
+      if(w==='mouse-whip'){ if(whipsSent>=3||!e.detail.data) return; whipsSent++;
+        var who=load('cdGuest')?'':(load('cdTokName')||'');
+        try{ rpc('mouse_whip',{q_twitch:who,q_build:gameBuild,q_data:e.detail.data}).catch(function(){}); }catch(x){} return; }
     });
 
     if(demo){ boot=function(){ if(state!=='idle') return; show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); }; prog(0,true); show('idle'); autoBoot(); return; }
@@ -1369,6 +1377,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     var chosen=null;
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
+      gameBuild=String(cfg.frameworkUrl||'').split('v=')[1]||'';   /* (which build a mouse whip report came from) */
       chosen=cdnOff()?Promise.resolve(cfg):fetch('play/cdn.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(c){
         var cc=onCdn(cfg,c); if(!cc) return cfg;
         return probe(cc).then(function(good){ if(!good) console.warn('Game files: play.chatdungeon.io unreachable, using this site'); return good?cc:cfg; }); });
