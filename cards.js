@@ -5,8 +5,8 @@
      engine (custom.js, window.CDBOX) so the site and the game draw the same card (the game: ChatBoxArt.cs). A look with
      no colour is the classic purple card. Up to two badges float beside it, left and right, at the frame's pixel size.
      paint(root) draws every card put in the page since.
-   - stars(danger, z, lime): the danger rating in lemons, 1 to 5, all the same plain lemon (limes for friendly ones);
-     only the lemons it has, so a row ends at its last lemon (on a tile: the top right corner).
+   - stars(danger, z, lime): the danger rating in oranges, 1 to 5, all the same plain orange (limes for friendly ones);
+     only the ones it has, so a row ends at its last orange (on a tile: the top right corner).
    - badge(id, z): the big ornate medal (badge lists, enemy and maker pages); mini(id): the small one beside a card.
    Needs custom.js loaded first (for window.CDBOX). */
 (function(root){
@@ -17,20 +17,21 @@
   function svg(w,h,z,rects,style){ return '<svg class="pi" aria-hidden="true" style="display:inline-block;vertical-align:middle;shape-rendering:crispEdges;flex:none'+(style?';'+style:'')+'" width="'+w*z+'" height="'+h*z+'" viewBox="0 0 '+w+' '+h+'">'+rects+'</svg>'; }
   function R(x,y,c){ return '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>'; }
 
-  /* ---- danger in LEMONS (Mott 2026-12-14, in place of stars): 1 lemon the weakest ... 5 lemons legendary. Every lemon
-     is the same plain lemon, no glow and no tier colours; only the lemons it has are drawn. lime: true draws limes (a
-     friendly creature's, once something says which are friendly). Players never see tier words. ---- */
+  /* ---- danger in ORANGES (Mott 2026-12-14, in place of stars): 1 orange the weakest ... 5 oranges legendary. Oranges
+     because sending costs orange juice: the same row can stand for what a send costs. Every orange is the same plain
+     orange, no glow and no tier colours; only the ones it has are drawn. lime: true draws limes (a friendly creature's,
+     once something says which are friendly). Players never see tier words. ---- */
   var STARS={harmless:0,weak:1,minor:1,normal:2,tough:3,deadly:4,god:5,legendary:5};
   function starN(d){ var k=STARS[String(d||'').toLowerCase()]; return k==null?2:k; }
-  var LEMON=['.......gg..','.....oog...','...ooyyyoo.','..oyhhyyyyo','.oyhhyyyyyo','oyyhyyyyydo','oyyyyyyyydo','.oyyyyyyddo','..oyyyyddo.','...oooooo..'];
-  var LPAL={lemon:{o:'#3a2a00',y:'#ffd93b',h:'#fff6a8',d:'#e0a81a',g:'#4fae3a'},lime:{o:'#0f2e0a',y:'#7ed13a',h:'#d8f7a0',d:'#4c9a22',g:'#2f7a2a'}};
-  var lemonMemo={};
-  function lemon(z,lime){ var id=z+(lime?'l':'y'); if(lemonMemo[id]) return lemonMemo[id];
-    var p=LPAL[lime?'lime':'lemon'], s='', x, y; for(y=0;y<10;y++) for(x=0;x<11;x++){ var c=LEMON[y][x]; if(c!=='.') s+=R(x,y,p[c]); }
-    return (lemonMemo[id]=svg(11,10,z,s)); }
+  var ORANGE=['.....gg....','....og.....','..ooyyyoo..','.oyhhyyyyo.','oyhhyyyyyyo','oyhyyyyyydo','oyyyyyyyydo','oyyyyyyyddo','.oyyyyyddo.','..ooyddoo..','....ooo....'];
+  var OPAL={orange:{o:'#4a1f00',y:'#ff8a1f',h:'#ffc878',d:'#d9620f',g:'#4fae3a'},lime:{o:'#0f2e0a',y:'#7ed13a',h:'#d8f7a0',d:'#4c9a22',g:'#2f7a2a'}};
+  var orangeMemo={};
+  function orange(z,lime){ var id=z+(lime?'l':'o'); if(orangeMemo[id]) return orangeMemo[id];
+    var p=OPAL[lime?'lime':'orange'], s='', x, y; for(y=0;y<11;y++) for(x=0;x<11;x++){ var c=ORANGE[y][x]; if(c!=='.') s+=R(x,y,p[c]); }
+    return (orangeMemo[id]=svg(11,11,z,s)); }
   function stars(d,z,lime){ var k=typeof d==='number'?d:starN(d), h, i; k=Math.max(0,Math.min(5,k|0)); z=z||2;
-    h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 '+(lime?'limes':'lemons')+'">';
-    for(i=0;i<k;i++) h+=lemon(z,lime); return h+'</span>'; }
+    h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 '+(lime?'limes':'oranges')+'">';
+    for(i=0;i<k;i++) h+=orange(z,lime); return h+'</span>'; }
 
   /* ---- badges (the same list as creations.sql private.prompt_badge_list) ---- */
   var BADGES=[
