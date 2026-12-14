@@ -998,8 +998,18 @@
         var g = { type: 'site_gift', id: 0, user: user, genie: false, immediate: true, madeBy: '', text: name + ' from ' + user };
         if(act === 'drop_item' && cat === 'run_item' && /^[A-Za-z0-9_]{1,60}$/.test(preset)){ g.kind = 'run_item'; g.runItem = preset; g.site = 'random_item'; }
         else if(act === 'drop_item' && cat === 'limes'){ g.kind = 'limes'; g.runItem = ''; g.site = 'random_item'; name = name || 'Limes'; }
+        else if(act === 'drop_item' && pick.item_creation){
+          /* a saved item chat made, from a printer (about 8% of Gift cards): THAT item in the present, as chat.py's db_item;
+             gone from the database or harmful by now: refunded */
+          var saved = await rpc('creation_by_id', { q_id: +pick.item_creation }), row = Array.isArray(saved) ? saved[0] : null;
+          if(row && row.design && typeof row.design === 'object' && !row.design.harmful){
+            var ig = itemGrant(row.design);
+            g.kind = ig[0]; g[ig[1]] = ig[2]; g.site = 'random_item'; name = String(row.name || name || 'an item').slice(0, 60); g.text = name + ' from ' + user;
+          } else log('website gift: saved item #' + pick.item_creation + ' is gone');
+        }
         else if(act === 'drop_gun' && cat === 'weapon' && preset){ g.kind = 'weapon'; g.weapon = { name: name, preset: preset, look: '' }; g.site = 'random_gun'; }
         else if(act === 'drop_event' && cat === 'curse' && preset){ g.kind = 'curse'; g.curse = { name: name, preset: preset }; g.site = 'random_event'; }
+        if(!g.kind) log('website ' + act + ': nothing to send for a "' + cat + '" card');
         if(g.kind){ a = await ask(g, 10000); if(a && a.ok){ status = 'spawned'; thing = name; kind = (g.kind === 'weapon' || g.kind === 'curse') ? g.kind : ''; } }
       }
     }catch(e){ log('website ' + act + ' failed: ' + e); }
