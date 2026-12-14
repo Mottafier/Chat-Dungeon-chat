@@ -190,7 +190,7 @@ html.pq-open{overflow:hidden}
 .pcard.pq-tF.classic::before{border-radius:12px}
 .pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
-@media (max-width:760px){ .pq-gF{padding:18px} .pcard.pq-tF{padding:8px 9px 10px} .pq-tsp img.psp{max-height:60px} .pq-tpl b{font-size:17px} .pq-tq{font-size:12px} .pq-tF .ps svg{width:24px;height:24px} .pq-nb svg{width:24px;height:24px} .pq-tpl b.hb{padding:0 29px} .pcard.pq-tF>.pq-th{font-size:30px;bottom:-28px;right:-8px} .pq-gF{--cw:calc((100vw - 90px)/2);gap:54px 26px;padding:18px 8px 50px} }
+@media (max-width:760px){ .pq-gF{padding:18px} .pcard.pq-tF{padding:8px 9px 10px} .pq-tsp img.psp{max-height:60px} .pq-tpl b{font-size:17px} .pq-tq{font-size:12px} .pq-tF .ps svg{width:24px;height:24px} .pq-nb svg{width:24px;height:24px} .pq-tpl b.hb{padding:0 29px} .pcard.pq-tF>.pq-th{font-size:30px;bottom:-28px;right:-8px} .pq-gF{--cw:calc((100vw - 98px)/2);gap:54px 34px;padding:18px 8px 50px} }
 
 /* Text plates (Mott 2026-12-14): words laid straight on a painted card background (Originals and maker tiles,
    leaderboard rows) sit on a plate of that background's darkest colour (--pk, set by cards.js paint). Each piece of
