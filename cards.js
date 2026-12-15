@@ -146,7 +146,7 @@
   /* Balanced rows (Mott 2026-12-14): a page of cards is always centred and its rows are evened out: one card sits in
      the middle, two sit side by side in the middle, five go 3 then 2 (never 4 then 1). The grid is a centred wrapping
      flex row; this narrows it (side padding) to the number of cards per row that keeps the rows even. */
-  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF')); if(r.matches&&r.matches('.pq-gF')) gs.push(r);
+  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF,.bd-cards')); if(r.matches&&r.matches('.pq-gF,.bd-cards')) gs.push(r);
     gs.forEach(function(g){ var n=0, first=null; [].forEach.call(g.children,function(c){ if(c.classList.contains('pq-tF')){ n++; first=first||c; } });
       g.style.paddingLeft=''; g.style.paddingRight=''; if(!first||!first.offsetWidth) return;
       var cs=getComputedStyle(g), pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0, gap=parseFloat(cs.columnGap)||0, cw=first.offsetWidth, W=g.clientWidth-pl-pr;

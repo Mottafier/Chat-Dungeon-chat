@@ -87,3 +87,13 @@
 }
 
 .en .nm .ps{margin-left:auto;flex:none}
+
+/* The leaderboard is cards (Mott 2026-12-14: an enemy is always shown in card form): the standard card (prompts.css
+   .pq-tF) in balanced, centred rows, its rank on the top left corner and its maker's name under it. Top makers stay rows. */
+.bd-list0.bd-cards{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;--cw:min(230px,calc((100vw - 64px)/2));gap:92px 58px;padding:30px 6px 70px}
+.pcard.pq-tF.bd-c{cursor:pointer;text-decoration:none;color:#fff}
+.bd-c>:not(canvas){position:relative;z-index:1}
+.bd-c>.bd-rank{position:absolute;z-index:6;left:-13px;top:-15px;min-width:38px;height:38px;padding:0 5px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:400 30px/1 var(--digits);color:#ead9ae;background:#231c30;border:2px solid #000;box-shadow:0 3px 0 #000}
+.bd-c.r1>.bd-rank{background:#ffd24a;color:#241300}.bd-c.r2>.bd-rank{background:#c9d2e0;color:#1a1d24}.bd-c.r3>.bd-rank{background:#d18a55;color:#241300}
+.bd-c>.bd-cby{position:absolute;z-index:5;left:0;top:calc(100% + 18px);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px var(--display);color:var(--parch-dim)}
+@media (max-width:760px){ .bd-list0.bd-cards{--cw:calc((100vw - 84px)/2);gap:66px 30px;padding:24px 0 56px} .bd-c>.bd-rank{min-width:30px;height:30px;font-size:24px;left:-9px;top:-11px} .bd-c>.bd-cby{font-size:11px;top:calc(100% + 14px);max-width:48%} }
