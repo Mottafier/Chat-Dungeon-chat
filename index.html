@@ -1429,8 +1429,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(sec<=0){ clearInterval(tick); tick=0; setTimeout(get,1500); } }   /* (midnight in New York: the next dungeon) */
     function draw(d){ var on=!!d&&d.day>0; title.hidden=lives.hidden=next.hidden=!on; locked.hidden=!on||!d.won; if(!on) return;
       $('ddDay').textContent='#'+(d.day|0);
-      var n=(window.CDDaily&&window.CDDaily.LIVES)||3, dead=Math.max(0,Math.min(n,d.deaths|0)), h='', i; for(i=0;i<n;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
-      lives.innerHTML=h; lives.setAttribute('aria-label',(n-dead)+' of '+n+' lives left today');
+      var n=(window.CDDaily&&window.CDDaily.LIVES)||3, D0=d.deaths|0, dead=d.won?Math.max(0,(d.won_on_death|0)-1)%n:D0>0&&D0%n===0&&!d.run_open?n:D0%n, h='', i;   /* (every run has n lives, Mott 2026-12-15: this run's, or the winning run's) */ for(i=0;i<n;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
+      lives.innerHTML=h; lives.setAttribute('aria-label',(n-dead)+' of '+n+' lives left in this run');
       end=Date.now()+Math.max(0,+d.seconds_left||0)*1000; clearInterval(tick); tick=setInterval(clock,1000); clock(); }
     function get(){ dailyNow().then(draw).catch(function(){ draw(null); }); }
     window.__daily=get; get(); if(window.CDDaily) CDDaily.on(get);
