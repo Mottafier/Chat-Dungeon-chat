@@ -84,15 +84,16 @@
   function infoOf(x){ return x&&x.info||{}; }
   function restLeft(x){ var i=infoOf(x); return Math.max(0,(i.rest_left|0)-Math.floor((Date.now()-S.at)/1000)); }
   function phase(){ var r=S.roulette||{}, left=Math.max(0,(r.left|0)-Math.floor((Date.now()-S.at)/1000)); return left>0?{phase:r.phase,left:left}:{phase:'',left:0}; }
-  function made(i,pic){ return i&&i.owner?'<span class="pq-k">'+K.sprite(i.sprite,pic||28,i.name||'')+'</span>':'<span class="pq-k q" title="Nobody has won with this yet">?</span>'; }
+  function made(i,pic){ return i&&(i.owner||i.id)?'<span class="pq-k">'+K.sprite(i.sprite,pic||28,i.name||'')+'</span>':'<span class="pq-k q" title="Nobody has won with this yet">?</span>'; }
   function by(i){ var o=i&&i.owner; return o&&o!==me()?'<span class="pq-by" title="Made by '+esc(o)+'">'+ico('quill',2)+'<b>'+esc(o)+'</b></span>':''; }
   function item(x,lead,tail,cls){ var i=infoOf(x), r=restLeft(x), t=x.text;
     return '<div class="pq-it'+(r?' rest':'')+(S.sent&&K.key(S.sent)===K.key(t)&&Date.now()-S.sentAt<30000?' sent':'')+(cls?' '+cls:'')+'">'+(lead||'')+
       '<button type="button" class="pq-go" data-go="'+esc(t)+'"'+(r?' disabled aria-disabled="true" title="Resting: you can send it again in '+mmss(r)+'"':' title="'+esc(t)+'"')+'>'+made(i)+K.card(i.look,'',t,'sm')+'</button>'+by(i)+
       (r?'<span class="pq-rest" title="Resting">'+ico('clock',2,{d:'#231c30'})+mmss(r)+'</span>':'')+(tail||'')+'</div>'; }
   /* one quick prompt: its card, the same card it has everywhere (oranges, creature, name, the whole prompt, uses), as the
-     button that enters the roulette. A prompt nobody has won with yet has no creature: it shows a blank, unmade card. */
-  function slot(x,k){ var i=infoOf(x), r=restLeft(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&i.owner), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+     button that enters the roulette. Only words with no creature at all show a blank, unmade card: an enemy that exists (info.id) but has no
+     owner yet (made before Originals, or outside a roulette) is still shown as its card, in the classic look. */
+  function slot(x,k){ var i=infoOf(x), r=restLeft(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&(i.owner||i.id)), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
     var face=made?'<span class="pq-tp">'+K.stars(i.danger,3)+'</span><span class="pq-tsp">'+K.sprite(i.sprite,116,'')+'</span>'+
         '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(i.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(t)+'”</i></span></span><span class="pq-th">'+N(i.uses)+'<small>uses</small></span>'
       :'<span class="pq-tp"><i class="pq-unl">Not made yet</i></span><span class="pq-tsp"><span class="pq-unq">?</span></span><span class="pq-tpl"><span class="pq-tq">“'+esc(t)+'”</span></span>';
@@ -110,7 +111,7 @@
       var tw=$('pqtw'); if(tw) tw.addEventListener('click',function(){ X.twConnect(); }); return; }
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
     for(var k=1;k<=4;k++){ var x=q[k];
-      if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
+      if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
       else if(x) rows+=slot(x,k);
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
     panel.innerHTML=(X.lobby?'':status())+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(X.lobby?liveRow():'')+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
@@ -123,7 +124,7 @@
     if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; } });
   panel.addEventListener('submit',function(e){ var f=e.target.closest('.pq-edit'); if(!f) return; e.preventDefault(); setQuick(+f.getAttribute('data-slot'),f.querySelector('input').value); });
   panel.addEventListener('keydown',function(e){ if(e.key==='Escape'&&S.edit){ S.edit=0; draw(); } });
-  function setQuick(slot,t){ S.edit=0; S.err=''; t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100);
+  function setQuick(slot,t){ S.edit=0; S.err=''; t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500);
     return api.quick(slot,t).then(function(j){ stateIn(j); },function(){ S.err='Couldn’t save that. Try again in a moment.'; draw(); }); }
   /* a full set of quick prompts: which one does it replace? (also the Originals' and the Enemies page's Copy) */
   function pickSlot(anchor,txt,done){ var old=document.querySelector('.pq-slots'); if(old) old.remove();
@@ -168,7 +169,7 @@
      at once, so the tray is up within a second of the warning. The line's words are never read. */
   var T={el:null,pick:'',gone:false,fresh:false,boot:false};
   function trayHost(){ var s=$('stream'); return s&&!s.hidden&&s.offsetParent&&s.offsetHeight>120?s:null; }
-  function trayCard(x){ var i=infoOf(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&i.owner), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+  function trayCard(x){ var i=infoOf(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&(i.owner||i.id)), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
     return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+(made?'':' pq-un')+'" data-pick="'+esc(t)+'" title="'+esc(t)+'"'+(made?' data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"':'')+'>'+
       (made?'<span class="pq-tp">'+K.stars(i.danger,2)+'</span><span class="pq-tsp">'+K.sprite(i.sprite,60,'')+'</span><span class="pq-tpl"><b><i class="pk">'+esc(i.name||'')+'</i></b></span>'
            :'<span class="pq-tsp"><span class="pq-unq">?</span></span><span class="pq-tpl"><span class="pq-tq">“'+esc(t)+'”</span></span>')+'</button>'; }

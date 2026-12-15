@@ -211,7 +211,9 @@ html.pq-open{overflow:hidden}
 .pq-qk>.pq-it>.pcard.pq-tF,.pq-qk .pq-slot0,.pq-qk>form.pq-edit{width:100%;height:auto;aspect-ratio:7/9;box-sizing:border-box}
 .pq-qk>.pq-it>.pcard.pq-tF{padding:13px 10px 13px} .pq-qk .pq-tsp{padding:6px 10px 8px} .pq-qk .pq-tF .ps svg{width:22px;height:22px}
 .pq-qk .pq-tpl b{font-size:19px} .pq-qk .pq-tq{font-size:12px}
-.pq-qk .pq-tq{-webkit-line-clamp:unset;display:block;overflow:visible}
+/* the whole prompt is there, but it never leaves the card: past four lines it scrolls inside the card */
+.pq-qk .pq-tq{-webkit-line-clamp:unset;display:block;flex:none;max-height:5.6em;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent}
+.pq-qk .pq-tq::-webkit-scrollbar{width:4px} .pq-qk .pq-tq::-webkit-scrollbar-thumb{background:rgba(255,255,255,.45)}
 .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:44px;right:-12px;bottom:-40px} .pq-qk .pq-th small{font-size:14px}
 .pq-qk>.pq-it>.pq-key{position:absolute;z-index:6;left:-9px;top:-11px;width:30px;height:30px;font-size:24px}
 .pq-qk>.pq-it>.pq-pin.x{position:absolute;z-index:6;right:-8px;top:-10px;margin:0;opacity:.85}
