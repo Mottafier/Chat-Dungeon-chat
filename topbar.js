@@ -5,9 +5,10 @@
    - The page's header holds an empty <span class="tbr" id="tbr"> and loads this file right after the header, so the
      bar is whole on the first paint. Styles: topbar.css.
    - Signed out: Shop and one Sign in with Twitch button. Signed in: Quests (once they're on), Shop, your Bloobs, and
-     your name with its menu (Customize, My enemies, Quests, Account, Sign out).
+     your name with its menu (My enemies, Quests, Account, Sign out). There is no chatbox Customize any more (Mott
+     2026-12-15): looks dress a maker's enemy cards, from My enemies.
    - The buttons open the site's own panels in a popup: the stream page in its ?lobby mode (404.html) in a frame, kept
-     loaded once opened. Anything on the page with data-shop="shop|custom|quests|account|originals" opens it too.
+     loaded once opened. Anything on the page with data-shop="shop|quests|account|originals" opens it too.
    - Sign in with Twitch goes straight to Twitch in a small window. Twitch always comes back to the site's root, whose
      first script saves the token, tells this page ('twdone') and closes. The popup page then loads out of sight to
      turn the token into the site account. That frame is 0 px while it does it (its parent is hidden): nothing in
@@ -37,7 +38,6 @@
   var ART={
     scroll:['','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'],
     cart:['','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'],
-    palette:['','....tttttt','..ttrrtttyt','.tttrrttyyt','.tttttttttT','.tuuttttvvT','.tuutt.tvvT','..tteetttT','...teeTTT','....TTT'],
     skull:['','...wwwwww','..wwwwwwww','..wkkwwkkw','..wkrwwkrw','..wwwwwwww','...wwkkww','...wkwkww','....wwww'],
     gear:['','.....ll','..l.llll.l','..llllllll','...llGGll','.lllG..Glll','.lllG..Glll','...llGGll','..llllllgg','..l.llgg.g','.....gg'],
     lock:['','','....gggg','...gg..gg','...g....g','..yyyyyyyy','..yyykkyyY','..yyykkyyY','..yyyykyYY','..yYYYYYYY'],
@@ -60,7 +60,6 @@
     '<div class="am" id="am" hidden>'+
       '<button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account">'+pix('user',18)+'<span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>'+
       '<div class="amenu" id="amenu" role="menu" hidden>'+
-        '<a role="menuitem" href="/#shop" data-shop="custom">'+pix('palette',18)+'Customize</a>'+
         '<a role="menuitem" href="/enemies.html" id="mmine">'+pix('skull',18)+'My enemies</a>'+
         '<a role="menuitem" href="/#shop" data-shop="quests" id="mquests" hidden>'+pix('scroll',18)+'Quests<i class="dot" id="mqdot" hidden></i></a>'+
         '<a role="menuitem" href="/#shop" data-shop="account">'+pix('gear',18)+'Account</a>'+
@@ -116,7 +115,7 @@
     n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(note.t); note.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
 
   /* ---------- the popup ---------- */
-  var TABS=/^(shop|custom|collection|quests|account|originals)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, tabNow='shop', cardNow='';
+  var TABS=/^(shop|collection|quests|account|originals)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, tabNow='shop', cardNow='';
   function size(tab){ box.classList.toggle('small',tab==='account'); box.classList.toggle('big',tab==='originals'); }
   /* a fresh frame on a tab. card: the prompt Originals should open on its Customize card (tab 'originals') */
   function frame(tab,card,connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
@@ -140,11 +139,11 @@
     if(d.cd==='close'){ close(); return; }
     /* Originals opened or closed inside the popup: the box grows for it, and goes back */
     if(d.cd==='big'){ if(d.on){ box.classList.remove('small'); box.classList.add('big'); } else box.classList.remove('big'); return; }
-    /* a look bought in the popup flies to the name menu, where Customize lives (Mott 2026-12-06) */
+    /* a look bought in the popup flies to the name menu, where My enemies lives (Mott 2026-12-06) */
     if(d.cd==='got'){ var to=$('apill'), fq=fr.getBoundingClientRect(); if(!to.offsetParent||!/^data:image\/png/.test(String(d.art||''))||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       var tq=to.getBoundingClientRect(), z=document.createElement('img'); z.alt=''; z.src=d.art;
-      z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:68px;height:40px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-34)+'px,'+(fq.top+(+d.y||0)-20)+'px)';
-      document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-34)+'px,'+(tq.top+tq.height/2-20)+'px) scale(.5)'; },30);
+      z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:48px;height:60px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-24)+'px,'+(fq.top+(+d.y||0)-30)+'px)';
+      document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-24)+'px,'+(tq.top+tq.height/2-30)+'px) scale(.5)'; },30);
       setTimeout(function(){ z.remove(); try{ to.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{duration:320}); }catch(e){} },760); return; }
     if(d.cd==='twmsg'){ note(String(d.t||''),d.cls==='err'); return; }
     if(d.cd!=='lobby') return;

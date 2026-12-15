@@ -221,23 +221,7 @@
   /* One part, drawn alone by the card engine. A frame sits on a blank: a dark, colourless card with the faint ghost of a
      creature and its name, so the frame is the only thing with colour. A background is the bare pattern. An effect plays
      round the same ghost card, thicker than on a real card so it reads at a glance (on its button: on the bare plate). */
-  var BLANK=[23,21,29], GHOST=[44,41,54], RIM=[72,68,86];
-  function ghost(B,G){ var E=root.CDBOX, x, y, cx0=G.x+G.w/2, hy=G.y+G.h*.3, by=G.y+G.h*.5, ly=Math.round(G.y+G.h*.76);
-    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) if(E.ringAt(x,y,G)===-1){ var i=(y*B.w+x)*4, dx=x+.5-cx0, dy=y+.5-hy, c=BLANK;
-      if(dx*dx+dy*dy<G.w*G.w*.018||(y>=by-1&&y<by+G.h*.16&&Math.abs(dx)<G.w*.2-(y<by?1:0))) c=GHOST;
-      if((y===ly&&Math.abs(dx)<G.w*.3)||(y===ly+2&&Math.abs(dx)<G.w*.2)) c=GHOST;
-      B.d[i]=c[0]; B.d[i+1]=c[1]; B.d[i+2]=c[2]; B.d[i+3]=255; } }
-  function partBuf(g,id,color,t,sm){ var E=root.CDBOX, T=E.tones(E.rgb(color||'#ffb23a')), M=E.M, B, G, x, y, k;
-    if(g==='frame'){ G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M); if(id==='default') T=E.tones(E.rgb('#9a4dff'));
-      E.paint(B,G,{frame:id,bg:'plain'},T); ghost(B,G);
-      var F=E.FRAMES[id]; if(F&&F.deco){ try{ F.deco(B,G,T); }catch(e){} } return {B:B,Z:sm?3:4}; }
-    if(g==='bg'){ B=new E.Buf(sm?24:30,sm?30:38); var bg=E.BGS[id], c;
-      for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ if(bg.pic){ B.put(x,y,bg.pic(x,y,B.w,B.h),1); continue; }
-        k=bg.at(x,y); c=k>1?E.mix(E.mix(T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?E.mix(T.card,T.c,k*.62):T.card; B.put(x,y,c,1); }
-      return {B:B,Z:sm?3:4}; }
-    G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M);
-    if(!sm){ ghost(B,G); for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var L=E.ringAt(x,y,G); if(L>=0&&L<=1) B.put(x,y,L?[10,8,14]:RIM,1); } }
-    var tt=t==null?2.3:t; try{ for(k=0;k<3;k++){ E.FX[id].draw(B,G,T,tt+k*1.37); E.FX[id].draw(B,G,T,tt+k*1.37); } }catch(e){} return {B:B,Z:sm?3:4}; }
+  function partBuf(g,id,color,t,sm){ return K.part(g,id,color,t,sm); }   /* (the painter is cards.js's: the Shop shows the same pictures) */
   function blit(cv,o){ if(cv.width!==o.B.w||cv.height!==o.B.h){ cv.width=o.B.w; cv.height=o.B.h; cv.style.width=o.B.w*o.Z+'px'; cv.style.height=o.B.h*o.Z+'px'; } var cx=cv.getContext('2d'), im=cx.createImageData(o.B.w,o.B.h); im.data.set(o.B.d); cx.putImageData(im,0,0); }
   function ccRoot(){ return document.querySelector('#pqpop .cc'); }
   function ccParts(t){ var r=ccRoot(); if(!r||!O.cust) return; [].forEach.call(r.querySelectorAll('canvas.cc-pc'+(t==null?'':'.effect')),function(cv){ blit(cv,partBuf(cv.getAttribute('data-g'),cv.getAttribute('data-id'),O.cust.color,t,cv.classList.contains('sm'))); }); }

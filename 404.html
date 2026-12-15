@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 /* ?lobby: the page is the homepage's Shop popup (index.html opens it in a frame): no stream, no chat, no room, only
-   the account panels (Shop, Customize, Bag, Quests, Account). Set here so the CSS knows before the first paint. */
+   the account panels (Shop, Bag, Quests, Account, Originals). Set here so the CSS knows before the first paint. */
 try{ if(/[?&]lobby(=|&|$)/.test(location.search)) document.documentElement.classList.add('lobby'); }catch(e){}
 /* back from Twitch's login (Connect Twitch in the chat): keep the chat token, then put the address back how it was */
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
@@ -1502,16 +1502,19 @@ html.lobby body{background:#17121f}
 .sf-rail{flex:0 0 190px;display:flex;flex-direction:column;gap:4px;padding:12px 10px;background:#0f0b15;border-right:2px solid #000;overflow:auto;scrollbar-width:none}
 .sf-rail button{display:flex;align-items:center;gap:9px;height:42px;padding:0 12px;background:none;border:0;border-radius:3px;font-family:var(--display);font-size:17px;color:var(--parch-dim);white-space:nowrap;cursor:pointer;text-align:left}
 .sf-rail button i{width:30px;display:flex;justify-content:center;flex:0 0 auto}
-.sf-rail button i img{width:30px;height:auto;image-rendering:pixelated}
+.sf-rail button i img{width:26px;height:auto;image-rendering:pixelated}
 .sf-rail button:hover{color:var(--parch)}
 .sf-rail button[aria-selected=true]{background:var(--slab-hi);color:#ffe9a6;box-shadow:inset 3px 0 0 var(--flame)}
 .sf-rail hr{border:0;border-top:2px solid #000;margin:6px 4px;align-self:stretch}
 .sf-col{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;background:#17121f}
 .sf-pv{flex:0 0 auto;display:flex;align-items:stretch;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar);background:#0f0b15}
-.sf-stage{flex:1 1 auto;min-width:0;height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(255,178,58,.18),rgba(10,8,16,0) 65%),#08050c}
-.sf-cb{position:relative;display:flex;align-items:center;color:#fff;white-space:nowrap;font-family:var(--body)}
-.sf-cb img,.sf-cb canvas.sffx{position:absolute;image-rendering:pixelated}
-.sf-cb span{position:relative;text-shadow:0 1px 0 rgba(0,0,0,.8);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sf-stage{flex:1 1 auto;min-width:0;height:256px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,rgba(255,178,58,.18),rgba(10,8,16,0) 65%),#08050c}
+/* the mock card in the preview: the standard enemy card (prompts.css), small, and not a button here */
+.sf-stage .pcard.pq-tF{--cw:172px;--pq-disp:'Pixelify Sans','Courier New',monospace;--pq-num:'Jersey 15','Pixelify Sans',monospace;padding:11px 9px 13px;cursor:default}
+.sf-stage .pcard.pq-tF:hover{filter:none;transform:none}
+.sf-stage .pcard.pq-tF .pq-tsp{padding:6px 10px 8px}
+.sf-stage .pcard.pq-tF .pq-tpl b{font-size:19px}
+.sf-stage .pcard.pq-tF .pq-tq{font-size:11.5px;min-height:0}
 .sf-inf{flex:0 0 230px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:14px 16px;border-left:2px solid #000}
 .sf-inf b{font-family:var(--display);font-weight:500;font-size:22px;color:var(--parch)}
 .sf-inf small{font:400 13px var(--body);color:#8a7f96;margin-bottom:6px}
@@ -1528,9 +1531,9 @@ html.lobby body{background:#17121f}
 .sf-col{min-height:0}   /* (stacked on a phone the page must scroll inside, not grow past the screen) */
 .sf-part{display:flex;flex-direction:column;gap:12px;flex:0 0 auto}.sf-part+.sf-part{margin-top:14px;padding-top:18px;border-top:2px solid rgba(0,0,0,.35)}
 .sf-h{display:flex;align-items:center;gap:10px;margin:0;font-family:var(--display);font-weight:500;font-size:22px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.6)}
-.sf-h i{display:flex;align-items:center}.sf-h i img{width:34px;height:auto;image-rendering:pixelated}
+.sf-h i{display:flex;align-items:center}.sf-h i img{width:26px;height:auto;image-rendering:pixelated}
 .sf-none{margin:20px 0;text-align:center;font:400 14px var(--body);color:#8a7f96}
-.sf-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 14px;padding-bottom:14px}
+.sf-gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:26px 14px;padding-bottom:14px}
 .sf-gr.pk{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 14px;grid-auto-rows:188px;padding-bottom:16px}
 .sf-hd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 10px}
 .sf-hd b{display:flex;align-items:center;gap:10px;font:700 46px/1 var(--body);color:#fff;text-shadow:0 4px 0 #000,0 0 26px rgba(232,50,74,.55)}
@@ -1539,14 +1542,16 @@ html.lobby body{background:#17121f}
   box-shadow:inset 0 0 0 2px #000,0 6px 0 -1px rgba(0,0,0,.5),0 10px 16px rgba(0,0,0,.4);font-family:var(--display);font-size:17px;line-height:1;color:var(--parch);transition:transform .14s cubic-bezier(.3,1.4,.6,1),box-shadow .14s}
 .sf-ti::before,.sf-ti::after{content:"";position:absolute;width:5px;height:5px;background:#8a5f74;box-shadow:0 0 0 1px #000;top:-4px;z-index:1}
 .sf-ti::before{left:-4px}.sf-ti::after{right:-4px}
-.sf-ti img.lk,.sf-ti canvas.sffx{display:block;width:100%;height:auto;image-rendering:pixelated}
-.sf-ti .nm{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none}
-.sf-ti.bg .nm{top:8px;transform:none}
-.sf-ti.bg .nm b{font-weight:500;background:rgba(8,5,12,.82);padding:3px 9px 4px;border-radius:2px;box-shadow:0 0 0 2px #000}
+/* a look's tile: its card-shaped picture, its name under it */
+.sf-ti:not(.pk){flex-direction:column;padding:2px 4px 24px;min-height:176px}
+.sf-ti canvas.sfpt{display:block;flex:none;image-rendering:pixelated}
+.sf-ti.bg canvas.sfpt{margin:6px 0}
+.sf-ti .nm{text-align:center;text-shadow:0 2px 0 #000,0 0 6px #000;pointer-events:none;margin-top:-8px}
+.sf-ti.bg .nm{margin-top:2px}
 @media (hover:hover){ .sf-ti:hover{transform:translateY(-5px);box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)} }
 .sf-ti[aria-pressed=true]{transform:translateY(-5px);border-color:#ffd978 #c9962e #a87a1c #e9b84a;box-shadow:inset 0 0 0 2px #000,0 11px 0 -1px rgba(0,0,0,.45),0 16px 22px rgba(0,0,0,.5)}
 .sf-ti[aria-pressed=true] .nm{color:#ffe9a6}
-.sf-ti.gone img.lk,.sf-ti.own img.lk,.sf-ti.gone canvas.sffx,.sf-ti.own canvas.sffx{opacity:.55}
+.sf-ti.gone canvas.sfpt,.sf-ti.own canvas.sfpt{opacity:.55}
 .sf-stk{position:absolute;left:50%;bottom:-15px;z-index:2;transform:translateX(-50%) rotate(-2deg);display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px 0 7px;border:2px solid #000;border-radius:3px;font:700 15px var(--body);color:#fff;white-space:nowrap;
   text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000,-1px -1px #000,1px -1px #000,-1px 1px #000,1px 1px #000,0 3px 0 rgba(0,0,0,.85);
   background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.38) 46%,rgba(255,255,255,0) 54%),linear-gradient(#f0425a,#c41a34 55%,#a30f28);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.25),0 3px 0 #000}
@@ -1629,9 +1634,9 @@ html.lobby .side:has(.shopv:not([hidden])) .stabs button[aria-selected=true]{bac
   .sf-rail button{flex:0 0 auto;flex-direction:column;gap:2px;height:52px;padding:4px 9px;font-size:13px;justify-content:center}
   .sf-rail button[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--flame)}
   .sf-rail hr{border-top:0;border-left:2px solid #000;margin:6px 2px}
-  .sf-pv{flex-direction:column}.sf-stage{height:104px;flex:0 0 auto}
-  .sf-inf{flex:0 0 auto;flex-direction:row;align-items:center;border-left:0;border-top:2px solid #000;padding:8px 12px;gap:10px}
-  .sf-inf b{font-size:18px}.sf-inf small{display:none}.sf-buy{margin-left:auto;padding:0 16px;height:40px}
+  .sf-stage{flex:0 0 150px;height:176px}.sf-stage .pcard.pq-tF{--cw:112px;padding:8px 7px 10px}.sf-stage .pcard.pq-tF .pq-tpl b{font-size:14px}.sf-stage .pcard.pq-tF .pq-tq{font-size:10px}
+  .sf-inf{flex:1 1 auto;min-width:0;padding:10px 12px}
+  .sf-inf b{font-size:18px}.sf-buy{padding:0 16px;height:40px}
   .sf-mn{padding:12px 12px 20px}
   .sf-gr{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px}
   .sf-gr.pk{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}
@@ -1726,7 +1731,7 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
         <button type="button" class="tbb acct" id="acctbtn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="acctmenu" title="Account"><span data-px="user:24"></span><span class="nm" id="acctname"></span><svg class="caret" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 2h9v2H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0z" fill="currentColor"/></svg></button>
         <button type="button" class="tbb gear" id="tbgear" title="Settings" aria-label="Settings" aria-pressed="false"><span data-px="gear:24"></span></button>
         <div class="menu" id="acctmenu" hidden role="menu">
-          <button type="button" role="menuitem" id="mcustom">Customize</button>
+          <button type="button" role="menuitem" id="mmine">My enemies</button>
           <button type="button" role="menuitem" id="msettings">Settings</button>
           <button type="button" role="menuitem" id="mleave">Log out</button>
         </div>
@@ -3578,7 +3583,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
      goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
      &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
-  var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  var LOBBY_SIDES=/^(shop|collection|bag|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
@@ -3822,7 +3827,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
           (o.kind==='power'?'<span class="il">+'+esc(o.item)+SUN_SVG+'</span>':'<span class="nm">'+esc(dealName(o))+'</span>')+
           '<span class="tag">'+(own?'Owned':gone?'Sold out':RUBY_SVG+esc(o.price))+'</span>';
         b.addEventListener('click',function(){ buyDeal(o,b); });
-        b.addEventListener('mouseenter',function(){ if(Date.now()<deals.quiet) return; if(own) smsg('You have the '+dealName(o)+'. Wear it in Customize.'); else if(gone) smsg('Sold out. Come back when the deals change.');
+        b.addEventListener('mouseenter',function(){ if(Date.now()<deals.quiet) return; if(own) smsg('You have the '+dealName(o)+'. Put it on a card in My enemies.'); else if(gone) smsg('Sold out. Come back when the deals change.');
           else smsg(dealName(o)+' for '+o.price+' Bloobs'+(o.was?' (was '+o.was+')':'')+(o.lim>1&&o.left!=null?', '+o.left+' left':'')+'.'); });
         sh.appendChild(b); }); });
     dealLooks(box); sfDraw(); }
@@ -3832,16 +3837,17 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(a[0]==='frame') st.frame=a[1]; if(a[0]==='bg') st.bg=a[1];
       E.paint(B,G,st,T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.3);
       var ctx=cv.getContext('2d'), im=ctx.createImageData(34,20); im.data.set(B.d); ctx.putImageData(im,0,0); }); }
-  /* a bought look is wearable at once (Mott 2026-12-06: no refresh): Customize learns it owns it, and the look flies
-     to the Customize tab. In the homepage popup there is no tab row, so the homepage flies it to the name menu. */
+  /* a bought look is wearable at once (Mott 2026-12-06: no refresh): custom.js learns it is owned, and the look flies to
+     the name menu, where My enemies lives (2026-12-15: the chatbox Customize tab is gone; looks dress enemy cards). In
+     the site's popup the page outside flies it to its own name menu. */
   function lookGot(o,b){ try{ var C=window.CDCUSTOM; if(C){ C.S.owned[o.item]=1; C.poll(); } }catch(e){}
-    var src=(/src="([^"]+)"/.exec(sfLook(o.item,34,20))||[])[1]||'', pv=$('sfpv'), from=pv&&pv.offsetParent?pv:b, tab=document.querySelector('.stabs [data-side=custom]');
-    if(!src||!from) return; var art='<img alt="" src="'+src+'" style="display:block;width:68px;height:40px;margin:-8px 0 0 -22px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #000)">';
+    var src=(/src="([^"]+)"/.exec(sfLook(o.item))||[])[1]||'', pv=$('sfpv'), from=pv&&pv.offsetParent?pv:b, tab=$('acctbtn');
+    if(!src||!from) return; var art='<img alt="" src="'+src+'" style="display:block;width:48px;height:60px;margin:-18px 0 0 -12px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #000)">';
     if(LOBBY&&!(tab&&!tab.hidden&&tab.offsetParent)){ var q=from.getBoundingClientRect(); try{ if(window.parent!==window) window.parent.postMessage({cd:'got',art:src,x:q.left+q.width/2,y:q.top+q.height/2},location.origin); }catch(e){} return; }
     if(tab&&!tab.hidden) fly(art,from,tab,1,function(){ once(tab,'bump',450); }); }
   function buyDeal(o,b){
     if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy.','bad'); twNudge(); return; }
-    if(o.owned){ once(b,'no',450); smsg('You have that one already. Wear it in Customize.'); return; }
+    if(o.owned){ once(b,'no',450); smsg('You have that one already. Put it on a card in My enemies.'); return; }
     if(o.left===0){ once(b,'no',450); smsg('Sold out. Come back when the deals change.','bad'); return; }
     if(o.kind==='power'&&powerOver()){ once(b,'no',450); smsg(OVER_MSG,'bad'); return; }
     if(pts.rubies<o.price){ once(b,'no',450); smsg('You need '+(o.price-pts.rubies)+' more Bloobs.','bad'); return; }
@@ -3850,59 +3856,65 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       setRubies(r.rubies); if(r.shop) deals.j=r.shop; deals.quiet=Date.now()+2500;
       fly(RUBY_SVG,$('rbtn'),b.querySelector('.tag'),3); once(b,'bought',600);
       if(o.kind==='power'&&r.points!=null){ pts.n=r.points|0; drawPoints(); once($('dpico'),'bump',450); floatUp($('dpico').parentNode,'+'+o.item); smsg('+'+o.item+' Juice.','ok'); }
-      else { smsg('The '+dealName(o)+' is yours. Wear it in Customize.','ok'); if(o.kind==='look') lookGot(o,b); }
+      else { smsg('The '+dealName(o)+' is yours. Put it on a card in My enemies.','ok'); if(o.kind==='look') lookGot(o,b); }
       drawTop(); setTimeout(dealsDraw,620);
     }).catch(function(e){ b.classList.remove('wait'); var m=String(e&&e.message||''); smsg(DEAL_ERR[m]||SPEND_ERR[m]||srvErr(e),'bad'); once(b,'no',450); dealsLoad(); }); }
 
   /* ---- the Storefront: draws the Shop's pages from what the page already knows (shop_state's looks and deals, the
      Juice packs in my_points, the blueberry packs in the old shelf). Buying goes through the same code as before: a look or a
      deal through buyDeal, a pack by pressing its old shelf button. ---- */
-  var SF={tab:'',sel:null,key:''};
+  var SF={tab:'',sel:null,key:'',wear:{frame:'',bg:'',effect:''}};
   /* what each blueberry pack shows, smallest to biggest: a few seeds, a half, a whole, then growing piles */
   var POM_PILE=[['pack1'],['pack2'],['pack3'],['pack4'],['pack5'],['pack6']];   /* one drawn picture per pack: pile, basket, barrel, barrels and baskets, tub, ocean */
   function sfPng(B){ var c=document.createElement('canvas'); c.width=B.w; c.height=B.h; var x=c.getContext('2d'), im=x.createImageData(B.w,B.h); im.data.set(B.d); x.putImageData(im,0,0); return c.toDataURL(); }
-  function sfLook(item,W,H,anim){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), B=new E.Buf(W,H), T=E.tones(E.rgb('#ffb23a')), G={x:5,y:6,w:W-10,h:H-12}, x, y, k;
-    if(anim&&a[0]==='effect'&&E.FX[a[1]]) return sfFxTag(a[1],W,H,G,'');
-    try{ if(a[0]==='bg'&&E.BGS[a[1]]){ for(y=0;y<H;y++) for(x=0;x<W;x++){ k=E.BGS[a[1]].at(x,y); B.put(x,y,k?E.mix(T.card,T.c,Math.min(1,k*.8)):T.card); } }
-      else { E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:'plain'},T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.7+G.w); } }catch(e){}
-    return '<img class="lk" alt="" src="'+sfPng(B)+'">'; }
+  /* A look is shown the way it is worn: on an enemy card (Mott 2026-12-15: "change all the frames and backgrounds and
+     stuff to be card shaped"). The pictures are the Customize trays' own (cards.js part): a frame on a blank ghost card,
+     a background as the bare pattern, an effect playing round the ghost card. sfLook is the small still one (a tab's
+     icon, the picture that flies when a look is bought); a tile's is a canvas.sfpt that sfParts fills. */
+  function sfPart(item,sm,t){ var K=window.CDCARDS, E=window.CDBOX, a=String(item).split(':'); if(!K||!K.part||!E) return null;
+    if(!(a[0]==='frame'?E.FRAMES[a[1]]:a[0]==='bg'?E.BGS[a[1]]:a[0]==='effect'&&E.FX[a[1]])) return null;
+    try{ return K.part(a[0],a[1],'#ffb23a',t,sm); }catch(e){ return null; } }
+  function sfLook(item){ var bg=/^bg:/.test(item), o=sfPart(item,bg?1:0), E=window.CDBOX; if(!o) return '';
+    var B=o.B, cut=bg?0:E.M-3, c=document.createElement('canvas'), s=document.createElement('canvas'); s.width=B.w; s.height=B.h;
+    var sx=s.getContext('2d'), im=sx.createImageData(B.w,B.h); im.data.set(B.d); sx.putImageData(im,0,0);
+    c.width=B.w-2*cut; c.height=B.h-2*cut; c.getContext('2d').drawImage(s,-cut,-cut);
+    return '<img class="lk" alt="" src="'+c.toDataURL()+'">'; }
+  function sfBlit(cv,o,Z){ if(cv.width!==o.B.w||cv.height!==o.B.h){ cv.width=o.B.w; cv.height=o.B.h; cv.style.width=o.B.w*Z+'px'; cv.style.height=o.B.h*Z+'px'; } var cx=cv.getContext('2d'), im=cx.createImageData(o.B.w,o.B.h); im.data.set(o.B.d); cx.putImageData(im,0,0); }
   /* Effects move in the Shop as they do in Customize (Mott 2026-12-09: "frame effects dont animate in the website shop
-     viewer"). An effect's picture is a canvas that one shared loop redraws about 30 times a second, and only while it is
-     on screen: the loop sleeps when no effect is in view, the tab is hidden or the Shop is closed. The box under the
-     effect is drawn once; each frame copies it and draws the effect on top, with the Customize tab's own engine. */
+     viewer"). One shared loop redraws every effect picture about 30 times a second, and only while it is on screen: the
+     loop sleeps when no effect is in view, the tab is hidden or the Shop is closed. */
   var SFX={on:[],raf:0,last:0,io:null};
-  function sfFxTag(id,W,H,G,css){ return '<canvas class="sffx" width="'+W+'" height="'+H+'" data-sffx="'+esc(id)+'" data-sfg="'+[G.x,G.y,G.w,G.h].join(',')+'"'+(css?' style="'+css+'"':'')+'></canvas>'; }
-  function sfFxDraw(f,t){ var E=window.CDBOX; f.B.d.set(f.base.d); try{ E.FX[f.id].draw(f.B,f.G,f.T,t); }catch(e){} f.im.data.set(f.B.d); f.ctx.putImageData(f.im,0,0); }
   function sfFxLoop(now){ SFX.raf=0; SFX.on=SFX.on.filter(function(f){ return f.cv.isConnected; }); var vis=SFX.on.filter(function(f){ return f.seen; });
     if(!vis.length||document.hidden) return;
-    if(now-SFX.last>=32){ SFX.last=now; vis.forEach(function(f){ sfFxDraw(f,now/1000+f.off); }); }
+    if(now-SFX.last>=32){ SFX.last=now; vis.forEach(function(f){ try{ f.draw(now/1000+f.off); }catch(e){} }); }
     SFX.raf=requestAnimationFrame(sfFxLoop); }
   function sfFxRun(){ if(!SFX.raf&&!still) SFX.raf=requestAnimationFrame(sfFxLoop); }
-  function sfFxScan(root){ var E=window.CDBOX; if(!E||!root) return;
-    if(!SFX.io&&window.IntersectionObserver) SFX.io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.target.sfFx) e.target.sfFx.seen=e.isIntersecting; }); sfFxRun(); });
-    [].forEach.call(root.querySelectorAll('canvas.sffx'),function(cv){ if(cv.sfFx) return; var id=cv.getAttribute('data-sffx'), g=cv.getAttribute('data-sfg').split(',').map(Number), W=cv.width, H=cv.height;
-      if(!E.FX[id]) return; var G={x:g[0],y:g[1],w:g[2],h:g[3]}, T=E.tones(E.rgb('#ffb23a')), base=new E.Buf(W,H), ctx=cv.getContext('2d');
-      try{ E.paint(base,G,{frame:'plain',bg:'plain'},T); }catch(e){}
-      var f={cv:cv,id:id,G:G,T:T,base:base,B:new E.Buf(W,H),ctx:ctx,im:ctx.createImageData(W,H),off:1.7+(W>60?0:G.w),seen:!SFX.io}; cv.sfFx=f; SFX.on.push(f);
-      sfFxDraw(f,f.off); if(SFX.io) SFX.io.observe(cv); });
-    sfFxRun(); }
+  function sfFxAdd(cv,off,draw){ if(cv.sfFx) return; if(!SFX.io&&window.IntersectionObserver) SFX.io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.target.sfFx) e.target.sfFx.seen=e.isIntersecting; }); sfFxRun(); });
+    var f={cv:cv,off:off,draw:draw,seen:!SFX.io}; cv.sfFx=f; SFX.on.push(f); if(SFX.io) SFX.io.observe(cv); sfFxRun(); }
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) sfFxRun(); });
-  /* the sample chatbox is as wide as its line (Mott 2026-12-06: long names did not fit), never wider than the preview */
-  function sfSampleW(z){ var w=118; try{ var m=document.createElement('span'); m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font:15px var(--body)'; m.innerHTML='<b>'+esc(shownName()||'you')+'</b>: a goose with a gun';
-      document.body.appendChild(m); var tw=m.getBoundingClientRect().width; m.remove(); var pv=$('sfpv'), room=pv&&pv.clientWidth?pv.clientWidth-40:520;
-      w=Math.max(118,Math.min(Math.ceil((tw+2)/z)+14,Math.floor(Math.min(room,500)/z))); }catch(e){} return w; }
-  function sfSample(item){ var E=window.CDBOX; if(!E) return ''; var a=String(item).split(':'), z=2, w=sfSampleW(z), h=21, M=E.M, B=new E.Buf(w+2*M,h+2*M), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb('#ffb23a'));
-    var fx=a[0]==='effect'&&E.FX[a[1]], css='left:'+(-M*z)+'px;top:'+(-M*z)+'px;width:'+B.w*z+'px;height:'+B.h*z+'px', art;
-    if(fx) art=sfFxTag(a[1],B.w,B.h,G,css);
-    else { try{ E.paint(B,G,{frame:a[0]==='frame'&&E.FRAMES[a[1]]?a[1]:'plain',bg:a[0]==='bg'&&E.BGS[a[1]]?a[1]:'plain'},T); }catch(e){} art='<img alt="" src="'+sfPng(B)+'" style="'+css+'">'; }
-    return '<div class="sf-cb" style="width:'+w*z+'px;height:'+h*z+'px;padding:0 '+7*z+'px;font-size:15px">'+art+'<span><b style="color:'+E.hex(T.name)+'">'+esc(shownName()||'you')+'</b>: a goose with a gun</span></div>'; }
+  /* the tiles' pictures (an effect's joins the loop) */
+  function sfParts(root){ [].forEach.call(root.querySelectorAll('canvas.sfpt'),function(cv,i){ if(cv.sfOk) return; var item=cv.getAttribute('data-part'), o=sfPart(item,0); if(!o) return; cv.sfOk=1; sfBlit(cv,o,3);
+      if(/^effect:/.test(item)) sfFxAdd(cv,i*.37,function(t){ var p=sfPart(item,0,t); if(p) sfBlit(cv,p,3); }); }); }
+  /* The mock card (Mott 2026-12-15: "show a mock card that you customize"): the standard enemy card, wearing every look
+     picked so far, one frame, one background and one effect (SF.wear). The picked tile is the one Buy is for. */
+  function sfCard(){ var K=window.CDCARDS, w=SF.wear; if(!K||!window.CDBOX) return '';
+    return '<div class="pcard pq-tF" data-look="'+esc(JSON.stringify({color:'#ffb23a',frame:w.frame||'plain',bg:w.bg||'plain',effect:w.effect||'none'}))+'">'+
+      '<span class="pq-tp">'+K.stars(3,2)+'</span><span class="pq-tsp">'+pix('enemy',72)+'</span>'+
+      '<span class="pq-tpl"><b><i class="pk">Gun Goose</i></b><span class="pq-tq"><i class="pk">“a goose with a gun”</i></span></span></div>'; }
+  function sfPaint(){ var K=window.CDCARDS, E=window.CDBOX, pv=$('sfpv'), mn=$('sfmn'); if(!K||!E||!pv) return; if(mn) sfParts(mn);
+    var b=pv.querySelector('.pcard'); if(!b||!b.offsetWidth) return; try{ K.paint(pv); }catch(e){}
+    var cv=b.querySelector('canvas.fx'), id=SF.wear.effect; if(!cv||cv.sfFx||!E.FX[id]) return;
+    var M=E.M, G={x:M,y:M,w:cv.width-2*M,h:cv.height-2*M}, T=E.tones(E.rgb('#ffb23a')), B=new E.Buf(cv.width,cv.height), cx=cv.getContext('2d'), im=cx.createImageData(cv.width,cv.height);
+    sfFxAdd(cv,0,function(t){ B.d.fill(0); E.FX[id].draw(B,G,T,t); im.data.set(B.d); cx.putImageData(im,0,0); }); }
+  document.addEventListener('DOMContentLoaded',function(){ try{ sfDraw(); }catch(e){} });   /* (cards.js and custom.js arrive after the first draw) */
   function sfKind(o){ return o.kind==='look'?String(o.item).split(':')[0]:o.kind; }
   function sfShort(o){ var n=String(o.item).split(':')[1]||''; return n.charAt(0).toUpperCase()+n.slice(1); }
+  function sfKey(j){ return JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden,!!(window.CDCARDS&&window.CDBOX)]); }
   function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
-    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold',34,20)],['bg','Backgrounds',sfLook('bg:checker',34,20)],['effect','Effects',sfLook('effect:sparkles',34,20)],null,['blueberries','Bloobs',pix('ruby',24)]];
+    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold')],['bg','Backgrounds',sfLook('bg:checker')],['effect','Effects',sfLook('effect:sparkles')],null,['blueberries','Bloobs',pix('ruby',24)]];
     if(!LOBBY) tabs.push(['juice','Juice',pix('suns',24)]);
     if(!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab='deals';
-    var key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); if(SF.key===key){ if(SF.jump&&mn.clientHeight) sfGo(SF.jump); return; } SF.key=key; var keepY=mn.scrollTop;
+    var key=sfKey(j); if(SF.key===key){ sfPaint(); if(SF.jump&&mn.clientHeight) sfGo(SF.jump); return; } SF.key=key; var keepY=mn.scrollTop;
     rail.textContent=''; tabs.forEach(function(t){ if(!t){ rail.appendChild(document.createElement('hr')); return; } var b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.setAttribute('aria-selected',t[0]===SF.tab?'true':'false');
       b.innerHTML='<i>'+t[2]+'</i>'+t[1]; b.setAttribute('data-sf',t[0]); b.addEventListener('click',function(){ SF.user=true; smsg(''); sfGo(t[0],true); }); rail.appendChild(b); });
     var tw=$('shoptw'); if(tw&&tw.parentNode===mn) document.querySelector('.sf-old').appendChild(tw);
@@ -3913,7 +3925,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     function none(t){ var p=document.createElement('p'); p.className='sf-none'; p.textContent=t; box.appendChild(p); }
     function lookTile(g,o){ var k=sfKind(o), own=!!o.owned, gone=o.left===0, off=o.was?Math.round(100-100*o.price/o.was):0, b=document.createElement('button'); b.type='button'; looks.push(o);
       b.className='sf-ti '+k+(own?' own':'')+(gone?' gone':''); b.setAttribute('aria-pressed',SF.sel===o.id?'true':'false'); b.title=dealName(o);
-      b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+sfLook(o.item,44,26,1)+'<span class="nm">'+(k==='bg'?'<b>'+esc(sfShort(o))+'</b>':esc(sfShort(o)))+'</span>'+
+      b.innerHTML=(off>0&&!own&&!gone?'<span class="sf-rib">-'+off+'%</span>':'')+'<canvas class="sfpt" data-part="'+esc(o.item)+'"></canvas><span class="nm">'+esc(sfShort(o))+'</span>'+
         '<span class="sf-stk'+(own||gone?' own':'')+'">'+(own?'Owned':gone?'Sold out':RUBY_SVG+(o.was?'<s>'+esc(o.was)+'</s>':'')+esc(o.price))+'</span>';
       b.addEventListener('click',function(){ SF.sel=o.id; sfDraw(); }); g.appendChild(b); }
     function packTile(g,cls,art,amount,tag,tagCls,rib,onclick,state){ var b=document.createElement('button'); b.type='button'; b.className='sf-ti pk '+cls+(state?' '+state:'');
@@ -3936,12 +3948,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     });
     sfFit();
     /* the picked look, big, with its Buy button (the first one for sale when nothing is picked) */
-    var cur=null; looks.forEach(function(o){ if(o.id===SF.sel) cur=o; }); if(!cur&&looks.length){ cur=looks.filter(function(o){ return !o.owned&&o.left!==0; })[0]||looks[0]; SF.sel=cur.id; [].forEach.call(mn.querySelectorAll('.sf-ti:not(.pk)'),function(b,i){ b.setAttribute('aria-pressed',looks[i]===cur?'true':'false'); }); SF.key=JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden]); }
+    var cur=null; looks.forEach(function(o){ if(o.id===SF.sel) cur=o; }); if(!cur&&looks.length){ cur=looks.filter(function(o){ return !o.owned&&o.left!==0; })[0]||looks[0]; SF.sel=cur.id; [].forEach.call(mn.querySelectorAll('.sf-ti:not(.pk)'),function(b,i){ b.setAttribute('aria-pressed',looks[i]===cur?'true':'false'); }); SF.key=sfKey(j); }
     pv.hidden=!cur; pv.textContent='';
-    if(cur){ var own=!!cur.owned, gone=cur.left===0; pv.innerHTML='<div class="sf-stage">'+sfSample(cur.item)+'</div><div class="sf-inf"><b>'+esc(sfShort(cur))+'</b><small>'+esc({frame:'Frame',bg:'Background',effect:'Effect'}[sfKind(cur)]||'')+' for your chats</small></div>';
+    if(cur){ var own=!!cur.owned, gone=cur.left===0; var ca=String(cur.item).split(':'); if(ca[0] in SF.wear) SF.wear[ca[0]]=ca[1];
+      pv.innerHTML='<div class="sf-stage">'+sfCard()+'</div><div class="sf-inf"><b>'+esc(sfShort(cur))+'</b><small>'+esc({frame:'Frame',bg:'Background',effect:'Effect'}[sfKind(cur)]||'')+' for your enemy cards</small></div>';
       var bb=document.createElement('button'); bb.type='button'; bb.className='sf-buy'+(own?' own':gone?' gone':''); bb.innerHTML=own?'Owned':gone?'Sold out':'Buy <span class="tag">'+RUBY_SVG+esc(cur.price)+'</span>';
       bb.addEventListener('click',function(){ buyDeal(cur,bb); }); pv.lastChild.appendChild(bb); }
-    sfFxScan(mn); sfFxScan(pv);
+    sfPaint();
     if(tw&&!tw.hidden){ tw.classList.add('sf-tw'); mn.insertBefore(tw,mn.firstChild); }
     mn.scrollTop=keepY; if(!mn.sfSpy){ mn.sfSpy=1; mn.addEventListener('scroll',sfSpy,{passive:true}); }
     if(SF.jump) sfGo(SF.jump); else sfSpy(); }
@@ -3958,7 +3971,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
-  $('mcustom').addEventListener('click',function(){ closeMenu(); var cz=document.querySelector('.stabs [data-side=custom]'); sideTab(cz&&!cz.hidden?'custom':'avatar',true); });
+  /* My enemies: the signed-in maker's own page, where each card has Customize */
+  $('mmine').addEventListener('click',function(){ closeMenu(); location.href='/maker.html?who='+encodeURIComponent(String(me||'')); });
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
   $('msettings').addEventListener('click',function(){ closeMenu(); sideTab('account',true); });
   $('setstream').addEventListener('change',function(){ showStream(this.checked); layout(); });
@@ -4106,9 +4120,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
-<script defer src="/custom.js?v=24"></script>
-<script defer src="/cards.js?v=26"></script>
-<script defer src="/prompts.js?v=26"></script>
+<script defer src="/custom.js?v=26"></script>
+<script defer src="/cards.js?v=27"></script>
+<script defer src="/prompts.js?v=27"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=1"></script>
