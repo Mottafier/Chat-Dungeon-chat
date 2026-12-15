@@ -237,7 +237,7 @@
     gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
-    if((r.questEvents && r.questEvents.length) || killsLeft.length || guardsLeft.length) killNote(r.questEvents);
+    if((r.questEvents && r.questEvents.length) || killsLeft.length) killNote(r.questEvents);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
     if(r.prints && r.prints.length) printNote(r.prints);
@@ -753,24 +753,16 @@
   /* a roulette enemy killed the streamer (the game's questEvents "kill_streamer" carries the grant's words when the
      prompt has an owner): one kill for its prompt (creations.sql prompt_kill: First Blood, Slayer) */
   /* (the game sends each event once, so a kill whose call fails is kept and tried again, at most every 30 s and 5 times) */
-  /* Guardians (Mott 2026-12-14): database enemies that woke in a fight room he walked into (the game's questEvents
-     "guardian_used" carries each one's creation id): a use of each one's prompt (creations.sql prompt_guardian; the
-     same prompt counts once per stream in 20 minutes). With no stream key nothing counts. */
-  var killsLeft = [], killAt = 0, guardsLeft = [], guardAt = 0;
+  var killsLeft = [], killAt = 0;
   function killNote(events){
     var k = load(keyName()); if(!k) return;
     (events || []).forEach(function(e){
-      if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 });
-      if(e && e.what === 'guardian_used' && +e.creation > 0) guardsLeft.push({ id: Math.floor(+e.creation), tries: 0 }); });
+      if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 }); });
     var fresh = !!(events && events.length);
     if(killsLeft.length && (fresh || Date.now() >= killAt)){
       var rows = killsLeft.splice(0, 50); killAt = Date.now() + 30000;
       rpc('prompt_kill', { stream_key: k, rows: rows.map(function(r){ return { text: r.text }; }) }).then(function(n){
         if(n == null) killsLeft = rows.filter(function(r){ return ++r.tries < 5; }).concat(killsLeft); }); }
-    if(guardsLeft.length && (fresh || Date.now() >= guardAt)){
-      var ids = guardsLeft.splice(0, 20); guardAt = Date.now() + 30000;
-      rpc('prompt_guardian', { stream_key: k, q_ids: ids.map(function(r){ return r.id; }) }).then(function(n){
-        if(n == null) guardsLeft = ids.filter(function(r){ return ++r.tries < 5; }).concat(guardsLeft); }); }
   }
 
   /* ---- the clown's GUN ROULETTE (chat.py gun_roulette, keep in step; the game: World/ClownGuns.cs) ----
