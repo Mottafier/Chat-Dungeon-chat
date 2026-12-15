@@ -441,65 +441,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 @media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
 @media (prefers-reduced-motion:reduce){ .flame,.strip .down i{animation:none} }
 .tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
-/* ---------- the Shop popup (2026-12-06, Mott: stream pages only while someone streams). The top bar's rubies and account
-   open the site's own Shop / Customize / Bag / Quests / Account panels here, in a frame of the stream page in its
-   ?lobby mode (404.html), so there is one shop, the same everywhere. Phones: the whole screen. ---------- */
-.shop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);opacity:0;transition:opacity .16s ease-out}
-.shop.on{opacity:1}
-.shop .sc{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
-  box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
-.shop.on .sc{transform:none}
-/* the Account tab is one small card, not a Shop-sized box (2026-12-12) */
-.shop.small .sc{width:min(520px,100%);height:min(400px,100%)}
-.shop .sh{flex:0 0 auto;display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 12px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
-.shop .sh .pill{height:30px}
-.shop .sh .sp{flex:1}
-.shop .sx{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:3px;color:var(--parch-dim);font-size:26px;line-height:1;cursor:pointer}
-.shop .sx:hover{color:var(--sign);background:var(--slab-hi)}
-.shop iframe{flex:1 1 auto;width:100%;min-height:0;border:0;display:block;background:#15100b}
-.shop .sw{position:absolute;inset:44px 0 0;display:flex;align-items:center;justify-content:center;background:#15100b;pointer-events:none;transition:opacity .2s}
-.shop .sw i{width:8px;height:8px;margin:0 4px;background:var(--flame);animation:swd 1s steps(2) infinite}
-.shop .sw i:nth-child(2){animation-delay:.33s}.shop .sw i:nth-child(3){animation-delay:.66s}
-@keyframes swd{50%{opacity:.25}}
-.shop.ready .sw{opacity:0}
-@media (max-width:640px){ .shop{padding:0} .shop .sc{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} }
-@media (prefers-reduced-motion:reduce){ .shop,.shop .sc{transition:none} .shop .sw i{animation:none} }
-
-/* the top right (2026-12-06, Mott): quests, Shop, blueberries, then the name with its menu; signed out, one Twitch button */
-.tb .ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;text-decoration:none}
-.tb .dot{position:absolute;right:-4px;top:-4px;width:9px;height:9px;background:var(--live);border:2px solid #000;border-radius:50%}
-.tb .pill,.tb .ib{cursor:pointer;transition:filter .12s,border-color .12s}
-.tb .pill:hover,.tb .ib:hover,.am.open .acct{filter:brightness(1.25);border-color:var(--edge)}
-.pill .num{font-family:'Jersey 15',var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em}
-.pill.ruby{overflow:visible;padding-left:4px}
-.pill .pom{display:block;width:36px;height:36px;margin:-12px -5px -8px -7px;transform-origin:50% 100%;position:relative;z-index:1}
-.pill.ruby:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
-/* (own class names: the page already has a .nudge class, the Play nudge card, whose padding and dark background turned the
-   blueberry into an empty dark square the first time it stirred; Mott 2026-12-08) */
-.pill .pom.pom-nudge{animation:pomnudge .7s ease-in-out}
-.pill .pom.pom-got{animation:pomgot .22s ease-out}
-@keyframes pomhop{0%{transform:none}20%{transform:scale(1.2,.8)}55%{transform:translateY(-7px) scale(.9,1.14) rotate(-7deg)}80%{transform:scale(1.14,.86) rotate(4deg)}100%{transform:none}}
-@keyframes pomnudge{0%,100%{transform:none}30%{transform:scale(1.06,.94)}65%{transform:translateY(-1px) scale(.97,1.04)}}
-@keyframes pomgot{0%{transform:none}50%{transform:scale(1.22,.8)}100%{transform:none}}
-.am{position:relative;display:flex}
-.pill.acct{font:inherit;font-family:var(--display);font-size:15px}
-.pill .car{font-size:10px;color:var(--parch-dim);margin-left:1px}
-.amenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:190px;display:flex;flex-direction:column;padding:5px;background:#17121f;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 2px var(--mortar),0 10px 24px rgba(0,0,0,.6)}
-.amenu[hidden]{display:none}
-.amenu a,.amenu button{position:relative;display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;background:none;border:0;border-radius:3px;font-family:var(--display);font-size:16px;color:var(--parch);text-decoration:none;text-align:left;cursor:pointer}
-.amenu a[hidden]{display:none}
-.amenu a:hover,.amenu button:hover,.amenu a:focus-visible,.amenu button:focus-visible{background:var(--slab-hi);color:#fff;outline:0}
-.amenu .dot{position:static;margin-left:auto}
-.amenu #mout{margin-top:4px;border-top:2px solid var(--mortar);border-radius:0 0 3px 3px;padding-top:2px;color:var(--parch-dim)}
-.pill.twin{gap:8px;padding:0 12px;font-family:var(--body);font-weight:600;font-size:14px;color:#fff;background:#17121f}
-.pill.twin .twg{width:17px;height:17px;color:#a970ff;display:block}
-.pill.twin .lbl{font-size:14px;max-width:none}
-.pill.twin[hidden],.am[hidden]{display:none}
-@media (max-width:1100px){ .pill.acct .lbl{display:none} }
-@media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }
-@media (max-width:420px){ .pill.twin .lbl{font-size:13px} }
-@media (prefers-reduced-motion:reduce){ .pill .pom{animation:none!important} }
 </style>
+<link rel="stylesheet" href="/topbar.css?v=1">
 </head>
 <body>
 <header class="tb">
@@ -507,25 +450,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
   <span class="sp"></span>
   <button class="ib gset" id="gset" type="button" hidden title="Game settings" aria-label="Game settings" aria-pressed="false"><span data-px="gear:18"></span></button>
-  <a class="ib" id="qpill" hidden title="Quests" aria-label="Quests" href="#shop" data-shop="quests"><span data-px="scroll:18"></span><i class="dot" id="qdot" hidden></i></a>
-  <a class="pill shopb" id="shpill" title="Open the Shop" href="#shop" data-shop="shop"><span data-px="cart:18"></span><span class="lbl">Shop</span></a>
-  <a class="pill ruby" id="rpill" hidden title="Your Bloobs: open the Shop" href="#shop" data-shop="shop"><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></a>
-  <div class="am" id="am" hidden>
-    <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
-    <div class="amenu" id="amenu" role="menu" hidden>
-      <a role="menuitem" href="#shop" data-shop="custom"><span data-px="palette:18"></span>Customize</a>
-      <a role="menuitem" href="#shop" data-shop="quests" id="mquests" hidden><span data-px="scroll:18"></span>Quests<i class="dot" id="mqdot" hidden></i></a>
-      <a role="menuitem" href="#shop" data-shop="account"><span data-px="gear:18"></span>Account</a>
-      <button type="button" role="menuitem" id="mout"><span data-px="lock:18"></span>Sign out</button>
-    </div>
-  </div>
-  <a class="pill twin" id="twin" href="#shop" title="Sign in with Twitch"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="lbl">Sign in with Twitch</span></a>
+  <span class="tbr" id="tbr"></span>
 </header>
-
-<div class="shop" id="shop" hidden role="dialog" aria-modal="true" aria-label="Shop">
-  <div class="sc"><div class="sh"><span class="pill ruby" id="srub" hidden><img class="pom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><span class="sp"></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>
-    <div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>
-</div>
+<!-- the top right and the Shop popup: one copy for every page (topbar.js) -->
+<script src="/topbar.js?v=1"></script>
 
 <main>
   <!-- what the page is, for search engines and screen readers (the page itself shows it rather than says it). Google
@@ -1449,112 +1377,11 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     }).catch(function(){ er.textContent='Couldn\'t reach the dungeon. Try again in a moment.'; }); });
   (function(){ var m=/[?&]join=([A-Za-z0-9]{4})/.exec(location.search); if(m){ $('code').value=m[1].toUpperCase(); } })();
 
-  /* ---------- the top right: your Bloobs, your name with its menu, quests; signed out, one Twitch button ---------- */
-  var lastPoms=null;
-  function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
-  function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
-  /* a short line under the top bar about Twitch sign-in (the account frame is hidden while it signs in) */
-  function twNote(t,bad){ var n=$('twnote'); if(!t){ if(n) n.hidden=true; return; }
-    if(!n){ n=document.createElement('div'); n.id='twnote'; n.setAttribute('role','status');
-      n.style.cssText='position:fixed;top:56px;right:12px;z-index:210;max-width:min(360px,calc(100vw - 24px));padding:9px 12px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;box-shadow:0 2px 0 #000;font-family:var(--display);font-size:14px;line-height:1.3;color:var(--parch);cursor:pointer';
-      n.addEventListener('click',function(){ n.hidden=true; }); document.body.appendChild(n); }
-    n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(twNote.t); twNote.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
-  function signedOut(){ $('am').hidden=true; $('twin').hidden=false; $('rpill').hidden=true; $('qpill').hidden=true; closeMenu(); }
-  function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t||load('cdGuest')){ $('aname').textContent=''; signedOut(); return; }
-    $('aname').textContent=n; $('am').hidden=false; $('twin').hidden=true;
-    rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account) return;
-      setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
-    /* Quests shows only once they're on in the database (quests_state.on), with a red dot while a finished quest waits
-       to be claimed (an egg reward can't be claimed any more: pets are gone, 2026-12-13) */
-    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'&&!(q.reward&&q.reward.kind==='egg'); });
-      $('qpill').hidden=!on; $('mquests').hidden=!on; $('qdot').hidden=!rdy; $('mqdot').hidden=!rdy; }).catch(function(){}); }
-  function closeMenu(){ $('amenu').hidden=true; $('am').classList.remove('open'); $('apill').setAttribute('aria-expanded','false'); }
-  $('apill').addEventListener('click',function(e){ e.stopPropagation(); var open=$('amenu').hidden; closeMenu();
-    if(open){ $('amenu').hidden=false; $('am').classList.add('open'); this.setAttribute('aria-expanded','true'); } });
-  document.addEventListener('mousedown',function(e){ if(!$('am').contains(e.target)) closeMenu(); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!$('amenu').hidden){ closeMenu(); $('apill').focus(); } });
-  $('amenu').addEventListener('click',function(e){ if(e.target.closest('a')) closeMenu(); });
-  /* signing out starts the page over, like the stream page does: the database forgets the token first (at most 2.5 s) */
-  $('mout').addEventListener('click',function(){ var t=load('cdTok'); closeMenu(); document.body.classList.add('leaving');
-    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
-    var go=function(){ location.reload(); }; if(!t){ go(); return; }
-    Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); });
-  /* the blueberry in the counter stirs a little now and then (Mott: very subtle) */
-  setInterval(function(){ if(!$('rpill').hidden&&!document.hidden&&Math.random()<.5) pomAnim('nudge'); },9000);
+  /* ---------- the top right and the Shop popup are topbar.js (window.CDBAR), shared with the text pages. Here: the
+     page's own pieces follow who is signed in. ---------- */
+  document.addEventListener('cd-account',function(){ if(typeof railMode==='function') railMode(); });
 
-  /* ---------- the Shop popup: the top bar's rubies, account, Deck and Team open it (no stream page needed). It is the
-     stream page in its ?lobby mode, in a frame, kept loaded once opened so it opens at once the next time. The frame
-     says the ruby count and who is signed in (a 'lobby' message), and asks to close on Escape. Its Sign in with Twitch
-     takes this whole page to Twitch and back; cdLobbyBack opens the popup again on return. ---------- */
-  var SHOP=(function(){ var box=$('shop'), sc=box.querySelector('.sc'), fr=null, opened=0, lastFocus=null;
-    function open(tab,connect){ tab=/^(shop|custom|collection|quests|account)$/.test(tab)?tab:'shop'; lastFocus=document.activeElement;
-      try{ document.exitPointerLock(); }catch(e){}
-      if(!fr||connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
-        fr.src='/404.html?lobby&tab='+tab+(connect?'&connect':'')+(connect==='bot'?'&allowbot':''); fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
-      else { try{ fr.contentWindow.postMessage({cd:'tab',tab:tab},location.origin); }catch(e){} }
-      box.classList.toggle('small',tab==='account');
-      box.hidden=false; void box.offsetWidth; box.classList.add('on'); opened=Date.now(); document.documentElement.style.overflow='hidden';
-      setTimeout(function(){ try{ fr.focus(); }catch(e){} },60); }
-    function close(){ if(box.hidden) return; box.classList.remove('on'); document.documentElement.style.overflow='';
-      setTimeout(function(){ if(!box.classList.contains('on')) box.hidden=true; },170); myPoints(); try{ if(lastFocus&&lastFocus.focus) lastFocus.focus(); }catch(e){} }
-    $('sx').addEventListener('click',close);
-    box.addEventListener('mousedown',function(e){ if(e.target===box) close(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!box.hidden) close(); });
-    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!fr||e.source!==fr.contentWindow) return; var d=e.data||{};
-      if(d.cd==='close'){ close(); return; }
-      /* a look bought in the popup flies to the name menu, where Customize lives (Mott 2026-12-06) */
-      if(d.cd==='got'){ var to=$('apill'), fq=fr.getBoundingClientRect(); if(!to||!to.offsetParent||!/^data:image\/png/.test(String(d.art||''))||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-        var tq=to.getBoundingClientRect(), z=document.createElement('img'); z.alt=''; z.src=d.art;
-        z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:68px;height:40px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-34)+'px,'+(fq.top+(+d.y||0)-20)+'px)';
-        document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-34)+'px,'+(tq.top+tq.height/2-20)+'px) scale(.5)'; },30);
-        setTimeout(function(){ z.remove(); try{ to.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{duration:320}); }catch(e){} },760); return; }
-      if(d.cd==='twmsg'){ twNote(String(d.t||''),d.cls==='err'); return; }
-      if(d.cd!=='lobby') return;
-      if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
-      var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
-    [].forEach.call(document.querySelectorAll('[data-shop]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-shop')); }); });
-    /* Sign in with Twitch (2026-12-12, Mott): straight to Twitch in a small window of its own, no Account box first,
-       and the game keeps running here. When it's done the popup page loads out of sight to turn the Twitch token into
-       the site account (as it does after the old whole-page trip), and the top bar fills in. A blocked window falls
-       back to the old way (the popup, then the whole page goes to Twitch and back). */
-    var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
-    try{ rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){}); }catch(e){}
-    function twWindow(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
-      var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-      var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st+'&force_verify=false';
-      var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
-      try{ localStorage.setItem('cdTwState',st); localStorage.setItem('cdTwBack','/'); localStorage.setItem('cdTwPopup','1'); }catch(e){}
-      try{ document.exitPointerLock(); }catch(e){}
-      var win=null; try{ win=window.open(url,'cdtwitch','popup,width='+w+',height='+h+',left='+x+',top='+y); }catch(e){}
-      if(!win){ try{ localStorage.removeItem('cdTwPopup'); }catch(e){} open('account',true); return; }
-      twWin=win; twGot=false; twNote('');
-      try{ win.focus(); }catch(e){} }
-    function quietLoad(){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
-      fr.src='/404.html?lobby&tab=account'; fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
-    /* Finishing the sign-in never depends on the small window's message alone (2026-12-15: a new Twitch account's window
-       came back without it and the viewer stayed signed out). Any of these finishes it, once per token: the window's
-       message, the token showing up in this browser's storage (written by the window, whatever page it opened from),
-       or a token still waiting when this page loads. The hidden account frame turns it into the site account and says
-       any error here (twmsg). */
-    var twDone='', twWin=null, twGot=false;
-    function twFinish(){ var t=load('cdTwTok'); if(load('cdTwErr')){ twGot=true; quietLoad(); return; }
-      if(!t||t===twDone) return; twDone=t; twGot=true; twNote(''); quietLoad(); }
-    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!e.data||e.data.cd!=='twdone') return; twFinish(); });
-    window.addEventListener('storage',function(e){ if((e.key==='cdTwTok'||e.key==='cdTwErr')&&e.newValue) setTimeout(twFinish,300); });
-    if((load('cdTwTok')&&!load('cdTwLinked')&&(!load('cdTok')||load('cdGuest')))||load('cdTwErr')) setTimeout(twFinish,0);
-    /* the small window was closed without a sign-in: say so once the viewer is back on this page */
-    window.addEventListener('focus',function(){ var w=twWin; if(!w) return; var shut=true; try{ shut=w.closed; }catch(e){} if(!shut) return;
-      setTimeout(function(){ if(twWin!==w) return; twWin=null; if(!twGot&&(!load('cdTok')||load('cdGuest'))) twNote('Twitch sign-in didn\'t finish. Press Sign in with Twitch to try again.',true); },2500); });
-    $('twin').addEventListener('click',function(e){ e.preventDefault(); twWindow(); });
-    window.__twSignIn=twWindow;
-    /* back from Twitch's sign-in that started in the popup */
-    /* the text pages' Shop button links to /#shop */
-    if(location.hash==='#shop'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(function(){ open('shop'); },0); }
-    var back=load('cdLobbyBack'); if(back){ try{ localStorage.removeItem('cdLobbyBack'); }catch(e){} setTimeout(function(){ open(back); },0); }
-    return {open:open,close:close}; })();
-  window.__shop=SHOP.open;
-
-  draw(); refresh(); myPoints();
+  draw(); refresh();
   setInterval(refresh,30000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) refresh(); });
 })();

@@ -163,5 +163,6 @@
   /* a link to one prompt's page */
   function href(p){ return '/enemy.html?'+(p&&p.id?'id='+(+p.id):'p='+encodeURIComponent(p&&p.text||'')); }
 
-  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
+  var EDIT='<svg class="pi" aria-hidden="true" style="vertical-align:middle;shape-rendering:crispEdges" width="16" height="16" viewBox="0 0 8 8"><path fill="currentColor" d="M6 0h1v1H6zM5 1h3v1H5zM4 2h3v1H4zM3 3h3v1H3zM2 4h3v1H2zM1 5h3v1H1zM0 6h2v1H0zM0 7h1v1H0z"/></svg>';
+  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY,EDIT:EDIT};
 })(window);

@@ -369,3 +369,9 @@ svg.cc-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 @media (prefers-reduced-motion:reduce){ #ccbig.swap .cc-big,.cc-lines g.zap .i,.cc-lines g.zap rect.d{animation:none} }
 .cc-bn{height:62px;display:flex;align-items:center} .cc-bn .cc-b0{display:block;width:44px;height:44px;border-radius:50%;border:3px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.45)}
 @media (max-width:760px){ .pq-hd:has(.pq-hnm) h1{font-size:0;gap:0} .pq-hd .pq-hnm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .pq-hd .pq-hpic{margin-left:4px;flex:none} }
+
+/* ---------- Originals in the site's Shop popup (404.html ?lobby, opened by topbar.js from the homepage, a maker's own
+   page...): it is the popup's whole page, so no dimmed surround, no frame of its own, and the popup's × closes it ---------- */
+html.lobby .pq-dim{display:none}
+html.lobby .pq-pop{left:0;top:0;transform:none;width:100%;height:100%;border:0;box-shadow:none}
+html.lobby .pq-hd>.pq-x{display:none}

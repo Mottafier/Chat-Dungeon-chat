@@ -150,14 +150,20 @@
 
   /* ---------------------------------------------------------------- Originals */
   var O={j:null,sort:'most',sel:'',view:'list',cust:null};
-  function openOriginals(){ closeOriginals(); var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
+  /* want: a prompt (its key or its words) to open straight on its Customize card. In the site's Shop popup (X.lobby)
+     Originals is the popup's whole page: closing it closes the popup. */
+  function openOriginals(want){ shut(); want=typeof want==='string'?want.replace(/\s+/g,' ').trim().toLowerCase():''; var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
     w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Originals"><div class="pq-hd"></div><div class="pq-bd"><p class="pq-none">Loading…</p></div></div>';
     document.body.appendChild(w); document.documentElement.classList.add('pq-open');
     w.querySelector('.pq-dim').addEventListener('click',closeOriginals);
     w.addEventListener('click',popClick); document.addEventListener('keydown',popKey);
     if(!signedIn()&&!DEMO){ drawHead(); w.querySelector('.pq-bd').innerHTML='<div class="pq-out"><p>Sign in with Twitch to see the enemies you made first.</p><button type="button" class="twbtn" id="pqtw2">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>'; $('pqtw2').addEventListener('click',function(){ X.twConnect(); }); return; }
-    O.view='list'; Promise.all([api.originals(),api.owned().catch(function(){ return null; })]).then(function(r){ var j=r[0], c=r[1]||{}; O.j=j; O.all=!!c.all; O.own={}; (c.owned||[]).forEach(function(k){ O.own[k]=1; }); drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
-  function closeOriginals(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); }
+    O.view='list'; Promise.all([api.originals(),api.owned().catch(function(){ return null; })]).then(function(r){ var j=r[0], c=r[1]||{}; O.j=j; O.all=!!c.all; O.own={}; (c.owned||[]).forEach(function(k){ O.own[k]=1; });
+      var hit=want&&(j&&j.list||[]).filter(function(x){ return String(x.key||'').toLowerCase()===want||String(x.text||'').replace(/\s+/g,' ').trim().toLowerCase()===want; })[0];
+      if(hit) custOpen(hit.key); else drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
+  function shut(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); clearInterval(ccT); }
+  function closeOriginals(){ shut(); if(X.lobby) X.lobbyClose(); }
+  function custOpen(key){ O.sel=key; var p=sel(); O.view='cust'; O.part=''; O.bslot=-1; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); }
   function popKey(e){ if(e.key==='Escape'){ if(O.view==='cust'){ O.view='list'; drawPop(); } else closeOriginals(); } }
   function sel(){ var l=O.j&&O.j.list||[]; for(var i=0;i<l.length;i++) if(l[i].key===O.sel) return l[i]; return l[0]||null; }
   function drawHead(){ var h=document.querySelector('#pqpop .pq-hd'); if(!h) return; var p=sel();
@@ -177,11 +183,12 @@
       '<span class="pq-tp">'+K.stars(x.danger,3)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
       '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(x.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(x.text)+'”</i></span></span><span class="pq-th">'+N(x.uses)+'<small>uses</small></span></button>'; }
   function popClick(e){ var go=e.target.closest('[data-goto]');
-    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); closeOriginals(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where); return; }
+    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); if(X.lobby){ X.lobbyTab(where); return; }   /* (the popup's own tab; it puts Originals away) */
+      closeOriginals(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where); return; }
     var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-opt],[data-shut],[data-bslot],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.part=''; O.bslot=-1; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ custOpen(t.getAttribute('data-sel')); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -301,7 +308,7 @@
       function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.'; }); },350); }
 
   /* the Enemies page and others can open a slot picker here too */
-  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,pickSlot:pickSlot};
+  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,shut:shut,pickSlot:pickSlot};
   /* signed in later (or out): start again */
   var wasMe=me(); setInterval(function(){ if(me()!==wasMe){ wasMe=me(); S.at=0; S.quick=[]; O.j=null; O.sel=''; if(S.shown) poll(true); } },1500);
   if(/[?&]tab=prompts\b/.test(location.search)) setTimeout(function(){ bP.click(); },800);

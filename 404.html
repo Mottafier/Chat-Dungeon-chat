@@ -1439,6 +1439,7 @@ html.lobby .shopv h3:has(#pwhere),html.lobby #dppacks,html.lobby #dppacks+.plank
 html.lobby .stabs [data-side=chat],html.lobby .stabs [data-side=rewards],html.lobby .stabs [data-side=prompts],html.lobby .stabs [data-side=avatar]{display:none!important}
 html.lobby .app.inroom{overflow:hidden}
 html.lobby .lwait{margin:24px 0;text-align:center;color:var(--parch-dim)}
+html.lobby.lob-orig .app{visibility:hidden}   /* (Originals is the popup's whole page: prompts.js lays it over this one) */
 html.lobby .app.inroom .room.online{height:100dvh;min-height:0;overflow:hidden}
 html.lobby .room.online .stage{display:flex!important;flex:1 1 auto;min-height:0;padding:0!important;gap:0}
 html.lobby .room.online .side{flex:1 1 auto;width:100%;height:auto!important;margin:0;border:0;box-shadow:none}
@@ -3572,18 +3573,29 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   (function(){ if(location.pathname.indexOf('/live/')!==0) return; var here=location.pathname;
     [].forEach.call(document.querySelectorAll('a[href="?recharge"]'),function(x){ x.setAttribute('href',here+'?recharge'); });
     var bk=document.querySelector('#recharge a.plaque'); if(bk) bk.setAttribute('href',here); })();
-  /* ---- ?lobby: the homepage's Shop popup. It opens on ?tab= (shop, custom, collection, quests, account), tells the
-     homepage the ruby count and who is signed in (so its top bar matches), and closes on Escape. The homepage can ask
-     for another tab or a fresh count with a message. &connect goes straight to Twitch's sign-in for a guest. ---- */
-  var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account)$/, lobbyWant='shop', lobbyConnect=false, lobbyBot=false;
-  if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
+  /* ---- ?lobby: the site's Shop popup (topbar.js opens it from the homepage and every text page). It opens on ?tab=
+     (shop, custom, collection, quests, account, originals), tells the page the ruby count and who is signed in (so its
+     top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
+     goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
+     &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
+  var LOBBY_SIDES=/^(shop|custom|collection|bag|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
      popup to the Shop if they're off. Customize and Bag wait for their scripts as long as it takes (30 s at most), unless
      another tab has been asked for or clicked since. (It used to give up after 5 s and open the Shop: a slow answer from
      the database sent Quests to the Shop.) */
   var lobbySeq=0;
-  function lobbyTab(t){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq;
+  function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', root=document.documentElement;
+    /* Originals lies over the popup's page (which hides under it, so the Shop never flashes first), and the popup grows
+       for it. It opens once prompts.js is in and the page knows who is signed in. Any other tab puts it away. */
+    root.classList.toggle('lob-orig',orig);
+    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); }catch(e){}
+    if(!orig&&window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut();
+    if(orig){ sideTab('shop');
+      (function wait(){ if(seq!==lobbySeq) return; var P=window.CDPROMPTS;
+        if(P&&P.originals&&(pts.known||!me||n>=40)){ P.originals(String(card||'')); return; }
+        if(++n<120) setTimeout(wait,250); else lobbyTab('shop'); })(); return; }
     if(t==='quests'){ var qs=window.CDQUESTS&&window.CDQUESTS.S, tb=document.querySelector('.stabs [data-side=quests]'), vw=document.querySelector('.sview[data-view=quests]');
       if(qs&&qs.got&&!qs.on){ sideTab('shop'); return; }
       if(tb) tb.hidden=false; if(vw&&!vw.firstChild) vw.innerHTML='<div class="qz-list"><p class="lwait">Loading quests\u2026</p></div>';
@@ -3595,14 +3607,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(LOBBY) [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ lobbySeq++; }); });
   function lobbyTell(){ if(window.parent===window) return; var acc=pts.account||locked;
     try{ window.parent.postMessage({cd:'lobby',known:!!pts.known,rubies:pts.rubies|0,name:acc&&!isGuest()?String(me||''):'',twitch:!twitchNeeded()},location.origin); }catch(e){} }
-  function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant); drawTop();
+  function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant,lobbyCard); drawTop();
     /* &allowbot (the play page's "Allow the bot"): to Twitch even when signed in, so the streamer grants the bot's app */
     if(lobbyConnect&&(lobbyBot||twitchNeeded()&&!tw.tok)) twConnect(); }
   if(LOBBY){
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||e.source!==window.parent) return; var d=e.data||{};
-      if(d.cd==='tab'){ lobbyTab(String(d.tab||'')); myPoints(); }
+      if(d.cd==='tab'){ lobbyTab(String(d.tab||''),String(d.card||'').slice(0,200)); myPoints(); }
       else if(d.cd==='refresh') myPoints(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&!$('pqpop')/*(Originals answers its own Escape)*/&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
   }
   /* ?tab=shop|deck|make|rewards|account|avatar (links from the homepage) opens that panel once the room is up, then leaves the address */
   (function(){ var want=''; try{ var q=new URLSearchParams(location.search); want=String(q.get('tab')||'').toLowerCase(); if(want){ q.delete('tab'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
@@ -3622,6 +3634,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
     spent:function(id,text,act){ spends.push({id:id,text:text,act:act||'drop',last:''}); spends=spends.slice(-5); },
     onTab:null,onSide:null,
+    /* for prompts.js in the Shop popup (?lobby): Originals fills the popup there; closing it closes the popup, and its
+       links to Quests and the Shop are the popup's own tabs */
+    lobby:LOBBY,lobbyTab:lobbyTab,lobbyClose:function(){ if(window.parent===window){ lobbyTab('shop'); return; } try{ window.parent.postMessage({cd:'close'},location.origin); }catch(e){} },
     /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
        chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
        or false (no way to chat here yet) */
@@ -4092,8 +4107,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 })();
 </script>
 <script defer src="/custom.js?v=24"></script>
-<script defer src="/cards.js?v=24"></script>
-<script defer src="/prompts.js?v=25"></script>
+<script defer src="/cards.js?v=26"></script>
+<script defer src="/prompts.js?v=26"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=1"></script>
