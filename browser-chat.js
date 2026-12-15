@@ -922,12 +922,12 @@
   }
   /* Twitch's own answer: is this channel live? Helix wants the Client-Id the sign-in token was made for, so it comes
      from Twitch's token check (oauth2/validate), never a guess (the site's app id can change: twitch_app). */
-  var tokCid = '', tokCidFor = '';
+  var tokCid = '', tokCidFor = '', tokLogin = '';
   function clientId(tok){
     if(tokCidFor === tok && tokCid) return Promise.resolve(tokCid);
     return fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + tok } })
       .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if(j && j.client_id){ tokCid = String(j.client_id); tokCidFor = tok; store('cdTwCid', tokCid); return tokCid; }
+      .then(function(j){ if(j && j.client_id){ tokCid = String(j.client_id); tokCidFor = tok; tokLogin = String(j.login || '').toLowerCase(); store('cdTwCid', tokCid); return tokCid; }
         log('Twitch sign-in token was refused (sign in with Twitch again)'); return ''; }, function(){ return ''; });
   }
   function isLive(){
@@ -940,6 +940,12 @@
         .then(function(j){ return j ? !!(j.data && j.data.length) : null; }, function(e){ log('Twitch live check failed: ' + e); return null; });
     });
   }
+  /* Mott's own stream is the one exception (Mott 2026-12-15: "so i can still !open my door without being live but no
+     one else can"): his channel, read with a sign-in Twitch itself says is his (the site: signed in as mottafierr) or the
+     ChatDungeonio bot's (his PC: Tools/chat_node/host.js asks with the bot's login). Only the door: his room still opens
+     only while Twitch says live. */
+  var OWNER = 'mottafierr', OWNER_BOT = 'chatdungeonio';
+  function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT); }
   function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
@@ -955,8 +961,8 @@
       if(door && !doorWas) liveAt = 0;   /* (a door that just locked, a new run's: asks at once, never on an old answer) */
       doorWas = door;
       if((want || door) && Date.now() - liveAt > (door && !liveNow ? 15000 : 60000)){ liveAt = Date.now(); var was = live, wasNow = liveNow, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
-        liveNow = got === true;
-        if(!want){ if(liveNow !== wasNow) log(liveNow ? '#' + channel + ' is live on Twitch: the first door listens for !open' : 'Twitch says #' + channel + ' is not live (or could not be asked): the first door waits'); }
+        liveNow = got === true || ownerDoor();
+        if(!want){ if(liveNow !== wasNow) log(liveNow ? '#' + channel + (got === true ? ' is live on Twitch' : ' is the owner\'s') + ': the first door listens for !open' : 'Twitch says #' + channel + ' is not live (or could not be asked): the first door waits'); }
         else {
         /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
            because "can't ask Twitch" and the ChatDungeonio bot's own lines counted as live). Once open, one bad answer
