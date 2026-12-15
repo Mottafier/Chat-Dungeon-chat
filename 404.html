@@ -1510,6 +1510,12 @@ html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin
    Settings are in the name menu (their panels still open here); the Avatar placeholder is out. (Mott 2026-12-15) */
 /* stream page (Mott 2026-12-15): Drops and Prompts are side tabs beside Chat at every size, so the panel under the stream is only the
    Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
+#adrow{height:0;overflow:hidden;flex:0 0 auto;display:flex;justify-content:center}
+@media (min-width:1000px){
+  #adrow:has(ins[data-ad-status="filled"]){height:90px;margin:2px}
+  html:not(.lobby) .app.inroom .room.online:has(#adrow ins[data-ad-status="filled"]){--store:104px}
+}
+@media (max-width:999px){ #adrow{display:none} }
 .stream>.tb-room{position:absolute;z-index:5;left:50%;top:10px;transform:translateX(-50%);padding:5px 12px;background:rgba(9,7,11,.86);border:2px solid #000;box-shadow:0 0 0 1px var(--line);opacity:0;transition:opacity .15s;pointer-events:none}
 .stream:hover>.tb-room{opacity:1}
 @media (min-width:1000px){
@@ -3900,6 +3906,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   var wideMq=window.matchMedia('(min-width:1000px)');
   function placeJuice(){ var pt=$('points'), sd=$('side'), lc=$('lcol'); if(LOBBY||!pt||!sd||!lc) return; var w=wideMq.matches;
     if(w&&pt.parentNode!==sd) sd.insertBefore(pt,sd.firstChild); else if(!w&&pt.parentNode!==lc) lc.appendChild(pt); }
+  /* one ad banner under the stream, PC stream pages only (Mott 2026-12-15, AdSense unit "Stream Banner"). A fixed 970 x 90 or 728 x 90,
+     whichever fits the stream's width, so it never grows taller. Its row takes no room until Google says the slot is filled. */
+  (function(){ if(LOBBY) return; var row=document.createElement('div'), done=false; row.id='adrow'; $('lcol').appendChild(row);
+    function go(){ var st=$('stream'); if(done||!wideMq.matches||!st||st.hidden||!app.classList.contains('inroom')) return; var w=st.offsetWidth; if(w<728) return; done=true;
+      var ins=document.createElement('ins'); ins.className='adsbygoogle'; ins.style.cssText='display:inline-block;width:'+(w>=970?970:728)+'px;height:90px';
+      ins.setAttribute('data-ad-client','ca-pub-3675714918619226'); ins.setAttribute('data-ad-slot','8618760889'); row.appendChild(ins);
+      try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} }
+    if(window.ResizeObserver) new ResizeObserver(go).observe($('stream')); setTimeout(go,1500); })();
   placeJuice(); if(wideMq.addEventListener) wideMq.addEventListener('change',placeJuice); else if(wideMq.addListener) wideMq.addListener(placeJuice);
   /* phones: which of the two store tabs (Drops, Prompts) is lit, and the Prompts tab's dot (the roulette is open) */
   function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=prompts]'), tp=document.querySelector('#ptabs [data-pt=prompts]'); if(!bR||!bP||!phoneMq) return;
@@ -4299,7 +4313,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/prompts.js?v=31"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
-<script defer src="/inv.js?v=4"></script>
+<script defer src="/inv.js?v=5"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();

@@ -227,11 +227,11 @@
     .then(end,function(){ end(); }); }
 
   /* ================================================================ boxes
-     A box that dropped on this chatter (or the welcome box) falls in over the middle of the stream and rests on its lower
-     edge until it is clicked. The daily box and its streak live behind the box in the top bar. */
+     A box that dropped on this chatter (or the welcome box) falls in over the middle of the stream and rests just inside its lower
+     edge (box and hint both on the stream, so nothing under the stream, such as the ad banner, is ever covered) until it is clicked. The daily box and its streak live behind the box in the top bar. */
   function host(){ var s=document.getElementById('stream'); if(s&&!s.hidden&&s.offsetParent){ var r=rect(s); if(r.height>80) return r; } return null; }
   function fallShow(){ if(S.fall||S.busy||S.pop||!S.on||need()||document.hidden) return; var b=null, i; for(i=0;i<S.boxes.length;i++) if(!S.skip[S.boxes[i].id]){ b=S.boxes[i]; break; } if(!b) return;
-    var ph=X.phone(), Z=ph?84:120, h=host(), x=h?h.left+h.width/2:root.innerWidth/2, y=h?h.bottom-Z*.62:Math.min(root.innerHeight*.3,220);
+    var ph=X.phone(), Z=ph?84:120, h=host(), x=h?h.left+h.width/2:root.innerWidth/2, y=h?h.bottom-Z-46:Math.min(root.innerHeight*.3,220);
     var f=fixed('iv-fall','<button type="button" aria-label="Open the item box">'+img('daily',Z)+'</button><span class="iv-hint">Click to open</span>'); S.fall={id:b.id,el:f};
     f.style.cssText='left:'+Math.round(x-Z/2)+'px;top:'+(-Z-40)+'px;width:'+Z+'px';
     wait(30).then(function(){ void f.offsetWidth; return mv(f,620,'cubic-bezier(.5,0,.9,.6)',{top:Math.round(y)+'px'}); })
