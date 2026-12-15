@@ -1,4 +1,4 @@
-/* The enemy gallery (enemies.html) and one enemy's page (enemy.html?id=N), read straight from the public creations table
+/* One enemy's page (enemy.html?id=N), read straight from the public creations table
    with the site's public key (creations.sql: anyone may read what isn't hidden). Readable signed out. 2026-12-08.
    Players see stars, never tier words (Mott 2026-12-03): harmless 0, weak 1, normal 2, tough 3, deadly 4, legendary 5. */
 (function(){
@@ -28,29 +28,6 @@
       '<span class="nm"><span>'+esc(e.name)+'</span>'+stars(e.danger)+'</span>'+
       '<span class="say"><b>'+esc(e.creator||'chat')+':</b> '+esc(e.request)+'</span>'+
       '<span class="in">in '+who(e.streamer)+'</span></span></a>';
-  }
-
-  /* ---------- gallery ---------- */
-  if($('gal')){
-    var sort='new', shown=0, busy=false;
-    var ORDER={new:'&order=created_at.desc,id.desc', liked:'&order=thumbs_up.desc,created_at.desc', strong:'&danger=in.(god,deadly)&order=created_at.desc,id.desc'};
-    function load(more){
-      if(busy) return; busy=true;
-      if(!more){ shown=0; $('gal').innerHTML=''; $('gnote').textContent='Loading enemies…'; $('gnote').hidden=false; }
-      $('gmore').hidden=true;
-      rows('creations?select='+CARD+'&'+BASE+ORDER[sort]+'&limit='+PAGE+'&offset='+shown).then(function(r){
-        $('gal').insertAdjacentHTML('beforeend',r.map(card).join('')); shown+=r.length;
-        $('gnote').hidden=shown>0; if(!shown) $('gnote').textContent='No enemies yet.';
-        $('gmore').hidden=r.length<PAGE;
-      }).catch(function(){ $('gnote').hidden=false; $('gnote').textContent='The enemies could not be loaded. Try again in a moment.'; })
-        .then(function(){ busy=false; });
-    }
-    [].forEach.call(document.querySelectorAll('.chip[data-sort]'),function(b){ b.addEventListener('click',function(){
-      if(sort===b.getAttribute('data-sort')) return; sort=b.getAttribute('data-sort');
-      [].forEach.call(document.querySelectorAll('.chip[data-sort]'),function(x){ x.setAttribute('aria-pressed',x===b?'true':'false'); });
-      load(false); }); });
-    $('gmore').querySelector('button').addEventListener('click',function(){ load(true); });
-    load(false);
   }
 
   /* ---------- one enemy ---------- */
