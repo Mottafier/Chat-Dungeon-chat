@@ -1,7 +1,7 @@
 /* Chat Dungeon: the PROMPTS tab and the ORIGINALS popup on the streamer page (2026-12-13, Mott's design; mockups
    https://claude.ai/artifact/Q6ZLgAHQp65QyBiU6KpNP2 round 2). They replace the Pets tab (team.js).
-   - Prompts (a store tab beside Drops): your 4 quick prompts and the last 8 prompts you sent into a roulette (Twitch
-     chat or here). While the roulette is open a tap enters it: the line goes into this stream's chat exactly as if typed.
+   - Prompts (a store tab beside Drops): your 4 quick prompts, each shown in full (Mott 2026-12-14: no Recent
+     list, only the quick slots). While the roulette is open a tap enters it: the line goes into this stream's chat exactly as if typed.
      A prompt you sent rests 20 minutes for you (every stream), and 20 minutes for everyone here after it wins here: it
      greys with a timer and can't be tapped.
    - Originals (opens over the page): every prompt you were first to win a roulette with. Its uses, people, dungeons,
@@ -40,8 +40,7 @@
   var demo=DEMO?(function(){ var L={color:'#e8324a',frame:'mimic',bg:'scales',effect:'embers',badges:['viral','first_blood']};
     var info=function(t,o,u,lk,rest){ return {key:K.key(t),owner:o,uses:u,look:lk||null,name:t.split(' ').slice(0,2).join(' '),danger:'tough',sprite:null,rest_left:rest||0}; };
     var S={on:true,rest_s:1200,roulette:{phase:'open',left:8},
-      quick:[{slot:1,text:'demon king with red scales',info:info('demon king with red scales','you',212,L)},{slot:2,text:'super baby dragon tsar bomb spitter',info:info('super baby dragon tsar bomb spitter','grimbo',3180,{color:'#9a4dff',frame:'crystal',bg:'glyphs',effect:'zap'})},{slot:3,text:'a goose with a gun',info:info('a goose with a gun','',0)}],
-      recent:[{text:'demon king with red scales',won:true,info:info('demon king with red scales','you',212,L,840)},{text:'ten thousand bees',won:false,info:info('ten thousand bees','',0)},{text:'toast with keys',won:true,info:info('toast with keys','you',9,{color:'#ff7a1a',frame:'timber',bg:'boards',effect:'none'})},{text:'11-foot gorilla that tosses you',won:false,info:info('11-foot gorilla that tosses you','ratqueen',1422,{color:'#2fbf4f',frame:'stone',bg:'cobble',effect:'none'})}]};
+      quick:[{slot:1,text:'demon king with red scales',info:info('demon king with red scales','you',212,L)},{slot:2,text:'super baby dragon tsar bomb spitter',info:info('super baby dragon tsar bomb spitter','grimbo',3180,{color:'#9a4dff',frame:'crystal',bg:'glyphs',effect:'zap'})},{slot:3,text:'a goose with a gun',info:info('a goose with a gun','',0)}]};
     var O={on:true,me:'you',total:221,list:[{key:'demon king with red scales',text:'demon king with red scales',owner:'you',uses:212,people:87,dungeons:31,look:L,badges:['first_blood','copied','viral'],name:'Demon King',danger:'tough',sprite:null,made_at:new Date().toISOString()},
       {key:'toast with keys',text:'toast with keys',owner:'you',uses:9,people:4,dungeons:3,look:{color:'#ff7a1a',frame:'plain',bg:'plain',effect:'none',badges:['','']},badges:[],name:'Toasty',danger:'weak',sprite:null,made_at:new Date().toISOString()}],
       unlocks:null,badges:K.BADGES};
@@ -67,7 +66,7 @@
   /* the page's own tabs hide everything they know; the Prompts panel hides when another tab is picked */
   new MutationObserver(function(){ var on=bP.getAttribute('aria-selected')==='true'; if(!on&&!panel.hidden) show(false); }).observe(bP,{attributes:true,attributeFilter:['aria-selected']});
 
-  var S={on:false,quick:[],recent:[],roulette:{phase:''},rest_s:1200,at:0,busy:false,shown:false,sent:'',sentAt:0,edit:0,err:''};
+  var S={on:false,quick:[],roulette:{phase:''},rest_s:1200,at:0,busy:false,shown:false,sent:'',sentAt:0,edit:0,err:''};
   function show(on){ S.shown=on; panel.hidden=!on; if(on){ draw(); poll(true); } }
 
   function infoOf(x){ return x&&x.info||{}; }
@@ -79,6 +78,17 @@
     return '<div class="pq-it'+(r?' rest':'')+(S.sent&&K.key(S.sent)===K.key(t)&&Date.now()-S.sentAt<30000?' sent':'')+(cls?' '+cls:'')+'">'+(lead||'')+
       '<button type="button" class="pq-go" data-go="'+esc(t)+'"'+(r?' disabled aria-disabled="true" title="Resting: you can send it again in '+mmss(r)+'"':' title="'+esc(t)+'"')+'>'+made(i)+K.card(i.look,'',t,'sm')+'</button>'+by(i)+
       (r?'<span class="pq-rest" title="Resting">'+ico('clock',2,{d:'#231c30'})+mmss(r)+'</span>':'')+(tail||'')+'</div>'; }
+  /* one quick prompt: its card, the same card it has everywhere (oranges, creature, name, the whole prompt, uses), as the
+     button that enters the roulette. A prompt nobody has won with yet has no creature: it shows a blank, unmade card. */
+  function slot(x,k){ var i=infoOf(x), r=restLeft(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&i.owner), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    var face=made?'<span class="pq-tp">'+K.stars(i.danger,3)+'</span><span class="pq-tsp">'+K.sprite(i.sprite,116,'')+'</span>'+
+        '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(i.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(t)+'”</i></span></span><span class="pq-th">'+N(i.uses)+'<small>uses</small></span>'
+      :'<span class="pq-tp"><i class="pq-unl">Not made yet</i></span><span class="pq-tsp"><span class="pq-unq">?</span></span><span class="pq-tpl"><span class="pq-tq">“'+esc(t)+'”</span></span>';
+    return '<div class="pq-it pq-col'+(r?' rest':'')+(S.sent&&K.key(S.sent)===K.key(t)&&Date.now()-S.sentAt<30000?' sent':'')+'"><span class="pq-key">'+k+'</span>'+
+      '<button type="button" class="pq-pin x" data-clear="'+k+'" title="Remove" aria-label="Remove quick prompt '+k+'">×</button>'+
+      '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+(made?'':' pq-un')+'" data-go="'+esc(t)+'"'+(made?' data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"':'')+
+        (r?' disabled aria-disabled="true" title="Resting: you can send it again in '+mmss(r)+'"':' title="'+esc(t)+'"')+'>'+face+'</button>'+
+      (r?'<span class="pq-rest" title="Resting">'+ico('clock',2,{d:'#231c30'})+mmss(r)+'</span>':'')+by(i)+'</div>'; }
   function status(){ var p=phase();
     if(p.phase==='open') return '<div class="pq-stat open">'+ico('fire',2)+'<span>Roulette is open. Tap one to enter.</span><span class="pq-fz"><i style="width:'+Math.min(100,p.left*10)+'%"></i></span><b class="n">'+p.left+'</b></div>';
     if(p.phase==='warn') return '<div class="pq-stat warn">'+ico('fire',2)+'<span>Roulette opens in '+p.left+'…</span></div>';
@@ -89,23 +99,16 @@
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
     for(var k=1;k<=4;k++){ var x=q[k];
       if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
-      else if(x) rows+=item(x,'<span class="pq-key">'+k+'</span>','<button type="button" class="pq-pin x" data-clear="'+k+'" title="Remove" aria-label="Remove quick prompt '+k+'">×</button>');
+      else if(x) rows+=slot(x,k);
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
-    var qk={}; S.quick.forEach(function(x){ qk[K.key(x.text)]=1; });
-    var rec=S.recent.length?S.recent.map(function(x){ var pinned=qk[K.key(x.text)];
-      return item(x,'',pinned?'<span class="pq-pin on" title="One of your quick prompts">✓</span>':'<button type="button" class="pq-pin" data-pin="'+esc(x.text)+'" title="Save as a quick prompt" aria-label="Save as a quick prompt">+</button>'); }).join('')
-      :'<p class="pq-none">Prompts you send into a roulette show here, in Twitch chat or with a tap.</p>';
-    panel.innerHTML=status()+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-hh">Recent</div><div class="pq-qk">'+rows+'</div><div class="pq-rc">'+rec+'</div></div>'+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
+    panel.innerHTML=status()+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
     K.paint(panel);
     var f=panel.querySelector('.pq-edit input'); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 
-  panel.addEventListener('click',function(e){ var t=e.target.closest('[data-go],[data-edit],[data-clear],[data-pin]'); if(!t||t.disabled) return;
+  panel.addEventListener('click',function(e){ var t=e.target.closest('[data-go],[data-edit],[data-clear]'); if(!t||t.disabled) return;
     if(t.hasAttribute('data-go')){ enter(t.getAttribute('data-go')); return; }
     if(t.hasAttribute('data-edit')){ S.edit=+t.getAttribute('data-edit'); draw(); return; }
-    if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; }
-    if(t.hasAttribute('data-pin')){ var txt=t.getAttribute('data-pin'), used={}; S.quick.forEach(function(x){ used[x.slot]=1; });
-      for(var k=1;k<=4;k++) if(!used[k]){ setQuick(k,txt); return; }
-      pickSlot(t,txt); } });
+    if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; } });
   panel.addEventListener('submit',function(e){ var f=e.target.closest('.pq-edit'); if(!f) return; e.preventDefault(); setQuick(+f.getAttribute('data-slot'),f.querySelector('input').value); });
   panel.addEventListener('keydown',function(e){ if(e.key==='Escape'&&S.edit){ S.edit=0; draw(); } });
   function setQuick(slot,t){ S.edit=0; S.err=''; t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100);
@@ -132,7 +135,7 @@
     S.sent=t; S.sentAt=Date.now(); draw(); setTimeout(function(){ poll(true); },4000); }
 
   /* ---------------------------------------------------------------- polling */
-  function stateIn(j){ if(!j||typeof j!=='object') return; S.on=!!j.on; S.at=Date.now(); S.quick=j.quick||[]; S.recent=j.recent||[]; S.roulette=j.roulette||{phase:''}; S.rest_s=j.rest_s||1200; dot(); draw(); }
+  function stateIn(j){ if(!j||typeof j!=='object') return; S.on=!!j.on; S.at=Date.now(); S.quick=j.quick||[]; S.roulette=j.roulette||{phase:''}; S.rest_s=j.rest_s||1200; dot(); draw(); }
   function poll(now){ if(S.busy||document.hidden||(!signedIn()&&!DEMO)) return; if(!now&&Date.now()-S.at<2500) return; S.busy=true;
     api.state().then(stateIn,function(){}).then(function(){ S.busy=false; }); }
   /* the tab's dot: the roulette is open while you're on another tab (the room's phase, read cheaply) */
@@ -223,7 +226,7 @@
   /* the Enemies page and others can open a slot picker here too */
   root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,pickSlot:pickSlot};
   /* signed in later (or out): start again */
-  var wasMe=me(); setInterval(function(){ if(me()!==wasMe){ wasMe=me(); S.at=0; S.quick=[]; S.recent=[]; O.j=null; O.sel=''; if(S.shown) poll(true); } },1500);
+  var wasMe=me(); setInterval(function(){ if(me()!==wasMe){ wasMe=me(); S.at=0; S.quick=[]; O.j=null; O.sel=''; if(S.shown) poll(true); } },1500);
   if(/[?&]tab=prompts\b/.test(location.search)) setTimeout(function(){ bP.click(); },800);
   if(DEMO) setTimeout(function(){ bP.click(); },600);
 })(window);
