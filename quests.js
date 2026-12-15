@@ -160,8 +160,13 @@
     if(!S.on){ el.btn.hidden=true; if(tab) tab.hidden=true; if(X.sideNow==='quests') X.sideTab('chat'); return; }
     var claimable=function(q){ return !(q&&q.reward&&q.reward.kind==='egg'); };
     j.daily=(j.daily||[]).filter(claimable); j.quests=(j.quests||[]).filter(claimable); S.data=j; S.until=Date.now()+(j.reset_in|0)*1000; draw(); }
+  /* Ask only once the page knows who you are. The page loads this file before its own name check has answered, and the
+     database says on:false for no name, which used to close the Quests tab and send the Shop popup's Quests to the Shop
+     (2026-12-15). An answer that comes back for a name that is no longer the page's is dropped; a new name asks again. */
+  var askedFor='';
   function poll(){ if(DEMO){ if(!S.data) stateIn(demoState()); return; }
-    X.rpc('quests_state',X.withTok({q_name:X.me||''})).then(stateIn).catch(function(){}); }
+    var who=String(X.me||''); if(!who) return; askedFor=who;
+    X.rpc('quests_state',X.withTok({q_name:who})).then(function(j){ if(String(X.me||'')===who) stateIn(j); }).catch(function(){}); }
 
   /* ---------- the button, where the daily present was ---------- */
   (function(){ var old=$('rbtn'), b=document.createElement('button'); b.type='button'; b.className='tbb daily qz-btn'; b.id='qbtn'; b.hidden=true; b.title='Daily challenges'; b.setAttribute('aria-label','Daily challenges'); b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');
@@ -172,6 +177,6 @@
   if(view){ view.addEventListener('click',click); new MutationObserver(function(){ if(!view.hidden) findBoxes(); }).observe(view,{attributes:true,attributeFilter:['hidden']}); }
 
   setInterval(function(){ if(S.open&&S.data&&!S.data.starter) el.time.textContent=clock(); },20000);
-  poll(); if(!DEMO) setInterval(poll,60000);
+  poll(); if(!DEMO){ setInterval(poll,60000); setInterval(function(){ var w=String(X.me||''); if(w&&w!==askedFor) poll(); },300); }
   root.CDQUESTS={S:S,open:open,close:close,stateIn:stateIn,poll:poll};
 })(window);
