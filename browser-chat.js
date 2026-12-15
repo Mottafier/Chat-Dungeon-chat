@@ -3,7 +3,7 @@
    part, for the streamer signed in here, from the chat the page already reads (the bar's anonymous Twitch socket):
      - every line goes into the game as a "chat" message (the game shows it, keeps it, may burn it in a draw);
      - the roulette runs as chat.py's timer_ticker (the game's timer mode: roomFights false): after a few calm seconds
-       the Chat Dungeon bot posts its heads-up, then GO, and every line sent in those 10 s is the draw;
+       the Chat Dungeon bot posts its heads-up, then GO, and every line sent in those 15 s is the draw;
      - ONLY those window lines are ever read (the CHAT READ RULE), in ONE call to the cloud designer's "read" action;
        one idea per chatter, one picked at random: the box lands on it ("begin_build"), the cloud designer makes it and
        a "spawn" grant brings it in.
@@ -24,7 +24,7 @@
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 10, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
+  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
   /* (TIMER 0: chat.py's timer_ticker starts the heads-up the moment the last pick is in, the call itself is the wait;
      BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
@@ -543,7 +543,7 @@
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
-     game's herald (pool_window warn, 15 s), GO and the box (open, 10 s), closed (the box spins). The window's lines are
+     game's herald (pool_window warn, 15 s), GO and the box (open, 15 s), closed (the box spins). The window's lines are
      read ONCE; one idea per chatter, new ones before repeats before this channel's recent winners, one picked at random (last winners' odds cut: winStreak): begin_build lands the box on it, the
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
