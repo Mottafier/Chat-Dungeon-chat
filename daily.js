@@ -1,5 +1,5 @@
 /* The Daily Dungeon on the page (2026-12-11, Mott: one dungeon a day for everyone, share your score; since 2026-12-15
-   ONE run a day with LIVES lives inside it, "yeah one run a day with 3 lives inside": was 5 runs).
+   every run has LIVES lives, every run counts (Mott 2026-12-15: a game over starts a fresh run, a later win wins the day).
    Contract: project file daily-dungeon/CONTRACT.md. The server is creations.sql "DAILY DUNGEON":
      get_daily()                        today's {day, seed, guardians, weapons, seconds_left...}, the same for everyone
      daily_start_run / daily_life / daily_death / daily_win (stream_key, q_day)   one run of the signed-in streamer
@@ -118,22 +118,22 @@
     if(t === 'copy_share'){ D.copy(day); return; }
   });
 
-  /* ---- the share text (Mott 2026-12-11: short, Wordle/Krillion style, skulls for lost lives) ----
-       Chat Dungeon #12 💬
-       3/3                                  won on the 3rd life (2 deaths); "1/3" first try
-       💀💀❤️🏆                             one skull per lost life (LIVES at most), a heart per life left, the cup if won
+  /* ---- the share text (Mott's W1, 2026-12-15; the game's DailyState.ShareText says the same) ----
+       Chat Dungeon #12
+       💀❤️❤️🏆                             a win: the winning run's lives, skulls lost, hearts kept, the cup
+       4 deaths today                       only if an earlier run failed today
        chatdungeon.io
-     Out of lives, no win: "X/3". Won after that: "X/3 · escaped on death N" (N: the life that won). */
+     First try with no deaths: "🏆 DUNGEY ONE-GEY! 🏆". A game over: three skulls, "N deaths today" if more than three.
+     EVERY RUN COUNTS (Mott 2026-12-15): each run has LIVES lives, a game over starts a fresh run on the same day, a later
+     win wins the day; won_on_death is the deaths before the win plus one. */
   D.shareText = function(day){
-    day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, lost = Math.min(LIVES, deaths), row = '', i, score;
-    for(i = 0; i < lost; i++) row += '💀';
-    for(i = lost; i < LIVES; i++) row += '❤️';
-    if(m.won) row += '🏆';
-    if(m.won && (m.won_on_death | 0) <= LIVES) score = (m.won_on_death | 0 || deaths + 1) + '/' + LIVES;
-    else if(m.won) score = 'X/' + LIVES + ' · escaped on death ' + (m.won_on_death | 0);
-    else if(deaths >= LIVES) score = 'X/' + LIVES;
-    else score = deaths + '/' + LIVES + ' so far';
-    return 'Chat Dungeon #' + day + ' 💬\n' + score + '\n' + row + '\nchatdungeon.io';
+    day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, won = !!m.won, before, lost, row = '', i;
+    if(won){ before = Math.max(0, (m.won_on_death | 0) - 1); if(m.first_try || before === 0) return 'Chat Dungeon #' + day + '\n🏆 DUNGEY ONE-GEY! 🏆\nchatdungeon.io';
+      lost = before % LIVES; deaths = before; }
+    else lost = deaths > 0 && deaths % LIVES === 0 ? LIVES : deaths % LIVES;
+    for(i = 0; i < LIVES; i++) row += i < lost ? '💀' : '❤️';
+    if(won) row += '🏆';
+    return 'Chat Dungeon #' + day + '\n' + row + (deaths > lost ? '\n' + deaths + ' deaths today' : '') + '\nchatdungeon.io';
   };
   /* to the clipboard (the game's Copy button, or the page's own): the page hears a "cddaily" event {what:'copied', ok} */
   D.copy = function(day){
@@ -159,7 +159,7 @@
     var d = playDay(), m = me[d] || {};
     return { day: d, today: today ? today.day : 0, date_et: today ? today.date_et : '', seed: today ? today.seed : 0, signedIn: !!login(),
              deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
-             first_try: !!m.first_try, out: !!m.out, escaped_anyway: !!m.escaped_anyway, secondsLeft: D.secondsLeft(), runDay: runDay, killer: lastKiller };
+             first_try: !!m.first_try, out: !!m.out, escaped_anyway: !!m.escaped_anyway, run_open: !!m.run_open, secondsLeft: D.secondsLeft(), runDay: runDay, killer: lastKiller };
   };
   /* signing in or out (here or in the Shop's frame): their lives again */
   window.addEventListener('storage', function(e){ if(cfg.url && /^(cdTok|cdTokName|cdGuest|cdTwTok)$/.test(e.key || '')) setTimeout(D.refresh, 300); });
