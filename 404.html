@@ -1510,6 +1510,8 @@ html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin
    Settings are in the name menu (their panels still open here); the Avatar placeholder is out. (Mott 2026-12-15) */
 /* stream page (Mott 2026-12-15): Drops and Prompts are side tabs beside Chat at every size, so the panel under the stream is only the
    Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
+.stream>.tb-room{position:absolute;z-index:5;left:50%;top:10px;transform:translateX(-50%);padding:5px 12px;background:rgba(9,7,11,.86);border:2px solid #000;box-shadow:0 0 0 1px var(--line);opacity:0;transition:opacity .15s;pointer-events:none}
+.stream:hover>.tb-room{opacity:1}
 @media (min-width:1000px){
   /* (Mott 2026-12-15: "resize everything to maximize stream window size": thin wall margins, and the Juice bar is one slim row; its message line only takes room while it says something) */
   html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:0px;--gut:8px}
@@ -3921,7 +3923,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   }
   [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&sideStore()&&ptNow==='prompts') pTab('spawn'); }); });
   /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
-  function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
+  /* (Mott 2026-12-15: the streamer's name and LIVE are not in the top bar any more: they sit at the top centre of the stream and show only while the mouse is over it) */
+  (function(){ var tr=document.querySelector('.tb-room'), st=$('stream'); if(!LOBBY&&tr&&st) st.appendChild(tr); })();
+  function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth||tr.parentNode===st) return;
     var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
       lo0=document.querySelector('.tb-logo').getBoundingClientRect().right, lo=0;
     /* (the site's links, or their menu button, sit after the logo: the name keeps clear of them) */
