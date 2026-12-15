@@ -227,3 +227,10 @@ html.pq-open{overflow:hidden}
 .pq-it>.pq-rest{position:absolute;z-index:4;right:42px;top:50%;transform:translateY(-50%)}
 .pq-it>.pq-pin{margin-left:0}
 @media (max-width:760px){ .pq-qk,.pq-rc{gap:14px} }
+/* (a quick prompt shows its whole text, on as many lines as it takes; the panel scrolls if they don't all fit: Mott 2026-12-14) */
+.pq-qk .pq-go .pcard{height:auto;padding-top:7px;padding-bottom:7px}
+.pq-qk .pq-go .pcard .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+.pq-rc{align-content:start}
+/* (so a resting quick prompt still shows all its words, its timer sits on the card's top left corner instead of over the words) */
+.pq-qk{gap:20px}
+.pq-qk .pq-it>.pq-rest{top:-11px;transform:none;right:auto;left:78px;height:20px;font-size:15px;padding:0 5px}
