@@ -37,12 +37,16 @@
   function toast(anchor,msg){ var t=document.createElement('div'); t.className='bd-toast'; t.textContent=msg; document.body.appendChild(t);
     var r=anchor.getBoundingClientRect(); t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px'; t.style.top=Math.max(8,r.top-t.offsetHeight-8)+'px';
     setTimeout(function(){ t.remove(); },2200); }
+  /* (the top bar's own Twitch sign-in, topbar.js: it happens on this page) */
+  var SIGNIN='<button type="button" class="pq-btn go" data-signin>Sign in with Twitch</button>';
+  document.addEventListener('click',function(e){ var b=e.target.closest('[data-signin]'); if(!b) return; var p=b.closest('.pq-slots'); if(p&&p.close) p.close();
+    if(window.CDBAR) window.CDBAR.signIn(); else location.href='/'; });
   function copy(anchor,txt){
     var me=signed();
-    if(!me){ var p0=popAt(anchor,'<div class="pq-ttl">Save as a quick prompt</div><p class="bd-p">Sign in with Twitch on the home page, then copy it into one of your 4 quick prompts.</p><a class="pq-btn go" href="/">Sign in</a>'); return; }
+    if(!me){ var p0=popAt(anchor,'<div class="pq-ttl">Save as a quick prompt</div><p class="bd-p">Sign in, then copy it into one of your 4 quick prompts.</p>'+SIGNIN); return; }
     var pop=popAt(anchor,'<div class="pq-ttl">Save as a quick prompt</div><p>Loading…</p>');
     rpc('prompts_state',{q_name:me.q_name,q_token:me.q_token,q_code:''}).then(function(j){
-      if(!j||!j.on){ pop.innerHTML='<div class="pq-ttl">Save as a quick prompt</div><p class="bd-p">Sign in with Twitch on the home page first.</p><a class="pq-btn go" href="/">Sign in</a>'; return; }
+      if(!j||!j.on){ pop.innerHTML='<div class="pq-ttl">Save as a quick prompt</div><p class="bd-p">Sign in first.</p>'+SIGNIN; return; }
       var q={}; (j.quick||[]).forEach(function(x){ q[x.slot]=x; });
       pop.innerHTML='<div class="pq-ttl">Save as a quick prompt</div>'+[1,2,3,4].map(function(k){ var x=q[k];
         return '<button type="button" class="pq-sl'+(x?'':' e')+'" data-slot="'+k+'"><span class="pq-key'+(x?'':' off')+'">'+k+'</span><span>'+(x?esc(x.text):'Empty')+'</span></button>'; }).join('')+'<p>Replaces what was there.</p>';
@@ -121,7 +125,17 @@
     var who=new URLSearchParams(location.search).get('who')||'', mb=$('maker');
     function mfail(msg){ $('mcrumb').textContent='Not found'; $('mnote').innerHTML=msg+' <a href="/enemies.html?view=makers">See the top makers</a>.'; }
     if(!who){ mfail('There is no maker here.'); return; }
-    rpc('maker_page',{q_who:who}).then(function(m){ if(!m||!m.who){ mfail('This maker hasn’t made an original yet.'); return; }
+    /* your own page (signed in as this maker, topbar.js knows): every card gets Customize, which opens the site's popup
+       on that card; when the popup closes the cards take their new looks */
+    var wheel=null, looks='';
+    function mine(){ var n=window.CDBAR?window.CDBAR.name().toLowerCase():''; return !!n&&n===who.trim().toLowerCase(); }
+    function looksOf(l){ return JSON.stringify((l||[]).map(function(p){ return [p.text,p.look]; })); }
+    document.addEventListener('cd-account',function(){ if(wheel) wheel.own(mine()); });
+    document.addEventListener('cd-shop-close',function(){ if(!wheel||!mine()) return;
+      setTimeout(function(){   /* (Customize saves a beat after the last click) */
+        rpc('maker_page',{q_who:who}).then(function(m){ var l=m&&m.list||[], k=looksOf(l); if(k===looks) return;
+          if(wheel.update(l)) looks=k; else location.reload(); },function(){}); },900); });
+    rpc('maker_page',{q_who:who}).then(function(m){ if(!m||!m.who){ mfail(mine()?'You haven’t made an original yet. When a prompt nobody has used before wins a roulette, it’s yours.':'This maker hasn’t made an original yet.'); return; }
       document.title=m.who+' · Chat Dungeon maker'; $('mcrumb').textContent=m.who;
       var h='<div class="bd-mh"><span class="av big">'+esc(m.who.charAt(0).toUpperCase())+'</span><div class="bd-mn"><h1>'+esc(m.who)+'</h1>'+
         ((m.badges||[]).length?'<div class="bd-medals">'+m.badges.map(function(id){ var x=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span title="'+esc(x?x.name:id)+'">'+K.badge(id,2)+'</span>'; }).join('')+'</div>':'')+'</div>'+
@@ -129,7 +143,8 @@
         '<div class="wk" id="mwheel"></div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
       /* the cards ride the wheel (wheel.js); a flipped card asks for its creature's moves and parts */
-      if(window.CDWHEEL) window.CDWHEEL.mount($('mwheel'),m.list||[],{design:function(id){
+      looks=looksOf(m.list);
+      if(window.CDWHEEL) wheel=window.CDWHEEL.mount($('mwheel'),m.list||[],{own:mine(),design:function(id){
         return fetch(DB+'creations?select=abilities:design->abilities,parts:design->parts&id=eq.'+(+id)+'&type=eq.enemy&limit=1',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
           .then(function(r){ return r.json(); }).then(function(r){ return r&&r[0]||{}; }); }});
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });

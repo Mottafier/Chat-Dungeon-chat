@@ -163,5 +163,25 @@
   /* a link to one prompt's page */
   function href(p){ return '/enemy.html?'+(p&&p.id?'id='+(+p.id):'p='+encodeURIComponent(p&&p.text||'')); }
 
-  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
+  var EDIT='<svg class="pi" aria-hidden="true" style="vertical-align:middle;shape-rendering:crispEdges" width="16" height="16" viewBox="0 0 8 8"><path fill="currentColor" d="M6 0h1v1H6zM5 1h3v1H5zM4 2h3v1H4zM3 3h3v1H3zM2 4h3v1H2zM1 5h3v1H1zM0 6h2v1H0zM0 7h1v1H0z"/></svg>';
+  /* One part of a card's look, drawn alone (the Customize trays in prompts.js and the Shop's tiles in 404.html):
+     {B: the picture, Z: its zoom}. sm = the small one for a button. */
+  var BLANK=[23,21,29], GHOST=[44,41,54], RIM=[72,68,86];
+  function ghost(B,G){ var E=root.CDBOX, x, y, cx0=G.x+G.w/2, hy=G.y+G.h*.3, by=G.y+G.h*.5, ly=Math.round(G.y+G.h*.76);
+    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) if(E.ringAt(x,y,G)===-1){ var i=(y*B.w+x)*4, dx=x+.5-cx0, dy=y+.5-hy, c=BLANK;
+      if(dx*dx+dy*dy<G.w*G.w*.018||(y>=by-1&&y<by+G.h*.16&&Math.abs(dx)<G.w*.2-(y<by?1:0))) c=GHOST;
+      if((y===ly&&Math.abs(dx)<G.w*.3)||(y===ly+2&&Math.abs(dx)<G.w*.2)) c=GHOST;
+      B.d[i]=c[0]; B.d[i+1]=c[1]; B.d[i+2]=c[2]; B.d[i+3]=255; } }
+  function part(g,id,color,t,sm){ var E=root.CDBOX, T=E.tones(E.rgb(color||'#ffb23a')), M=E.M, B, G, x, y, k;
+    if(g==='frame'){ G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M); if(id==='default') T=E.tones(E.rgb('#9a4dff'));
+      E.paint(B,G,{frame:id,bg:'plain'},T); ghost(B,G);
+      var F=E.FRAMES[id]; if(F&&F.deco){ try{ F.deco(B,G,T); }catch(e){} } return {B:B,Z:sm?3:4}; }
+    if(g==='bg'){ B=new E.Buf(sm?24:30,sm?30:38); var bg=E.BGS[id], c;
+      for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ if(bg.pic){ B.put(x,y,bg.pic(x,y,B.w,B.h),1); continue; }
+        k=bg.at(x,y); c=k>1?E.mix(E.mix(T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?E.mix(T.card,T.c,k*.62):T.card; B.put(x,y,c,1); }
+      return {B:B,Z:sm?3:4}; }
+    G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M);
+    if(!sm){ ghost(B,G); for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var L=E.ringAt(x,y,G); if(L>=0&&L<=1) B.put(x,y,L?[10,8,14]:RIM,1); } }
+    var tt=t==null?2.3:t; try{ for(k=0;k<3;k++){ E.FX[id].draw(B,G,T,tt+k*1.37); E.FX[id].draw(B,G,T,tt+k*1.37); } }catch(e){} return {B:B,Z:sm?3:4}; }
+  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY,EDIT:EDIT,part:part};
 })(window);

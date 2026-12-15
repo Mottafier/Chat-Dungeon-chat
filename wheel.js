@@ -50,10 +50,13 @@
     var NN=list.length, ring=NN>=3&&NN<=40, loop=ring?list.concat(list,list):list;   /* three turns of the same cards, so the wheel never ends */
     host.innerHTML='<div class="wk-stage'+(NN<2?' one':'')+'"><div class="wk-bg"></div><div class="wk-wheel" tabindex="0" aria-label="Cards. Arrow keys turn the wheel, Enter flips the card."><div class="wk-pad"></div>'+
       loop.map(function(p,i){ return '<div class="wk-slot" data-i="'+i+'"><div class="wk-card" style="--fd:'+(-(i*1.37%4.6)).toFixed(2)+'s">'+tile(p)+'</div></div>'; }).join('')+'<div class="wk-pad"></div></div>'+
-      '<div class="wk-floor"><div class="wk-plates"><button type="button" class="wk-plate go" data-copy="">'+K.COPY+'<span>Copy</span></button><button type="button" class="wk-plate" data-share="" data-id="0">'+K.SHARE+'<span>Share</span></button></div></div>'+
+      '<div class="wk-floor"><div class="wk-plates'+(opt.own?' three':'')+'"><button type="button" class="wk-plate go" data-copy="">'+K.COPY+'<span>Copy</span></button><button type="button" class="wk-plate" data-share="" data-id="0">'+K.SHARE+'<span>Share</span></button>'+
+        /* on your own page (opt.own, or own(true) later): the card in front opens on its Customize card, in the site's popup
+           (topbar.js answers data-shop). The plate is there only while the row is .three. */
+        '<button type="button" class="wk-plate" data-shop="originals" data-card="">'+K.EDIT+'<span>Customize</span></button></div></div>'+
       '<button class="wk-arrow l" type="button" aria-label="Previous card">'+ARROW_L+'</button><button class="wk-arrow r" type="button" aria-label="Next card">'+ARROW_R+'</button></div>'+
       '<div class="wk-under"><div class="wk-count"></div><div class="wk-hint">'+(NN>1?'Drag to turn the wheel · tap the card to flip it':'Tap the card to flip it')+'</div></div>';
-    var stage=host.firstChild, wh=stage.querySelector('.wk-wheel'), ub=stage.querySelector('.wk-plates'), bc=ub.firstChild, bs=ub.lastChild, count=host.querySelector('.wk-count');
+    var stage=host.firstChild, wh=stage.querySelector('.wk-wheel'), ub=stage.querySelector('.wk-plates'), bc=ub.firstChild, bs=bc.nextSibling, bz=ub.querySelector('[data-card]'), count=host.querySelector('.wk-count');
     var slots=[].slice.call(wh.querySelectorAll('.wk-slot')), cur=0, shown=-1, lsT=0, lsX=0, spd=0;
     function lay(){ var sw=slots[0].offsetWidth, best=1e9; if(!sw) return;
       slots.forEach(function(s,i){ var c=s.firstChild, d=(s.offsetLeft+sw/2-wh.scrollLeft-wh.clientWidth/2)/sw, a=Math.abs(d);
@@ -63,7 +66,7 @@
         var P=1100, Rr=sw*3.2, an0=Math.max(-1.5,Math.min(1.5,d*0.5)), z=Rr*(Math.cos(an0)-1), f=P/(P-z), br=1-Math.min(a,1.8)*0.3;
         c.style.visibility=''; c.style.transform='translateX('+(Rr*Math.sin(an0)*f-d*sw)+'px) perspective('+P+'px) translateZ('+z+'px) rotateY('+(an0*180/Math.PI)+'deg)';
         c.style.filter=br<0.999?'brightness('+br.toFixed(3)+')':''; s.style.zIndex=String(100-Math.round(a*10)); });
-      if(cur!==shown){ shown=cur; var p=loop[cur]; count.textContent=NN>1?(cur%NN+1)+' of '+NN:''; bc.setAttribute('data-copy',p.text||''); bs.setAttribute('data-share',p.text||''); bs.setAttribute('data-id',String(p.id|0)); }
+      if(cur!==shown){ shown=cur; var p=loop[cur]; count.textContent=NN>1?(cur%NN+1)+' of '+NN:''; bc.setAttribute('data-copy',p.text||''); bs.setAttribute('data-share',p.text||''); bs.setAttribute('data-id',String(p.id|0)); if(bz) bz.setAttribute('data-card',p.text||''); }
       /* Copy and Share belong to the card in front: they ride along with it as it leaves and fade with the distance, then arrive
          with the next card. The fade is tied to the wheel's own motion; a fast spin past several cards keeps them hidden until it slows on one */
       var dc=(slots[cur].offsetLeft+sw/2-wh.scrollLeft-wh.clientWidth/2)/sw, now=performance.now(), dt=Math.max(8,now-lsT), sp=dt>120?0:Math.abs(wh.scrollLeft-lsX)/sw/dt*1000; lsT=now; lsX=wh.scrollLeft;
@@ -138,7 +141,10 @@
     function start(){ K.paint(host); var i=ring?NN:0, s=slots[i]; wh.style.scrollSnapType='none'; wh.scrollLeft=s.offsetLeft+s.offsetWidth/2-wh.clientWidth/2; lsX=wh.scrollLeft; lsT=0; lay();
       requestAnimationFrame(function(){ wh.style.scrollSnapType=''; K.paint(host); }); }
     start();
-    return {flip:flip,unflip:unflip,go:go,nudge:nudge,cur:function(){ return cur; }};
+    /* the same cards with new looks (their maker just changed one in Customize): repainted where they stand */
+    function update(l2){ if(!l2||l2.length!==NN) return false; list=l2.slice(); loop=ring?list.concat(list,list):list;
+      slots.forEach(function(s,i){ s.firstChild.innerHTML=tile(loop[i]); }); K.paint(host); shown=-1; lay(); return true; }
+    return {flip:flip,unflip:unflip,go:go,nudge:nudge,cur:function(){ return cur; },update:update,own:function(on){ ub.classList.toggle('three',!!on); }};
   }
   root.CDWHEEL={mount:mount};
 })(window);

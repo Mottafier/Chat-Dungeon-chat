@@ -138,3 +138,15 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 .sview.rewv .iv-dp{min-height:calc(156px*1.2*var(--iz) + 24px)}
 @media (max-width:420px){ .iv-n{font-size:21px}.iv-dp{gap:12px;padding-left:10px;padding-right:10px} }
 @media (prefers-reduced-motion:reduce){ .iv *,.iv-fall *,.iv-pop,.iv-pop *,.iv-sl,.iv-tag{animation:none!important;transition:none!important} }
+/* ---- the Drops tab beside Chat (stream page side panel, every size): the cards wrap three across and scroll down, the picked card under them ---- */
+.sview.rewv .iv{--iz:.78}
+.sview.rewv .iv-tray{align-items:flex-start;overflow-x:hidden;overflow-y:auto;max-height:46vh}
+.sview.rewv .iv-grid{flex-wrap:wrap;justify-content:center}
+.sview.rewv .iv-grid .iv-c,.sview.rewv .iv-grid .iv-emp{zoom:.74}
+.sview.rewv .iv-grid{gap:9px}
+.sview.rewv .iv-dp{gap:10px;padding-left:10px;padding-right:10px}
+.sview.rewv .iv-send{font-size:18px;gap:4px;padding:5px 4px 8px}.sview.rewv .iv-send .iv-num{font-size:24px}.sview.rewv .iv-send .iv-ju .px{width:24px;height:24px}.sview.rewv .iv-n{font-size:20px}
+.sview.rewv .iv-dp{order:-1}   /* (Mott 2026-12-15: the picked card sits above the small cards in the side panel) */
+/* (the Juice bar at the top of the side panel sits right above the tabs: the cost tag rides on the bar itself there, not under it) */
+.side>.points .iv-tag{top:50%;transform:translate(10px,-50%);font-size:16px;padding:0 6px 2px}
+.side>.points .iv-tag::before{display:none}

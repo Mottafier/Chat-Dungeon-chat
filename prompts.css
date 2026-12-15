@@ -369,3 +369,46 @@ svg.cc-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 @media (prefers-reduced-motion:reduce){ #ccbig.swap .cc-big,.cc-lines g.zap .i,.cc-lines g.zap rect.d{animation:none} }
 .cc-bn{height:62px;display:flex;align-items:center} .cc-bn .cc-b0{display:block;width:44px;height:44px;border-radius:50%;border:3px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.45)}
 @media (max-width:760px){ .pq-hd:has(.pq-hnm) h1{font-size:0;gap:0} .pq-hd .pq-hnm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .pq-hd .pq-hpic{margin-left:4px;flex:none} }
+
+/* ---------- Originals in the site's Shop popup (404.html ?lobby, opened by topbar.js from the homepage, a maker's own
+   page...): it is the popup's whole page, so no dimmed surround, no frame of its own, and the popup's × closes it ---------- */
+html.lobby .pq-dim{display:none}
+html.lobby .pq-pop{left:0;top:0;transform:none;width:100%;height:100%;border:0;box-shadow:none}
+html.lobby .pq-hd>.pq-x{display:none}
+
+/* ---- My prompts in the site's popup (?lobby, 2026-12-15): the panel fills the popup's page ---- */
+.pq-mine{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#17121f;overflow:auto}
+.pq-mine .pq-panel{flex:1 1 auto;padding:22px 18px 18px;gap:10px}
+.pq-mine .pq-grid{max-width:980px;width:100%;margin:0 auto;box-sizing:border-box}
+.pq-mine .pq-hh{font-size:16px;height:24px} .pq-mine .pq-hh b{font-size:22px}
+.pq-mine .pq-qk{grid-template-columns:repeat(4,minmax(0,200px));padding:26px 0 60px}
+.pq-mine .pq-out{min-height:60vh}
+.pq-lv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;padding:4px 12px 12px;font:500 15px var(--pq-disp);color:var(--pq-dim)}
+.pq-lv a{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;background:#231c30;border:2px solid #000;border-radius:3px;box-shadow:0 2px 0 #000;color:#fff;text-decoration:none}
+.pq-lv a:hover{filter:brightness(1.25)}
+.pq-lv a i{width:8px;height:8px;border-radius:50%;background:#ff3b3b}
+@media (max-width:760px){ .pq-mine .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 8px 56px} .pq-mine .pq-panel{padding:14px 8px} }
+.pq-mine .twbtn{padding:10px 16px}
+
+/* ---- the quick-pick tray (2026-12-15): the quick prompts slide up over the bottom of the stream when a roulette is coming ---- */
+.pq-tray{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:26px;padding:26px 16px 12px;
+  --pq-disp:'Pixelify Sans','Courier New',monospace;--pq-num:'Jersey 15','Pixelify Sans',monospace;
+  background:linear-gradient(rgba(12,9,17,0),rgba(12,9,17,.86) 30%,rgba(12,9,17,.96));transform:translateY(105%);transition:transform .42s cubic-bezier(.2,.9,.3,1.12);pointer-events:none}
+.pq-tray.up{transform:none}
+.pq-trh{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.pq-trh b{font:700 24px var(--pq-disp);color:#ffe9a6;text-shadow:0 3px 0 #000;white-space:nowrap}
+.pq-trh .n{font:400 32px/1 var(--pq-num);color:#fff;text-shadow:0 3px 0 #000;min-height:32px}
+.pq-trc{display:flex;gap:24px;pointer-events:auto}
+.pq-tray .pcard.pq-tF{--cw:84px;padding:6px 5px 7px;transition:transform .16s cubic-bezier(.3,1.5,.5,1),filter .12s}
+.pq-tray .pcard.pq-tF:hover,.pq-tray .pcard.pq-tF:focus-visible{transform:translateY(-6px) scale(1.05);filter:brightness(1.15)}
+.pq-tray .pcard.pq-tF .pq-tsp{padding:3px 6px 4px}
+.pq-tray .pcard.pq-tF .pq-tpl{padding:0 1px}
+.pq-tray .pcard.pq-tF .pq-tpl b{font-size:10.5px;line-height:1.1}
+.pq-tray .pcard.pq-tF .pq-tq{font-size:9px;line-height:1.2;min-height:0;-webkit-line-clamp:4}
+.pq-tray .pcard.pq-tF .ps svg{width:12px;height:12px}
+.pq-tray .pq-unq{font-size:34px}
+@media (max-width:760px){ .pq-tray{gap:10px;padding:16px 8px 8px} .pq-trc{gap:12px} .pq-trh b{font-size:15px} .pq-trh .n{font-size:22px;min-height:22px} .pq-tray .pcard.pq-tF{--cw:58px;padding:4px 3px 5px} .pq-tray .pcard.pq-tF .pq-tpl b{font-size:8.5px} .pq-tray .pcard.pq-tF .pq-tq{font-size:7.5px} .pq-tray .pq-unq{font-size:24px} }
+@media (prefers-reduced-motion:reduce){ .pq-tray,.pq-tray .pcard.pq-tF{transition:none} }
+/* the Prompts tab in the side panel beside Chat (stream page, every size): two by two, like phones */
+.sview.rewv .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px}
+.sview.rewv .pq-qk .pq-tpl b{font-size:17px} .sview.rewv .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .sview.rewv .pq-unq{font-size:56px}

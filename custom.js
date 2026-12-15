@@ -505,12 +505,14 @@
     if(!still||moving) run(); }
 
   /* ---------- the database's answer ---------- */
-  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); tab.hidden=!S.on; dotSync();
-    if(!S.on){ if(X.sideNow==='custom') X.sideTab('chat'); return; }
+  /* (Mott 2026-12-15: the chatbox screen is off the site: looks dress a maker's enemy cards only, in My enemies. Its tab
+     never shows. This file still keeps what the viewer owns, for the Shop, and the engine that draws every look.) */
+  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on);
+    if(!S.on) return;
     if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=TFRAMES[r.frame]?r.frame:'default'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
     S.all=!!r.all; S.owned={}; (r.owned||[]).forEach(function(k){ S.owned[k]=1; });
     build(); words(); marks(); minis.forEach(function(m){ m.dirty=true; }); if(!view.hidden){ fit(); run(); } }
-  function poll(){ if(saveT) return; api.state().then(function(r){ stateIn(r,S.on); }).catch(function(){ if(!S.on) tab.hidden=true; }); }
+  function poll(){ if(saveT) return; api.state().then(function(r){ stateIn(r,S.on); }).catch(function(){}); }
 
   root.CDCUSTOM={S:S,poll:poll,ENGINE:ENGINE};
   poll(); setInterval(function(){ if(!document.hidden&&(!S.on||view.hidden)) poll(); },90000);

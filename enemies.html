@@ -18,8 +18,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/prompts.css?v=24">
-<link rel="stylesheet" href="/board.css?v=24">
+<link rel="stylesheet" href="/topbar.css?v=5">
+<link rel="stylesheet" href="/prompts.css?v=26">
+<link rel="stylesheet" href="/board.css?v=26">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -27,9 +28,10 @@
   <a class="logo" href="/" aria-label="Chat Dungeon home"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="nm">Chat Dungeon</span></a>
   <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/enemies.html" class="on" aria-current="page">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
   <span class="sp"></span>
-  <a class="pill shop" href="/#shop">Shop</a>
-  <a class="pill go" href="/">Play</a>
+  <span class="tbr" id="tbr"><a class="pill" href="/#shop">Shop</a></span>
 </header>
+<script src="/nav.js?v=1"></script>
+<script src="/topbar.js?v=5"></script>
 <main>
 <div class="dw">
 <h1>Enemies</h1>
@@ -59,8 +61,8 @@
 </div></footer>
 <script src="/enemies.js"></script>
 <script src="/custom.js"></script>
-<script src="/cards.js?v=24"></script>
-<script src="/board.js?v=24"></script>
+<script src="/cards.js?v=26"></script>
+<script src="/board.js?v=26"></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();

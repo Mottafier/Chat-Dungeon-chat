@@ -70,6 +70,16 @@
 
   var S={on:false,quick:[],roulette:{phase:''},rest_s:1200,at:0,busy:false,shown:false,sent:'',sentAt:0,edit:0,err:''};
   function show(on){ S.shown=on; panel.hidden=!on; if(on){ draw(); poll(true); } }
+  /* My prompts in the site's popup (?lobby; Mott 2026-12-15: the quick prompts only existed on a live stream page, yet
+     Copy prompt on the Enemies pages writes into them). The same panel, laid over the popup's page. No roulette here:
+     a tap on a prompt edits it, and under the four are the streams that are live now, where they can be sent. */
+  var LV={rows:null,at:0};
+  function mine(){ var box=$('pqmine'); if(!box){ box=document.createElement('div'); box.id='pqmine'; box.className='pq-mine'; document.body.appendChild(box); }
+    box.appendChild(panel); show(true);
+    if(Date.now()-LV.at>30000){ LV.at=Date.now(); X.rpc('live_dungeons',{}).then(function(r){ LV.rows=(r||[]).filter(function(x){ return x&&x.twitch; }); draw(); },function(){ LV.rows=[]; draw(); }); } }
+  function mineShut(){ var box=$('pqmine'); if(!box) return; show(false); S.edit=0; store.appendChild(panel); box.remove(); }
+  function liveRow(){ if(!LV.rows) return ''; if(!LV.rows.length) return '<div class="pq-lv"><span>Nobody is live right now.</span></div>';
+    return '<div class="pq-lv"><span>Send them here</span>'+LV.rows.slice(0,8).map(function(r){ return '<a target="_top" href="/live/'+encodeURIComponent(r.twitch)+'"><i></i>'+esc(r.twitch)+'</a>'; }).join('')+'</div>'; }
 
   function infoOf(x){ return x&&x.info||{}; }
   function restLeft(x){ var i=infoOf(x); return Math.max(0,(i.rest_left|0)-Math.floor((Date.now()-S.at)/1000)); }
@@ -96,19 +106,19 @@
     if(p.phase==='warn') return '<div class="pq-stat warn">'+ico('fire',2)+'<span>Roulette opens in '+p.left+'…</span></div>';
     return '<div class="pq-stat">'+ico('clock',2)+'<span>'+(X.roomOpen===false?'The game isn’t live right now':'Next roulette soon')+'</span></div>'; }
   function draw(){ if(!S.shown) return;
-    if(!signedIn()){ panel.innerHTML='<div class="pq-out"><p>Your quick prompts and the prompts you sent show here. Tap one to enter the roulette.</p><button type="button" class="twbtn" id="pqtw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>';
+    if(!signedIn()){ panel.innerHTML='<div class="pq-out"><p>'+(X.lobby?'Sign in to keep four quick prompts.':'Your quick prompts and the prompts you sent show here. Tap one to enter the roulette.')+'</p><button type="button" class="twbtn" id="pqtw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>';
       var tw=$('pqtw'); if(tw) tw.addEventListener('click',function(){ X.twConnect(); }); return; }
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
     for(var k=1;k<=4;k++){ var x=q[k];
       if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
       else if(x) rows+=slot(x,k);
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
-    panel.innerHTML=status()+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
+    panel.innerHTML=(X.lobby?'':status())+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(X.lobby?liveRow():'')+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
     K.paint(panel);
     var f=panel.querySelector('.pq-edit input'); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 
   panel.addEventListener('click',function(e){ var t=e.target.closest('[data-go],[data-edit],[data-clear]'); if(!t||t.disabled) return;
-    if(t.hasAttribute('data-go')){ enter(t.getAttribute('data-go')); return; }
+    if(t.hasAttribute('data-go')){ if(X.lobby){ var cl=t.parentNode.querySelector('[data-clear]'); if(cl){ S.edit=+cl.getAttribute('data-clear'); draw(); } return; } enter(t.getAttribute('data-go')); return; }
     if(t.hasAttribute('data-edit')){ S.edit=+t.getAttribute('data-edit'); draw(); return; }
     if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; } });
   panel.addEventListener('submit',function(e){ var f=e.target.closest('.pq-edit'); if(!f) return; e.preventDefault(); setQuick(+f.getAttribute('data-slot'),f.querySelector('input').value); });
@@ -143,21 +153,62 @@
   /* the tab's dot: the roulette is open while you're on another tab (the room's phase, read cheaply) */
   var phaseAt=0;
   function dot(){ var p=phase(); bP.querySelector('.pq-dot').hidden=!(p.phase==='open'||p.phase==='warn')||S.shown; }
-  function peek(){ if(document.hidden||S.shown||!X.room||(!signedIn()&&!DEMO)||Date.now()-phaseAt<6000) return; phaseAt=Date.now();
-    if(DEMO) return; X.rpc('roulette_state',{q_code:X.room}).then(function(r){ if(r&&typeof r==='object'){ S.roulette=r; S.at=Date.now(); dot(); } },function(){}); }
-  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else draw(); } else peek(); dot(); },1000);
+  function peek(now){ if(document.hidden||S.shown||!X.room||(!signedIn()&&!DEMO)||(!now&&Date.now()-phaseAt<4000)||Date.now()-phaseAt<900) return; phaseAt=Date.now();
+    if(DEMO) return; X.rpc('roulette_state',{q_code:X.room}).then(function(r){ if(r&&typeof r==='object'){ S.roulette=r; S.at=Date.now(); dot(); trayTick(); } },function(){}); }
+  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else draw(); } else peek(); dot(); trayTick(); },1000);
+
+  /* ---------------------------------------------------------------- the quick-pick tray
+     (Mott 2026-12-15: "when a roulette starts (when the bot sends the roulette incoming message) maybe your 4 quick
+     options can like slide up from the bottom of the screen, covering the bottom of the stream a bit? and it says
+     'Pick one!'"; then: smaller, a little more room between the cards, no 1 2 3 labels, and "make them go away
+     instantly once clicked, dont wait for the roulette to start".)
+     When the roulette's warning starts, the quick prompts that are not resting slide up over the bottom of the stream.
+     One click picks: the tray is gone at once, and the prompt is sent as the viewer's own chat line the moment the
+     roulette opens (at once, if it is open already). No click: the tray stays through the open window and drops away
+     when the roulette closes. The phase is the room's (roulette_state, asked every 4 s); a chat line from the bot asks
+     at once, so the tray is up within a second of the warning. The line's words are never read. */
+  var T={el:null,pick:'',gone:false,fresh:false,boot:false};
+  function trayHost(){ var s=$('stream'); return s&&!s.hidden&&s.offsetParent&&s.offsetHeight>120?s:null; }
+  function trayCard(x){ var i=infoOf(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&i.owner), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+(made?'':' pq-un')+'" data-pick="'+esc(t)+'" title="'+esc(t)+'"'+(made?' data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"':'')+'>'+
+      (made?'<span class="pq-tp">'+K.stars(i.danger,2)+'</span><span class="pq-tsp">'+K.sprite(i.sprite,60,'')+'</span><span class="pq-tpl"><b><i class="pk">'+esc(i.name||'')+'</i></b></span>'
+           :'<span class="pq-tsp"><span class="pq-unq">?</span></span><span class="pq-tpl"><span class="pq-tq">“'+esc(t)+'”</span></span>')+'</button>'; }
+  function trayDown(now){ var e=T.el; if(!e) return; T.el=null; if(now){ e.remove(); return; } e.classList.remove('up'); setTimeout(function(){ e.remove(); },360); }
+  function trayUp(h,list){ var e=document.createElement('div'); e.className='pq-tray'; e.setAttribute('role','group'); e.setAttribute('aria-label','Pick a quick prompt for the roulette');
+    e.innerHTML='<div class="pq-trh"><b>Pick one!</b><span class="n"></span></div><div class="pq-trc">'+list.map(trayCard).join('')+'</div>'; h.appendChild(e); T.el=e; K.paint(e);
+    e.addEventListener('click',function(ev){ var b=ev.target.closest('[data-pick]'); if(!b) return; T.pick=b.getAttribute('data-pick'); T.gone=true; trayDown(true); trayTick(); });
+    void e.offsetWidth; e.classList.add('up'); }
+  function trayTick(){ if(X.lobby) return; var p=phase(), live=p.phase==='warn'||p.phase==='open';
+    /* (the quick prompts are read once when the page knows who is signed in, and again as each roulette's warning starts) */
+    if(!T.boot&&signedIn()&&X.room){ T.boot=true; poll(true); }
+    if(!live){ trayDown(); T.pick=''; T.gone=false; T.fresh=false; return; }
+    if(!T.fresh){ T.fresh=true; if(!S.shown) poll(true); }
+    if(T.pick&&p.phase==='open'){ var t=T.pick; T.pick=''; enter(t); return; }
+    if(T.gone||T.pick) return;
+    var list=signedIn()&&!(S.sent&&Date.now()-S.sentAt<30000)?S.quick.filter(function(x){ return x&&x.text&&!restLeft(x); }).slice(0,4):[], h=list.length?trayHost():null;
+    if(!h){ trayDown(); return; }
+    if(T.el&&T.el.parentNode!==h) trayDown(true);
+    if(!T.el) trayUp(h,list);
+    var n=T.el.querySelector('.n'); if(n) n.textContent=p.left; }
+  X.onChatLine=function(who){ if(String(who||'').toLowerCase()==='chatdungeonio') peek(true); };
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&S.shown) poll(true); });
 
   /* ---------------------------------------------------------------- Originals */
   var O={j:null,sort:'most',sel:'',view:'list',cust:null};
-  function openOriginals(){ closeOriginals(); var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
+  /* want: a prompt (its key or its words) to open straight on its Customize card. In the site's Shop popup (X.lobby)
+     Originals is the popup's whole page: closing it closes the popup. */
+  function openOriginals(want){ shut(); wasMe=me(); want=typeof want==='string'?want.replace(/\s+/g,' ').trim().toLowerCase():''; var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
     w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Originals"><div class="pq-hd"></div><div class="pq-bd"><p class="pq-none">Loading…</p></div></div>';
     document.body.appendChild(w); document.documentElement.classList.add('pq-open');
     w.querySelector('.pq-dim').addEventListener('click',closeOriginals);
     w.addEventListener('click',popClick); document.addEventListener('keydown',popKey);
     if(!signedIn()&&!DEMO){ drawHead(); w.querySelector('.pq-bd').innerHTML='<div class="pq-out"><p>Sign in with Twitch to see the enemies you made first.</p><button type="button" class="twbtn" id="pqtw2">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>'; $('pqtw2').addEventListener('click',function(){ X.twConnect(); }); return; }
-    O.view='list'; Promise.all([api.originals(),api.owned().catch(function(){ return null; })]).then(function(r){ var j=r[0], c=r[1]||{}; O.j=j; O.all=!!c.all; O.own={}; (c.owned||[]).forEach(function(k){ O.own[k]=1; }); drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
-  function closeOriginals(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); }
+    O.view='list'; Promise.all([api.originals(),api.owned().catch(function(){ return null; })]).then(function(r){ var j=r[0], c=r[1]||{}; O.j=j; O.all=!!c.all; O.own={}; (c.owned||[]).forEach(function(k){ O.own[k]=1; });
+      var hit=want&&(j&&j.list||[]).filter(function(x){ return String(x.key||'').toLowerCase()===want||String(x.text||'').replace(/\s+/g,' ').trim().toLowerCase()===want; })[0];
+      if(hit) custOpen(hit.key); else drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
+  function shut(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); clearInterval(ccT); }
+  function closeOriginals(){ shut(); if(X.lobby) X.lobbyClose(); }
+  function custOpen(key){ O.sel=key; var p=sel(); O.view='cust'; O.part=''; O.bslot=-1; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); }
   function popKey(e){ if(e.key==='Escape'){ if(O.view==='cust'){ O.view='list'; drawPop(); } else closeOriginals(); } }
   function sel(){ var l=O.j&&O.j.list||[]; for(var i=0;i<l.length;i++) if(l[i].key===O.sel) return l[i]; return l[0]||null; }
   function drawHead(){ var h=document.querySelector('#pqpop .pq-hd'); if(!h) return; var p=sel();
@@ -177,11 +228,12 @@
       '<span class="pq-tp">'+K.stars(x.danger,3)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
       '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(x.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(x.text)+'”</i></span></span><span class="pq-th">'+N(x.uses)+'<small>uses</small></span></button>'; }
   function popClick(e){ var go=e.target.closest('[data-goto]');
-    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); closeOriginals(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where); return; }
+    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); if(X.lobby){ X.lobbyTab(where); return; }   /* (the popup's own tab; it puts Originals away) */
+      closeOriginals(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where); return; }
     var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-opt],[data-shut],[data-bslot],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.part=''; O.bslot=-1; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ custOpen(t.getAttribute('data-sel')); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -214,23 +266,7 @@
   /* One part, drawn alone by the card engine. A frame sits on a blank: a dark, colourless card with the faint ghost of a
      creature and its name, so the frame is the only thing with colour. A background is the bare pattern. An effect plays
      round the same ghost card, thicker than on a real card so it reads at a glance (on its button: on the bare plate). */
-  var BLANK=[23,21,29], GHOST=[44,41,54], RIM=[72,68,86];
-  function ghost(B,G){ var E=root.CDBOX, x, y, cx0=G.x+G.w/2, hy=G.y+G.h*.3, by=G.y+G.h*.5, ly=Math.round(G.y+G.h*.76);
-    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) if(E.ringAt(x,y,G)===-1){ var i=(y*B.w+x)*4, dx=x+.5-cx0, dy=y+.5-hy, c=BLANK;
-      if(dx*dx+dy*dy<G.w*G.w*.018||(y>=by-1&&y<by+G.h*.16&&Math.abs(dx)<G.w*.2-(y<by?1:0))) c=GHOST;
-      if((y===ly&&Math.abs(dx)<G.w*.3)||(y===ly+2&&Math.abs(dx)<G.w*.2)) c=GHOST;
-      B.d[i]=c[0]; B.d[i+1]=c[1]; B.d[i+2]=c[2]; B.d[i+3]=255; } }
-  function partBuf(g,id,color,t,sm){ var E=root.CDBOX, T=E.tones(E.rgb(color||'#ffb23a')), M=E.M, B, G, x, y, k;
-    if(g==='frame'){ G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M); if(id==='default') T=E.tones(E.rgb('#9a4dff'));
-      E.paint(B,G,{frame:id,bg:'plain'},T); ghost(B,G);
-      var F=E.FRAMES[id]; if(F&&F.deco){ try{ F.deco(B,G,T); }catch(e){} } return {B:B,Z:sm?3:4}; }
-    if(g==='bg'){ B=new E.Buf(sm?24:30,sm?30:38); var bg=E.BGS[id], c;
-      for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ if(bg.pic){ B.put(x,y,bg.pic(x,y,B.w,B.h),1); continue; }
-        k=bg.at(x,y); c=k>1?E.mix(E.mix(T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?E.mix(T.card,T.c,k*.62):T.card; B.put(x,y,c,1); }
-      return {B:B,Z:sm?3:4}; }
-    G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M);
-    if(!sm){ ghost(B,G); for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var L=E.ringAt(x,y,G); if(L>=0&&L<=1) B.put(x,y,L?[10,8,14]:RIM,1); } }
-    var tt=t==null?2.3:t; try{ for(k=0;k<3;k++){ E.FX[id].draw(B,G,T,tt+k*1.37); E.FX[id].draw(B,G,T,tt+k*1.37); } }catch(e){} return {B:B,Z:sm?3:4}; }
+  function partBuf(g,id,color,t,sm){ return K.part(g,id,color,t,sm); }   /* (the painter is cards.js's: the Shop shows the same pictures) */
   function blit(cv,o){ if(cv.width!==o.B.w||cv.height!==o.B.h){ cv.width=o.B.w; cv.height=o.B.h; cv.style.width=o.B.w*o.Z+'px'; cv.style.height=o.B.h*o.Z+'px'; } var cx=cv.getContext('2d'), im=cx.createImageData(o.B.w,o.B.h); im.data.set(o.B.d); cx.putImageData(im,0,0); }
   function ccRoot(){ return document.querySelector('#pqpop .cc'); }
   function ccParts(t){ var r=ccRoot(); if(!r||!O.cust) return; [].forEach.call(r.querySelectorAll('canvas.cc-pc'+(t==null?'':'.effect')),function(cv){ blit(cv,partBuf(cv.getAttribute('data-g'),cv.getAttribute('data-id'),O.cust.color,t,cv.classList.contains('sm'))); }); }
@@ -301,7 +337,7 @@
       function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.'; }); },350); }
 
   /* the Enemies page and others can open a slot picker here too */
-  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,pickSlot:pickSlot};
+  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,shut:function(){ shut(); mineShut(); },pickSlot:pickSlot,mine:mine};
   /* signed in later (or out): start again */
   var wasMe=me(); setInterval(function(){ if(me()!==wasMe){ wasMe=me(); S.at=0; S.quick=[]; O.j=null; O.sel=''; if(S.shown) poll(true); } },1500);
   if(/[?&]tab=prompts\b/.test(location.search)) setTimeout(function(){ bP.click(); },800);
