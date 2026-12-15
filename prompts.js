@@ -130,8 +130,7 @@
     var q={}; S.quick.forEach(function(x){ q[x.slot]=x; });
     var pop=document.createElement('div'); pop.className='pq-slots'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','Save as a quick prompt');
     pop.innerHTML='<div class="pq-ttl">Save as a quick prompt</div>'+[1,2,3,4].map(function(k){ var x=q[k]; return '<button type="button" class="pq-sl'+(x?'':' e')+'" data-slot="'+k+'"><span class="pq-key'+(x?'':' off')+'">'+k+'</span><span>'+(x?esc(x.text):'Empty')+'</span></button>'; }).join('')+'<p>Replaces what was there.</p>';
-    document.body.appendChild(pop); var r=anchor.getBoundingClientRect(), w=320;
-    pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px'; pop.style.top=(r.bottom+8+pop.offsetHeight>innerHeight?Math.max(8,r.top-pop.offsetHeight-8):r.bottom+8)+'px';
+    document.body.appendChild(pop);   /* (a centre-screen popup, prompts.css: it always fits, phones too. Mott 2026-12-15) */
     function close(){ pop.remove(); document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',esc0,true); }
     function out(e){ if(!pop.contains(e.target)) close(); } function esc0(e){ if(e.key==='Escape') close(); }
     setTimeout(function(){ document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',esc0,true); },0);

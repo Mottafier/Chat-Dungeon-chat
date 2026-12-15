@@ -27,12 +27,10 @@
   /* ---------------------------------------------------------------- Copy into a quick slot, and Share */
   function popAt(anchor,html){ var old=document.querySelector('.pq-slots'); if(old) old.remove();
     var pop=document.createElement('div'); pop.className='pq-slots'; pop.setAttribute('role','dialog'); pop.innerHTML=html; document.body.appendChild(pop);
-    var r=anchor.getBoundingClientRect(), w=320;
-    pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';
-    pop.style.top=(r.bottom+8+pop.offsetHeight>innerHeight?Math.max(8,r.top-pop.offsetHeight-8):r.bottom+8)+'px';
-    function close(){ pop.remove(); document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',key,true); removeEventListener('scroll',close,true); }
+    /* (a centre-screen popup, prompts.css: it always fits, phones too. Mott 2026-12-15) */
+    function close(){ pop.remove(); document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',key,true); }
     function out(e){ if(!pop.contains(e.target)) close(); } function key(e){ if(e.key==='Escape') close(); }
-    setTimeout(function(){ document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',key,true); addEventListener('scroll',close,true); },0);
+    setTimeout(function(){ document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',key,true); },0);
     pop.close=close; return pop; }
   function toast(anchor,msg){ var t=document.createElement('div'); t.className='bd-toast'; t.textContent=msg; document.body.appendChild(t);
     var r=anchor.getBoundingClientRect(); t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,r.left+r.width/2-t.offsetWidth/2))+'px'; t.style.top=Math.max(8,r.top-t.offsetHeight-8)+'px';
