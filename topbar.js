@@ -37,7 +37,7 @@
 
   /* ---------- the site's pixel icons (the same art and outline as the homepage's) ---------- */
   var PAL={k:'#0b0706',w:'#f4ecd8',r:'#e8324a',y:'#ffc93a',Y:'#f08a12',b:'#5a2e08',B:'#b9a67c',g:'#6f6a66',G:'#47423e',l:'#a8a29a',
-    u:'#4aa3ff',v:'#8f6bd8',e:'#5fcf4a',t:'#f1c27d',T:'#c98f52',a:'#ead9ae',A:'#c9a9a0'};
+    u:'#4aa3ff',v:'#8f6bd8',e:'#5fcf4a',t:'#f1c27d',T:'#c98f52',a:'#ead9ae',A:'#c9a9a0',n:'#8a5a2b',N:'#6b4220',m:'#c9962e'};
   var ART={
     scroll:['','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'],
     cart:['','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'],
@@ -45,8 +45,10 @@
     gear:['','.....ll','..l.llll.l','..llllllll','...llGGll','.lllG..Glll','.lllG..Glll','...llGGll','..llllllgg','..l.llgg.g','.....gg'],
     lock:['','','....gggg','...gg..gg','...g....g','..yyyyyyyy','..yyykkyyY','..yyykkyyY','..yyyykyYY','..yYYYYYYY'],
     quill:['','','........ww','......wwvw','.....wvvw','....wvvw','...wwvw','...w.w','..w'],
+    /* (the stream page's own chest, 20 px art) */
+    chest:[20,'','','','...nnnnnnnnnnnnnn','..nnnnnnnnnnnnnnnn','..nnmnnnnnnnnnnmnN','..nnmnnnnnnnnnnmnN','..mmmmmmmggmmmmmmm','..nnmnnnggggnnnmnN','..nnmnnngkkgnnnmnN','..nnmnnnggggnnnmNN','..nnmnnnnnnnnnnmNN','..nnmnnnnnnnnnnmNN','..mmmmmmmmmmmmmmmm','..NNNNNNNNNNNNNNNN'],
     user:['','','....aaaa','...aaaaaa','...aaaaaA','...aaaaAA','....aAAA','..aaaaaaaa','.aaaaaaaaaA','.aaaaaaaAAA']};
-  function pix(name,size){ var a=ART[name], n=12, g=[], x, y, s, body='';
+  function pix(name,size){ var a=ART[name], n=12, g=[], x, y, s, body=''; if(typeof a[0]==='number'){ n=a[0]; a=a.slice(1); }
     for(y=0;y<n;y++){ s=a[y]||''; while(s.length<n) s+='.'; g.push(s.slice(0,n).split('')); }
     var out=g.map(function(r){ return r.slice(); });
     for(y=0;y<n;y++) for(x=0;x<n;x++) if(g[y][x]==='.'){
@@ -58,6 +60,7 @@
 
   /* ---------- the buttons ---------- */
   host.innerHTML=
+    '<a class="pill gift" id="gpill" hidden title="A free look is waiting" href="/#shop" data-shop="gift">'+pix('chest',22)+'<span class="lbl">Free look</span><i class="dot"></i></a>'+
     '<a class="pill shopb" id="shpill" title="Open the Shop" href="/#shop" data-shop="shop">'+pix('cart',18)+'<span class="lbl">Shop</span><span class="rb" id="rpill" hidden><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></span></a>'+
     '<div class="am" id="am" hidden>'+
       '<button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account">'+pix('user',18)+'<span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span><i class="dot" id="qdot" hidden></i></button>'+
@@ -76,16 +79,17 @@
       '<button type="button" role="tab" data-tab="shop">'+pix('cart',18)+'<span>Shop</span></button>'+
       '<button type="button" role="tab" data-tab="prompts" hidden>'+pix('quill',18)+'<span>My prompts</span></button>'+
       '<button type="button" role="tab" data-tab="quests" hidden>'+pix('scroll',18)+'<span>Quests</span><i class="dot" id="tqdot" hidden></i></button>'+
+      '<button type="button" role="tab" data-tab="gift" hidden>'+pix('chest',20)+'<span>Free look</span></button>'+
       '<button type="button" role="tab" data-tab="account">'+pix('gear',18)+'<span>Settings</span></button></div>'+
     '<span class="sp"></span><span class="pill ruby" id="srub" hidden><img class="pom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>'+
     '<div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   document.body.appendChild(box);
 
   /* ---------- who is signed in, their Bloobs, their quests ---------- */
-  var lastPoms=null, nameNow=null, questsOn=false, tabNow='shop';
+  var lastPoms=null, nameNow=null, questsOn=false, giftOn=false, tabNow='shop';
   /* the popup's tabs: My prompts for someone signed in, Quests once they're on; the lit one is the panel showing */
   function tabsDraw(){ var n=name(); [].forEach.call(document.querySelectorAll('#stb [data-tab]'),function(b){ var k=b.getAttribute('data-tab');
-      if(k==='prompts') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
+      if(k==='prompts') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); if(k==='gift') b.hidden=!giftOn; b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
   function name(){ var n=load('cdTokName'); return n&&load('cdTok')&&!load('cdGuest')?n:''; }
   function pomAnim(c){ var e=$('rpom'); e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
@@ -96,7 +100,14 @@
     if(!n){ $('rpill').hidden=true; $('qdot').hidden=true; $('srub').hidden=true; lastPoms=null; questsOn=false; closeMenu(); }
     tabsDraw();
     if(n!==nameNow){ var first=nameNow===null; nameNow=n; if(!first) tell('cd-account'); } }
-  function refresh(){ draw(); var n=name(), t=load('cdTok'); if(!n) return;
+  /* The welcome box (Mott 2026-12-15: "when you navigate to the site, you automatically have a free item box waiting
+     to be claimed, but it requires you to sign up with twitch to claim"): a free look, pick one of three. The button
+     shows to a visitor who is signed out and to an account that has not opened its box, and only once the database
+     has the box (welcome_box_state; until then the call fails and nothing shows). It opens the popup's Free look page. */
+  function gift(){ var n=name();
+    rpc('welcome_box_state',{q_name:n,q_token:n?load('cdTok'):''}).then(function(j){ if(name()!==n) return; giftOn=!!(j&&j.on&&!j.claimed); },function(){ giftOn=false; })
+      .then(function(){ $('gpill').hidden=!giftOn; tabsDraw(); }); }
+  function refresh(){ draw(); gift(); var n=name(), t=load('cdTok'); if(!n) return;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account||name()!==n) return;
       setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
     /* Quests shows only once they're on in the database (quests_state.on), with a red dot while a finished quest waits
@@ -127,7 +138,7 @@
     n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(note.t); note.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
 
   /* ---------- the popup ---------- */
-  var TABS=/^(shop|collection|prompts|quests|account|originals)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
+  var TABS=/^(shop|collection|prompts|quests|account|originals|gift)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
   /* (one size for every tab, so the box never jumps as you move between them; only the Customize card grows it) */
   function size(tab){ box.classList.toggle('big',tab==='originals'); tabsDraw(); }
   /* a fresh frame on a tab. card: the prompt Originals should open on its Customize card (tab 'originals') */

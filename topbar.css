@@ -81,3 +81,11 @@
 @media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }
 @media (max-width:420px){ .pill.twin .lbl{font-size:13px} }
 @media (prefers-reduced-motion:reduce){ .pill .pom{animation:none!important} }
+
+/* the welcome box (2026-12-15): a free look waits in the bar until it is opened */
+.pill.gift{position:relative;gap:7px;border-color:#c9962e;color:#ffe9a6;background:linear-gradient(#3a2a12,#241808)}
+.pill.gift[hidden]{display:none}
+.pill.gift .px{animation:giftrattle 4.5s steps(1) infinite;transform-origin:50% 90%}
+@keyframes giftrattle{0%,86%,100%{transform:none}88%{transform:rotate(-9deg)}91%{transform:rotate(8deg)}94%{transform:rotate(-5deg)}97%{transform:rotate(3deg)}}
+@media (max-width:900px){ .pill.gift .lbl{display:none} }
+@media (prefers-reduced-motion:reduce){ .pill.gift .px{animation:none} }

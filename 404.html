@@ -1431,6 +1431,37 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .item.rp.ad.soon{filter:saturate(.45) brightness(.8);cursor:default}
 .item.rp.ad.soon .il{font-size:16px}
 .item.rp.ad.soon .tag{font-size:14px}
+/* ---- the welcome box (2026-12-15) ---- */
+.wb{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.74)}
+.wb[hidden]{display:none}
+.wb-card{position:relative;width:min(640px,100%);background:#17121f;border:3px solid #000;box-shadow:0 0 0 2px #472d38,0 18px 50px rgba(0,0,0,.65)}
+.wb-x{position:absolute;right:6px;top:4px;width:34px;height:34px;background:none;border:0;color:var(--parch-dim);font-size:26px;line-height:1;cursor:pointer}
+.wb-x:hover{color:var(--flame)}
+.wb-in{display:flex;flex-direction:column;align-items:center;gap:18px;padding:34px 22px 32px;text-align:center}
+.wb-in h2{margin:0;font-family:var(--display);font-weight:500;font-size:26px;color:#ffe9a6}
+.wb-chest .px{display:block;image-rendering:pixelated;animation:wbrattle 2.6s steps(1) infinite;transform-origin:50% 90%;filter:drop-shadow(0 6px 0 rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(255,190,60,.45))}
+.wb-chest.open .px{animation:none;filter:grayscale(.6) brightness(.7)}
+@keyframes wbrattle{0%,70%,100%{transform:none}74%{transform:rotate(-7deg)}80%{transform:rotate(7deg)}86%{transform:rotate(-4deg)}92%{transform:rotate(3deg)}}
+.wb-three{display:flex;justify-content:center;gap:18px;flex-wrap:wrap}
+.wb-pk{display:flex;flex-direction:column;align-items:center;gap:2px;width:150px;padding:4px 6px 14px;background:#08050c;border:3px solid;border-color:#6b475a #3a2230 #2c1924 #5a3a4b;outline:2px solid #000;color:var(--parch);font-family:var(--display);cursor:pointer;transition:transform .12s}
+span.wb-pk{cursor:default;border-color:#ffd978 #c9962e #a87a1c #e9b84a}
+.wb-pk canvas.sfpt{display:block;image-rendering:pixelated}
+.wb-pk b{font-weight:500;font-size:17px;margin-top:-6px}
+.wb-pk canvas[data-part^="bg:"]{margin:8px 0 14px}
+.wb-pk small{font-family:var(--body);font-size:12px;color:var(--parch-dim)}
+@media (hover:hover){ button.wb-pk:hover{transform:translateY(-5px);border-color:#ffd978 #c9962e #a87a1c #e9b84a} }
+button.wb-pk.on{transform:translateY(-5px);border-color:#ffd978 #c9962e #a87a1c #e9b84a}
+.wb-go{display:inline-flex;align-items:center;height:44px;padding:0 20px;background:linear-gradient(#ffc24a,#f09a1c);border:2px solid #000;box-shadow:0 3px 0 #000;color:#1a0f06;font-family:var(--display);font-size:17px;text-decoration:none}
+.wb-go:hover{filter:brightness(1.1)}
+.wb-err{margin:0;color:#ff8a7a;font-size:14px}
+.wb-wait{display:flex;padding:40px}.wb-wait i{width:8px;height:8px;margin:0 4px;background:var(--flame);animation:liveblink 1s steps(2) infinite}
+.wb .twbtn{padding:12px 20px}
+.tbb.wbc[hidden]{display:none}
+.tbb.wbc{border-color:#c9962e;color:#ffe9a6}
+.tbb.wbc .px{animation:wbrattle 4.5s steps(1) infinite;transform-origin:50% 90%}
+html.lobby .wb{background:#17121f;padding:0;z-index:41} html.lobby .wb-card{border:0;box-shadow:none;background:none} html.lobby .wb-x{display:none}
+@media (max-width:640px){ .tbb.wbc b{display:none} .wb-pk{width:104px} .wb-three{gap:10px} .wb-in{padding:28px 10px} }
+@media (prefers-reduced-motion:reduce){ .wb-chest .px,.tbb.wbc .px{animation:none} }
 /* ---- ?lobby: the homepage's Shop popup (2026-12-06, Mott: stream pages only while someone streams). Only the side
    panel shows, edge to edge; the panels that need a stream (Chat, Drops, Prompts, Avatar, Power) stay out. ---- */
 html.lobby body{background:#100d15}
@@ -1732,6 +1763,7 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
         <div class="rfind" id="rfind" hidden role="status"><b id="rfindt"></b><small id="rfinds"></small></div>
         <span class="tb-sp"></span>
         <button type="button" class="twbtn tbtw" id="tbtw" hidden title="Sign in with Twitch"><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span>Sign in</span></button>
+        <button type="button" class="tbb wbc" id="wbbtn" hidden title="A free look is waiting"><span data-px="chest:24"></span><b>Free look</b></button>
         <button type="button" class="tbb shopc" id="shopbtn" title="Open the Shop"><span data-px="cart:24"></span><b>Shop</b></button>
         <button type="button" class="tbb rubyc" id="rbtn" hidden title="Your Bloobs"><span data-px="ruby:24"></span><b id="rnum">0</b></button>
         <button type="button" class="pbonus tb" id="pbonus2" hidden title="Bonus Juice for watching">+<b>5</b><span data-px="suns:24"></span></button>
@@ -3593,7 +3625,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
      goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
      &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
-  var LOBBY_SIDES=/^(shop|collection|bag|prompts|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  var LOBBY_SIDES=/^(shop|collection|bag|prompts|quests|account|originals|gift)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
@@ -3604,8 +3636,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', root=document.documentElement;
     /* Originals lies over the popup's page (which hides under it, so the Shop never flashes first), and the popup grows
        for it. It opens once prompts.js is in and the page knows who is signed in. Any other tab puts it away. */
-    var pq=t==='prompts';
-    root.classList.toggle('lob-orig',orig); root.classList.toggle('lob-pq',pq);
+    var pq=t==='prompts', gift=t==='gift';
+    root.classList.toggle('lob-orig',orig); root.classList.toggle('lob-pq',pq||gift);
+    if(gift){ sideTab('shop'); if(window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut(); try{ window.parent.postMessage({cd:'big',on:false},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){} wbOpen(); return; }
+    wbClose();
     if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
     if(!orig&&window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut();
     /* My prompts (2026-12-15): the quick prompts, to see and edit with nobody live. prompts.js lays them over the page. */
@@ -3626,6 +3660,37 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(sb&&!sb.hidden){ sideTab(c); return; }
       if(++n<120) setTimeout(pick,250); else sideTab('shop'); })(); }
   if(LOBBY) [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ lobbySeq++; }); });
+  /* ---- The welcome box (Mott 2026-12-15): a free look for every new account, pick one of three, and it takes a
+     Twitch sign-in to open ("to bait ppl into signing up"). The database deals the three and remembers the pick
+     (welcome_box_state -> {on, claimed, picks:['frame:gold',...]}, welcome_box_claim(q_item) -> {ok, item}); until it
+     has them the calls fail and no box shows anywhere. The page is one overlay: on a stream page a small window, in
+     the site's popup (?lobby, tab 'gift') the popup's whole page. ---- */
+  var WB={j:null,got:'',busy:false,sig:'',iv:0,err:''};
+  function wbIn(){ return !!((pts.account||locked)&&me&&!isGuest()); }
+  function wbLoad(){ var n=wbIn()?String(me):''; return rpc('welcome_box_state',n?withTok({q_name:n}):{q_name:'',q_token:''}).then(function(j){ WB.j=j&&j.on?j:{on:false}; },function(){ WB.j={on:false}; }).then(function(){ wbBtn(); }); }
+  function wbBtn(){ var b=$('wbbtn'); if(b) b.hidden=LOBBY||!(WB.j&&WB.j.on&&!WB.j.claimed); }
+  function wbName(item){ var a=String(item).split(':'), n=a[1]||''; return [n.charAt(0).toUpperCase()+n.slice(1),{frame:'Frame',bg:'Background',effect:'Effect'}[a[0]]||'']; }
+  function wbDraw(){ var w=$('wb'); if(!w) return; var el=w.querySelector('.wb-in'), j=WB.j, h;
+    if(!j) h='<div class="wb-wait"><i></i><i></i><i></i></div>';
+    else if(WB.got){ var g=wbName(WB.got); h='<h2>It’s yours</h2><div class="wb-three one"><span class="wb-pk"><canvas class="sfpt" data-part="'+esc(WB.got)+'"></canvas><b>'+esc(g[0])+'</b><small>'+esc(g[1])+'</small></span></div><a class="wb-go" target="_top" href="/maker.html?who='+encodeURIComponent(String(me||''))+'">Put it on an enemy</a>'; }
+    else if(!j.on||j.claimed) h='<span class="wb-chest open">'+pix('chest',120)+'</span><h2>'+(j.claimed?'You opened your box':'No box right now')+'</h2>';
+    else if(!wbIn()) h='<span class="wb-chest">'+pix('chest',120)+'</span><h2>A free look is waiting</h2><button type="button" class="twbtn" id="wbtw">'+TWG+'<span>Sign in with Twitch to open</span></button>';
+    else h='<h2>Pick one to keep</h2><div class="wb-three">'+(j.picks||[]).slice(0,3).map(function(it){ var n=wbName(it); return '<button type="button" class="wb-pk" data-item="'+esc(it)+'"><canvas class="sfpt" data-part="'+esc(it)+'"></canvas><b>'+esc(n[0])+'</b><small>'+esc(n[1])+'</small></button>'; }).join('')+'</div>'+(WB.err?'<p class="wb-err" role="status">'+esc(WB.err)+'</p>':'');
+    el.innerHTML=h; sfParts(el); }
+  function wbOpen(){ var w=$('wb'); if(!w){ w=document.createElement('div'); w.className='wb'; w.id='wb'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Free look');
+      w.innerHTML='<div class="wb-card"><button type="button" class="wb-x" aria-label="Close">&times;</button><div class="wb-in"></div></div>'; document.body.appendChild(w);
+      w.addEventListener('mousedown',function(e){ if(e.target===w&&!LOBBY) wbClose(); });
+      w.addEventListener('click',function(e){ if(e.target.closest('.wb-x')){ wbClose(); return; } if(e.target.closest('#wbtw')){ twConnect(true); return; }
+        var b=e.target.closest('button[data-item]'); if(!b||WB.busy) return; var it=b.getAttribute('data-item'); WB.busy=true; WB.err=''; b.classList.add('on');
+        rpc('welcome_box_claim',withTok({q_name:String(me),q_item:it})).then(function(r){ WB.busy=false; if(!r||r.ok===false) throw new Error('no');
+            WB.got=String(r.item||it); if(WB.j) WB.j.claimed=true; wbBtn(); try{ var C=window.CDCUSTOM; if(C){ C.S.owned[WB.got]=1; C.poll(); } }catch(x){} wbDraw(); lobbyTell(); },
+          function(){ WB.busy=false; WB.err='Couldn’t open it. Try again in a moment.'; wbDraw(); }); }); }
+    w.hidden=false; WB.got=''; WB.err=''; wbDraw(); WB.sig=''; clearInterval(WB.iv);
+    /* (the box is asked again whenever who is signed in changes: the sign-in happens while it is open) */
+    WB.iv=setInterval(function tick(){ if(w.hidden) return; var s=String(me||'')+'|'+wbIn()+'|'+!!pts.known+'|'+!!(window.CDCARDS&&window.CDBOX); if(s===WB.sig) return; WB.sig=s; if(!WB.got) wbLoad().then(wbDraw); },700); }
+  function wbClose(){ var w=$('wb'); if(!w||w.hidden) return; w.hidden=true; clearInterval(WB.iv); }
+  if(!LOBBY){ $('wbbtn').addEventListener('click',wbOpen); document.addEventListener('keydown',function(e){ if(e.key==='Escape') wbClose(); });
+    var wbSig=''; setInterval(function(){ if(!pts.known||document.hidden) return; var s=String(me||'')+'|'+wbIn(); if(s!==wbSig){ wbSig=s; wbLoad(); } },2000); }
   function lobbyTell(){ if(window.parent===window) return; var acc=pts.account||locked;
     try{ window.parent.postMessage({cd:'lobby',known:!!pts.known,rubies:pts.rubies|0,name:acc&&!isGuest()?String(me||''):'',twitch:!twitchNeeded()},location.origin); }catch(e){} }
   function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant,lobbyCard); drawTop();
