@@ -147,3 +147,6 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 .sview.rewv .iv-dp{gap:10px;padding-left:10px;padding-right:10px}
 .sview.rewv .iv-send{font-size:18px;gap:4px;padding:5px 4px 8px}.sview.rewv .iv-send .iv-num{font-size:24px}.sview.rewv .iv-send .iv-ju .px{width:24px;height:24px}.sview.rewv .iv-n{font-size:20px}
 .sview.rewv .iv-dp{order:-1}   /* (Mott 2026-12-15: the picked card sits above the small cards in the side panel) */
+/* (the Juice bar at the top of the side panel sits right above the tabs: the cost tag rides on the bar itself there, not under it) */
+.side>.points .iv-tag{top:50%;transform:translate(10px,-50%);font-size:16px;padding:0 6px 2px}
+.side>.points .iv-tag::before{display:none}
