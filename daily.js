@@ -1,7 +1,9 @@
-/* The Daily Dungeon on the page (2026-12-11, Mott: one dungeon a day for everyone, 5 lives, share your score).
+/* The Daily Dungeon on the page (2026-12-11, Mott: one dungeon a day for everyone, share your score; since 2026-12-15
+   ONE run a day with LIVES lives inside it, "yeah one run a day with 3 lives inside": was 5 runs).
    Contract: project file daily-dungeon/CONTRACT.md. The server is creations.sql "DAILY DUNGEON":
      get_daily()                        today's {day, seed, guardians, weapons, seconds_left...}, the same for everyone
-     daily_start_run / daily_death / daily_win (stream_key, q_day)   one run of the signed-in streamer
+     daily_start_run / daily_life / daily_death / daily_win (stream_key, q_day)   one run of the signed-in streamer
+                                        (daily_life: a life lost mid-run, counted, the run stays open; daily_death: its last)
      my_daily(stream_key, q_day)        their {deaths, lives_left, won, won_on_death, first_try, out, escaped_anyway}
    Who: the streamer's stream key (browser-chat.js CDChat.streamKey, made from their Twitch sign-in): never a name sent bare.
    The game (TerminalModelSpawner BridgeIn, as browser-chat.js) gets {"t":"daily",...} before its floor builds and again
@@ -14,6 +16,7 @@
 (function(){
   'use strict';
   var D = window.CDDaily = {};
+  var LIVES = D.LIVES = 3;   /* the day's lives (creations.sql daily_json, the game's DailyState.MaxLives: keep in step) */
   var chat = null, game = null;   /* browser-chat.js's CDChat and the game, handed over by the page: on the live site neither is on window */
   D.chat = function(c){ chat = c; }; D.game = function(u){ game = u; };
   var cfg = { url: '', key: '', who: function(){ return ''; } };
@@ -80,7 +83,7 @@
       busy = false; setTimeout(pump, Math.min(60000, 2000 * Math.pow(2, c.tries)));
     });
   }
-  function name4(n){ return n === 'start' ? 'daily_start_run' : n === 'death' ? 'daily_death' : 'daily_win'; }
+  function name4(n){ return n === 'start' ? 'daily_start_run' : n === 'life' ? 'daily_life' : n === 'death' ? 'daily_death' : 'daily_win'; }
 
   /* what the game hears: the day it is playing (the run's day while one is going, else today) and the lives on it */
   function playDay(){ return runDay || (today && today.day) || 0; }
@@ -108,6 +111,8 @@
       runSeed = today ? today.seed : 0; runGuardians = today ? today.guardians : [];
       runDay = day; lastKiller = null; send('start', day); return; }
     /* (the run is over in the game: from now it hears today's day, the new one if midnight passed; the lives follow the answer) */
+    /* (a life lost mid-run: counted, the run goes on, so runDay stays) */
+    if(t === 'daily_life'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; send('life', day); changed(); return; }
     if(t === 'daily_death'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; runDay = 0; send('death', day); changed(); return; }
     if(t === 'daily_win'){ runDay = 0; send('win', day); changed(); return; }
     if(t === 'copy_share'){ D.copy(day); return; }
@@ -115,19 +120,19 @@
 
   /* ---- the share text (Mott 2026-12-11: short, Wordle/Krillion style, skulls for lost lives) ----
        Chat Dungeon #12 💬
-       3/5                                  won on the 3rd life (2 deaths); "1/5" first try
-       💀💀❤️❤️❤️🏆                         one skull per lost life (5 at most), a heart per life left, the cup if won
+       3/3                                  won on the 3rd life (2 deaths); "1/3" first try
+       💀💀❤️🏆                             one skull per lost life (LIVES at most), a heart per life left, the cup if won
        chatdungeon.io
-     Out of lives, no win: "X/5". Won after that: "X/5 · escaped on death N" (N: the run that won). */
+     Out of lives, no win: "X/3". Won after that: "X/3 · escaped on death N" (N: the life that won). */
   D.shareText = function(day){
-    day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, lost = Math.min(5, deaths), row = '', i, score;
+    day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, lost = Math.min(LIVES, deaths), row = '', i, score;
     for(i = 0; i < lost; i++) row += '💀';
-    for(i = lost; i < 5; i++) row += '❤️';
+    for(i = lost; i < LIVES; i++) row += '❤️';
     if(m.won) row += '🏆';
-    if(m.won && (m.won_on_death | 0) <= 5) score = (m.won_on_death | 0 || deaths + 1) + '/5';
-    else if(m.won) score = 'X/5 · escaped on death ' + (m.won_on_death | 0);
-    else if(deaths >= 5) score = 'X/5';
-    else score = deaths + '/5 so far';
+    if(m.won && (m.won_on_death | 0) <= LIVES) score = (m.won_on_death | 0 || deaths + 1) + '/' + LIVES;
+    else if(m.won) score = 'X/' + LIVES + ' · escaped on death ' + (m.won_on_death | 0);
+    else if(deaths >= LIVES) score = 'X/' + LIVES;
+    else score = deaths + '/' + LIVES + ' so far';
     return 'Chat Dungeon #' + day + ' 💬\n' + score + '\n' + row + '\nchatdungeon.io';
   };
   /* to the clipboard (the game's Copy button, or the page's own): the page hears a "cddaily" event {what:'copied', ok} */
@@ -153,7 +158,7 @@
   D.get = function(){
     var d = playDay(), m = me[d] || {};
     return { day: d, today: today ? today.day : 0, date_et: today ? today.date_et : '', seed: today ? today.seed : 0, signedIn: !!login(),
-             deaths: m.deaths | 0, lives_left: m.lives_left == null ? 5 : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
+             deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
              first_try: !!m.first_try, out: !!m.out, escaped_anyway: !!m.escaped_anyway, secondsLeft: D.secondsLeft(), runDay: runDay, killer: lastKiller };
   };
   /* signing in or out (here or in the Shop's frame): their lives again */
