@@ -144,6 +144,7 @@ label{font-size:13px;color:var(--parch-dim)}
 .stream{position:relative;flex:0 0 auto;background:#000;border:2px solid var(--mortar);border-radius:3px;box-shadow:0 3px 0 #000;overflow:hidden}
 .stream .screen{position:relative;width:100%;aspect-ratio:16/9;max-height:38vh;margin:0 auto}
 .stream iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.stream .twembed{position:absolute;inset:0}
 .stream .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;
   font-family:var(--display);font-size:15px;color:var(--parch);background:repeating-linear-gradient(0deg,#0b090e 0 3px,#0e0c12 3px 6px)}
 .stream .off small{font-family:var(--body);font-size:12px;color:var(--parch-dim)}
@@ -2608,20 +2609,58 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       rpc('room_for',{q_twitch:want}).then(function(x){ if(x&&typeof x==='string') go(x); else { channel=ON.twitch||''; go(c0); } }).catch(function(){ channel=ON.twitch||''; go(c0); });
     else go(c0); }
   function wantStream(){ try{ return localStorage.getItem('cdStream')!=='off'; }catch(e){ return true; } }
+  var streamGen=0, twLoad=null;
   function showStream(on,keepChoice){
     var box=$('stream'), scr=$('screen');
     box.hidden=!on; $('tvbtn').setAttribute('aria-pressed',on?'true':'false');
     app.classList.toggle('theatre',on&&!$('room').hidden);
     if(!keepChoice){ try{ localStorage.setItem('cdStream',on?'on':'off'); }catch(e){} }
-    scr.textContent='';
+    scr.textContent=''; streamGen++;
     if(!on) return;
     if(!channel){ scr.innerHTML='<div class="off">The host\'s stream shows here<small>when they\'re live on Twitch</small></div>'; return; }
-    var f=document.createElement('iframe');
     /* Twitch only plays inside pages on https (localhost aside) whose address is listed as a parent */
     var host=location.hostname||'localhost', parents=[host], bare=host.replace(/^www\./,'');
     if(bare!==host) parents.push(bare); else if(host.indexOf('.')>0&&!/^[\d.]+$/.test(host)) parents.push('www.'+host);
-    f.src='https://player.twitch.tv/?channel='+encodeURIComponent(channel)+parents.map(function(h){ return '&parent='+encodeURIComponent(h); }).join('')+'&autoplay=true&muted=false';
-    f.title=channel+' on Twitch'; f.allow='autoplay; fullscreen; picture-in-picture'; f.allowFullscreen=true;
+    var gen=++streamGen, ch=channel;
+    /* (2026-12-15, Mott: the stream always started paused.) Browsers block a stream that starts WITH sound until the page
+       has been clicked, and Twitch then just sits paused. So it goes through Twitch's player script: try with sound, and
+       if that is blocked, play it muted at once (always allowed) and turn the sound on at the first click or key press. */
+    loadTwitchEmbed(function(ok){
+      if(gen!==streamGen||!scr.isConnected||$('stream').hidden) return;   /* (closed or swapped while the script loaded) */
+      if(!ok){ plainStream(scr,ch,parents); return; }
+      var d=document.createElement('div'); d.className='twembed'; d.id='twembed'+gen; scr.appendChild(d);
+      var p; try{ p=new window.Twitch.Player(d.id,{channel:ch,parent:parents,width:'100%',height:'100%',autoplay:true,muted:false}); }
+      catch(e){ d.remove(); plainStream(scr,ch,parents); return; }
+      var f=d.querySelector('iframe');
+      if(f){ f.title=ch+' on Twitch';
+        /* (cross-origin frames only get to play with sound when the page hands them "autoplay") */
+        if(!/autoplay/.test(f.getAttribute('allow')||'')){ f.setAttribute('allow','autoplay; fullscreen; picture-in-picture'); f.allowFullscreen=true; f.src=f.src; } }
+      var unmuteWait=null;
+      function soundOn(){ unmuteWait=null; if(gen!==streamGen) return; try{ p.setMuted(false); p.play(); }catch(e){} }
+      function waitForClick(){ if(unmuteWait) return; unmuteWait=soundOn;
+        ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function h(){ document.removeEventListener('pointerdown',h,true); document.removeEventListener('keydown',h,true); if(unmuteWait===soundOn) soundOn(); },true); }); }
+      var blocks=0;   /* (a phone blocks even muted play until a tap: don't loop on it) */
+      p.addEventListener(window.Twitch.Player.PLAYBACK_BLOCKED,function(){ if(gen!==streamGen||++blocks>3) return;
+        try{ p.setMuted(true); p.play(); }catch(e){} waitForClick(); });
+      /* (a stream that loads paused for any other reason still starts) */
+      p.addEventListener(window.Twitch.Player.READY,function(){ setTimeout(function(){ if(gen!==streamGen) return;
+        try{ if(p.isPaused()){ p.setMuted(true); p.play(); waitForClick(); } }catch(e){} },2500); });
+    });
+  }
+  function loadTwitchEmbed(cb){
+    if(window.Twitch&&window.Twitch.Player){ cb(true); return; }
+    if(!twLoad){ twLoad=[]; var sc=document.createElement('script'), done=false;
+      function fin(ok){ if(done) return; done=true; var q=twLoad; if(!ok) twLoad=null; q.forEach(function(f){ f(ok&&!!(window.Twitch&&window.Twitch.Player)); }); }
+      sc.src='https://player.twitch.tv/js/embed/v1.js'; sc.async=true;
+      sc.onload=function(){ fin(true); }; sc.onerror=function(){ fin(false); }; setTimeout(function(){ fin(false); },8000);
+      document.head.appendChild(sc); }
+    twLoad.push(cb);
+  }
+  /* the old bare player, if Twitch's script can't load (a blocker, say) */
+  function plainStream(scr,ch,parents){
+    var f=document.createElement('iframe');
+    f.src='https://player.twitch.tv/?channel='+encodeURIComponent(ch)+parents.map(function(h){ return '&parent='+encodeURIComponent(h); }).join('')+'&autoplay=true&muted=true';
+    f.title=ch+' on Twitch'; f.allow='autoplay; fullscreen; picture-in-picture'; f.allowFullscreen=true;
     scr.appendChild(f);
   }
   $('tvbtn').addEventListener('click',function(){ showStream($('stream').hidden); layout(); });
