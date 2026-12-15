@@ -480,7 +480,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
         <div class="pz pz-top">
           <div class="dd-title" id="ddTitle" hidden>DAILY DUNGEON <span id="ddDay"></span></div>
           <div class="dd-lives" id="ddLives" role="img" hidden></div>
-          <div class="dd-locked" id="ddLocked" hidden>PRACTICE · SCORE LOCKED</div>
         </div>
         <div class="pz pz-mid">
           <div class="pl-load" id="plLoad" hidden><b>LOADING <u id="plPct">0%</u></b><div class="pl-bar"><i id="plBar"></i></div></div>
@@ -1338,14 +1337,14 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   })();
 
   /* ---------- today's Daily Dungeon, over the game (PC): its number, the five lives (a lost life is a skull) and the
-     time to the next dungeon; after a win also "PRACTICE · SCORE LOCKED" (what is played from then on counts for
-     nothing). dailyNow() is the one place the numbers come from: daily.js (CDDaily), which says so again whenever they
+     time to the next dungeon (no "practice" after a win since 2026-12-15: every run is the next dungeon and counts; the
+     hearts are the run being played, daily.js run_lost). dailyNow() is the one place the numbers come from: daily.js (CDDaily), which says so again whenever they
      change. Without it, or before it knows the day, none of this shows; chatdungeon.io/?daily=demo fills it in to look at. ---------- */
-  (function(){ var title=$('ddTitle'), lives=$('ddLives'), locked=$('ddLocked'), next=$('ddNext'), end=0, tick=0;
+  (function(){ var title=$('ddTitle'), lives=$('ddLives'), next=$('ddNext'), end=0, tick=0;
     if(!title||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;
     function dailyNow(){ if(/[?&]daily=demo\b/.test(location.search)) return Promise.resolve({day:12,seconds_left:22358,deaths:twitchName()?2:null});
       var d=window.CDDaily&&CDDaily.get();
-      return Promise.resolve(d&&d.day?{day:d.day,seconds_left:d.secondsLeft,deaths:d.signedIn?d.deaths:null,won:d.won}:null); }
+      return Promise.resolve(d&&d.day?{day:d.day,seconds_left:d.secondsLeft,deaths:d.signedIn?d.deaths:null,won:d.won,run_lost:d.run_lost}:null); }
     /* the skull is the death screen's own (Player/DailyScreen, from the score mockup): 12 by 10, bone white, red eyes, a
        dark line round it and a shadow down-right. The heart is drawn to match it, pixel for pixel the same size. */
     var SKULL=['...######...','..########..','.##########.','.##########.','.#ee####ee#.','.#eo####oe#.','.####..####.','..########..','...#.##.#...','...#.##.#...'],
@@ -1356,9 +1355,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function z(v){ return (v<10?'0':'')+v; }
     function clock(){ var sec=Math.max(0,Math.round((end-Date.now())/1000)); $('ddClock').textContent=z(Math.floor(sec/3600))+':'+z(Math.floor(sec%3600/60))+':'+z(sec%60);
       if(sec<=0){ clearInterval(tick); tick=0; setTimeout(get,1500); } }   /* (midnight in New York: the next dungeon) */
-    function draw(d){ var on=!!d&&d.day>0; title.hidden=lives.hidden=next.hidden=!on; locked.hidden=!on||!d.won; if(!on) return;
+    function draw(d){ var on=!!d&&d.day>0; title.hidden=lives.hidden=next.hidden=!on; if(!on) return;
       $('ddDay').textContent='#'+(d.day|0);
-      var n=(window.CDDaily&&window.CDDaily.LIVES)||3, D0=d.deaths|0, dead=d.won?Math.max(0,(d.won_on_death|0)-1)%n:D0>0&&D0%n===0&&!d.run_open?n:D0%n, h='', i;   /* (every run has n lives, Mott 2026-12-15: this run's, or the winning run's) */ for(i=0;i<n;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
+      var n=(window.CDDaily&&window.CDDaily.LIVES)||3, D0=d.deaths|0, dead=Math.min(n,Math.max(0,d.run_lost|0)), h='', i;   /* (every run has n lives, Mott 2026-12-15: the lives this run has lost) */ for(i=0;i<n;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
       lives.innerHTML=h; lives.setAttribute('aria-label',(n-dead)+' of '+n+' lives left in this run');
       end=Date.now()+Math.max(0,+d.seconds_left||0)*1000; clearInterval(tick); tick=setInterval(clock,1000); clock(); }
     function get(){ dailyNow().then(draw).catch(function(){ draw(null); }); }

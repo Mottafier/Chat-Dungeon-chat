@@ -23,6 +23,7 @@
   var cfg = { url: '', key: '', who: function(){ return ''; } };
   var today = null;        /* get_daily's answer: {day, date_et, seed, guardians, weapons, seconds_left, ...} */
   var resetAt = 0;         /* Date.now() when the day turns over (from the server's seconds_left, not this computer's clock) */
+  var runLost = 0;         /* lives lost in the run being played (or just ended), as this page saw it: every run has its own (2026-12-15) */
   var me = {};             /* day -> my_daily's answer for the signed-in streamer */
   var runDay = 0;          /* the day of the run going on (0: none): the game stays on it past midnight until it ends */
   var runSeed = 0, runGuardians = null;   /* (that run's day's seed and guardians, kept past midnight) */
@@ -110,12 +111,12 @@
     if(t === 'daily_run_start'){
       if(today && day !== today.day && !runDay){ log('a run began on day #' + day + ', which is over: day #' + today.day + ' sent'); tell(); return; }
       runSeed = today ? today.seed : 0; runGuardians = today ? today.guardians : [];
-      runDay = day; lastKiller = null; send('start', day); return; }
+      runDay = day; lastKiller = null; runLost = 0; send('start', day); changed(); return; }
     /* (the run is over in the game: from now it hears today's day, the new one if midnight passed; the lives follow the answer) */
     /* (a life lost mid-run: counted, the run goes on, so runDay stays) */
-    if(t === 'daily_life'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; send('life', day); changed(); return; }
-    if(t === 'daily_death'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; runDay = 0; send('death', day); changed(); return; }
-    if(t === 'daily_win'){ runDay = 0; send('win', day); changed(); return; }
+    if(t === 'daily_life'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; runLost++; send('life', day); changed(); return; }
+    if(t === 'daily_death'){ lastKiller = { killer: String(j.killer || ''), chatter: String(j.chatter || '') }; runDay = 0; runLost = LIVES; send('death', day); changed(); return; }
+    if(t === 'daily_win'){ runDay = 0; send('win', day); changed(); return; }  /* (runLost stays: the won run's lives until the next starts) */
     if(t === 'copy_share'){ D.copy(day); return; }
   });
 
@@ -160,7 +161,7 @@
   D.get = function(){
     var d = playDay(), m = me[d] || {};
     return { day: d, today: today ? today.day : 0, date_et: today ? today.date_et : '', seed: today ? today.seed : 0, signedIn: !!login(),
-             deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
+             run_lost: runLost, deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
              first_try: !!m.first_try, out: !!m.out, escaped_anyway: !!m.escaped_anyway, run_open: !!m.run_open, secondsLeft: D.secondsLeft(), runDay: runDay, killer: lastKiller };
   };
   /* signing in or out (here or in the Shop's frame): their lives again */
