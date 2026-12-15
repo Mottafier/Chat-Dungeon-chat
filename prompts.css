@@ -211,3 +211,19 @@ html.pq-open{overflow:hidden}
 .pcard:not(.classic) .nm .by{opacity:1}
 .pcard:not(.classic) :is(.ppl,.us){justify-self:end}
 .pcard:not(.classic) .rk{justify-self:center}
+/* Prompts tab rows, one standard shape (Mott 2026-12-14): every prompt card is the same width with its words centred,
+   the rows are spaced apart so the frames never touch, and the extras don't change a card's width: the maker's name
+   hangs under the card's right end, and a resting timer sits over it. */
+.pq-qk{gap:15px;padding-top:8px;padding-bottom:10px}
+.pq-rc{gap:15px 26px;padding-top:8px;padding-bottom:10px}
+.pq-it{min-height:32px}
+.pq-go{flex:1 1 0}
+.pq-go>.pcard,.pq-go>.pseal{flex:1 1 0;min-width:0}
+.pq-go .pseal>.pcard{width:100%}
+.pq-go .pcard{justify-content:center}
+.pq-go .pcard .t{text-align:center}
+.pq-it>.pq-by{position:absolute;z-index:4;right:36px;top:calc(100% - 4px);font-size:11px;line-height:1;padding:1px 5px;background:#0f0c15;border:1px solid #000}
+.pq-it>.pq-by svg{width:10px;height:10px}
+.pq-it>.pq-rest{position:absolute;z-index:4;right:42px;top:50%;transform:translateY(-50%)}
+.pq-it>.pq-pin{margin-left:0}
+@media (max-width:760px){ .pq-qk,.pq-rc{gap:14px} }
