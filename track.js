@@ -74,7 +74,14 @@
   document.addEventListener('submit',function(ev){ var f=ev.target; if(f&&f.tagName==='FORM'){ var k=keyOf(f); if(k) count('submit:'+k); } },true);
   document.addEventListener('visibilitychange',function(){ if(document.hidden) flush(); else tick(); });
   window.addEventListener('resize',tick);
-  setInterval(function(){ if(!shownAt!==!seen()) tick(); },5000);   /* (in case a frame is hidden or shrunk with no resize event) */
+  /* A frame's own timers are throttled once it is hidden, so it can't notice in time: the parent page tells it, at the
+     moment its frame is closed (topbar.js 'cd-shop-close') or stops showing (an observer run by the parent page). */
+  try{ var fe=window.frameElement, P=window.parent;
+    if(fe&&P&&P!==window){
+      P.document.addEventListener('cd-shop-close',function(){ tick(); if(shownAt){ shownAt=0; } });   /* (closing: stop now, even mid fade) */
+      if(P.IntersectionObserver) new P.IntersectionObserver(function(){ tick(); }).observe(fe);
+    } }catch(e){}
+  setInterval(function(){ if(!shownAt!==!seen()) tick(); },5000);   /* (backup) */
   window.addEventListener('pagehide',flush);
   setInterval(function(){ if(!document.hidden) flush(); },300000);
 })();
