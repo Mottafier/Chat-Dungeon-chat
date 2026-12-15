@@ -1512,8 +1512,9 @@ html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin
    Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
 @media (min-width:1000px){
   /* (Mott 2026-12-15: "resize everything to maximize stream window size": thin wall margins, and the Juice bar is one slim row; its message line only takes room while it says something) */
-  html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:48px;--gut:8px}
-  html:not(.lobby) .room.online .points{flex:0 0 auto;min-height:0;container-type:inline-size;padding:4px 10px;gap:0}
+  html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:0px;--gut:8px}
+  html:not(.lobby) .room.online .points{flex:0 0 auto;min-height:0;container-type:inline-size;padding:4px 8px;gap:0}
+  html:not(.lobby) .room.online .side>.points{margin:0;border:0;border-bottom:3px solid var(--line);border-radius:0;box-shadow:none;background:#09070b}
   html:not(.lobby) .room.online .points .dpbar{height:36px}
   html:not(.lobby) .room.online .points .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 }
@@ -3893,6 +3894,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(ph&&pa.parentNode!==tab) tab.appendChild(pa);
     else if(!ph&&pa.parentNode!==home){ home.insertBefore(pa,home.querySelector('.pline')); if(sideNow==='rewards') sideTab('chat'); } }
   if(phoneMq.addEventListener) phoneMq.addEventListener('change',placeStore); else if(phoneMq.addListener) phoneMq.addListener(placeStore);
+  /* a PC stream page: the Juice bar sits at the top of the side panel, above Chat (Mott 2026-12-15), so nothing is under the stream */
+  var wideMq=window.matchMedia('(min-width:1000px)');
+  function placeJuice(){ var pt=$('points'), sd=$('side'), lc=$('lcol'); if(LOBBY||!pt||!sd||!lc) return; var w=wideMq.matches;
+    if(w&&pt.parentNode!==sd) sd.insertBefore(pt,sd.firstChild); else if(!w&&pt.parentNode!==lc) lc.appendChild(pt); }
+  placeJuice(); if(wideMq.addEventListener) wideMq.addEventListener('change',placeJuice); else if(wideMq.addListener) wideMq.addListener(placeJuice);
   /* phones: which of the two store tabs (Drops, Prompts) is lit, and the Prompts tab's dot (the roulette is open) */
   function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=prompts]'), tp=document.querySelector('#ptabs [data-pt=prompts]'); if(!bR||!bP||!phoneMq) return;
     bP.hidden=!tp; if(!tp) return;
