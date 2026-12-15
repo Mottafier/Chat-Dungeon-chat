@@ -58,6 +58,7 @@
 .pill.shopb{overflow:visible}
 .pill.shopb .rb{display:inline-flex;align-items:center;margin-left:6px;padding-left:9px;border-left:2px solid var(--mortar);align-self:stretch}
 .pill.shopb .rb[hidden]{display:none}
+.pill.shopb .rb .pom{margin:-12px 3px -8px -5px}   /* (the berry must not sit on the count) */
 .pill.shopb .rb .num{color:#fff}
 .pill.shopb:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
 .pill.acct{position:relative}
