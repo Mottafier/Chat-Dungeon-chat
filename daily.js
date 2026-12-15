@@ -122,18 +122,18 @@
        Chat Dungeon #12
        💀❤️❤️🏆                             a win: the winning run's lives, skulls lost, hearts kept, the cup
        4 deaths today                       only if an earlier run failed today
-       chatdungeon.io
+       https://chatdungeon.io
      First try with no deaths: "🏆 DUNGEY ONE-GEY! 🏆". A game over: three skulls, "N deaths today" if more than three.
      EVERY RUN COUNTS (Mott 2026-12-15): each run has LIVES lives, a game over starts a fresh run on the same day, a later
      win wins the day; won_on_death is the deaths before the win plus one. */
   D.shareText = function(day){
     day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, won = !!m.won, before, lost, row = '', i;
-    if(won){ before = Math.max(0, (m.won_on_death | 0) - 1); if(m.first_try || before === 0) return 'Chat Dungeon #' + day + '\n🏆 DUNGEY ONE-GEY! 🏆\nchatdungeon.io';
+    if(won){ before = Math.max(0, (m.won_on_death | 0) - 1); if(m.first_try || before === 0) return 'Chat Dungeon #' + day + '\n🏆 DUNGEY ONE-GEY! 🏆\nhttps://chatdungeon.io';
       lost = before % LIVES; deaths = before; }
     else lost = deaths > 0 && deaths % LIVES === 0 ? LIVES : deaths % LIVES;
     for(i = 0; i < LIVES; i++) row += i < lost ? '💀' : '❤️';
     if(won) row += '🏆';
-    return 'Chat Dungeon #' + day + '\n' + row + (deaths > lost ? '\n' + deaths + ' deaths today' : '') + '\nchatdungeon.io';
+    return 'Chat Dungeon #' + day + '\n' + row + (deaths > lost ? '\n' + deaths + ' deaths today' : '') + '\nhttps://chatdungeon.io';
   };
   /* to the clipboard (the game's Copy button, or the page's own): the page hears a "cddaily" event {what:'copied', ok} */
   D.copy = function(day){
