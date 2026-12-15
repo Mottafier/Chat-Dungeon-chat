@@ -112,39 +112,15 @@ html.pq-open{overflow:hidden}
 .pq-bd{flex:1;min-height:0;display:flex}
 .pq-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;flex:none}
 .wall{position:relative;background-color:#3a2a2c;background-image:radial-gradient(ellipse at 50% 45%,rgba(120,60,50,.5),rgba(0,0,0,.6) 70%),linear-gradient(90deg,#0b0709 2px,transparent 2px),linear-gradient(#0b0709 2px,transparent 2px);background-size:auto,48px 24px,48px 24px;box-shadow:inset 0 0 70px 20px #000}
-.pq-stage{height:310px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:20px 20px 22px;border-bottom:3px solid #000;flex:none}
-.pq-stage .pq-big img{width:180px;height:180px}
-.pq-stage.cu{flex:1;height:auto;justify-content:center;border-bottom:0;gap:22px}
-.pq-stage.cu .pq-big img{width:200px;height:200px}
 .pq-acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
 .pq-acts .pq-btn{padding:0 11px;font-size:15px}
 .pq-sech{font:500 14px var(--pq-disp);color:var(--pq-dim);letter-spacing:.05em;display:flex;align-items:center;gap:10px;margin:0 0 8px}
 .pq-sech small{opacity:.7}
 .pq-sech::after{content:"";flex:1;height:3px;background:repeating-linear-gradient(90deg,#38232c 0 6px,transparent 6px 9px)}
-/* Customize card */
-.pq-cuL{width:500px;flex:none;border-right:3px solid #000;display:flex;flex-direction:column}
 .pq-ft{padding:14px 16px;display:flex;gap:12px;align-items:center;border-top:3px solid #000;background:#17121f}
 .pq-saved{font:500 14px var(--pq-disp);color:var(--pq-gd)}
-.pq-cuR{flex:1;padding:12px 18px;display:flex;flex-direction:column;gap:12px;min-width:0;overflow:auto}
-.pq-sw{display:grid;grid-template-columns:repeat(13,1fr);gap:6px}
-.pq-sw button{height:30px;border:2px solid #000;display:block;cursor:pointer;padding:0}
-.pq-sw button.on{box-shadow:0 0 0 2px #fff}
-.pq-sw .pq-cl{background:linear-gradient(135deg,rgba(33,15,64,1) 50%,#bf8cff 50%)}
-.pq-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
-.pq-tl{height:74px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;font:500 12px var(--pq-disp);color:var(--pq-dim);cursor:pointer;padding:0;overflow:visible}
-.pq-tl.on{box-shadow:0 0 0 2px var(--pq-fl);color:#ffe9a6}
-.pq-bs{display:flex;gap:10px;padding-bottom:10px;flex-wrap:wrap}
-.pq-bslot{width:66px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);position:relative;cursor:pointer;padding:0}
-.pq-bslot.on{box-shadow:0 0 0 2px var(--pq-fl)}
-.pq-bslot.off{cursor:not-allowed}
-.pq-sd{position:absolute;right:-5px;top:-7px;font:700 10px Inter,system-ui,sans-serif;background:#ffd24a;color:#221a05;border:2px solid #000;padding:0 4px;z-index:4}
 @media (max-width:900px){
   .pq-bd{flex-direction:column;overflow:auto}
-.pq-cuL{width:auto;border-right:0;border-bottom:3px solid #000;max-height:42vh}
-  .pq-stage{height:auto;min-height:240px}
-  .pq-cuL{max-height:none}
-  .pq-stage.cu{min-height:260px}
-  .pq-sw{grid-template-columns:repeat(7,1fr)}
 }
 
 /* Originals: a gallery of tiles, each painted in its enemy's card look (Mott 2026-12-13, round 3 "B") */
@@ -255,7 +231,141 @@ html.pq-open{overflow:hidden}
 @media (max-width:760px){ .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px} .pq-qk .pq-tpl b{font-size:17px} .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .pq-unq{font-size:56px} }
 
 /* Customize: the card being dressed, as the standard card */
-.pq-stage.cu{padding:34px 20px 66px}
-.pq-stage.cu .pcard.pq-tF.pq-pv{--cw:240px;cursor:default}
-.pq-stage.cu .pcard.pq-tF.pq-pv:hover{transform:none;filter:none}
-@media (max-width:760px){ .pq-stage.cu{padding:22px 12px 50px} .pq-stage.cu .pcard.pq-tF.pq-pv{--cw:170px;padding:10px 9px 12px} }
+
+/* ================= Customize card v2 (Mott 2026-12-14; mockup https://claude.ai/artifact/T4xZ6HJLF2cdZdsRTizF8F) =================
+   The card is huge and in the middle of the wall. Three stone buttons beside it hold just the frame, the background and
+   the effect, each with an arm that reaches the part it changes. A button opens a tray with only that part's options,
+   each shown as the part alone (a frame on a blank ghost card, a bare background, an effect playing round a ghost card).
+   Only looks the player owns are listed. Colour is a row of chips under the card; a badge is changed by tapping its spot
+   beside the name. Opening and closing slide: the tray pushes in, the card and buttons lean into the move and settle. */
+.cc-w{flex:1;min-width:0;min-height:0;display:flex;container-type:size}
+.cc *{box-sizing:border-box}
+
+/* ---- the screen: one wall, the card in the middle of it ---- */
+.cc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.cc-wall{flex:1;min-height:0;display:flex;align-items:stretch;overflow:hidden}
+.cc-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative}
+.cc-cl{position:relative;display:flex;align-items:center;gap:var(--arm)}
+.cc{--big:380px;--arm:66px;--tag:104px;--ease:cubic-bezier(.3,1.25,.45,1);--dur:.5s}
+.cc-tags{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;width:var(--tag);padding:8px 0 8px;gap:16px;position:relative;z-index:3}
+.cc-cardw{position:relative}
+#ccbig{display:flex;justify-content:center}
+svg.cc-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.cc-lines path{fill:none;stroke-linejoin:miter;shape-rendering:crispEdges}
+.cc-lines .o{stroke:#000;stroke-width:8}
+.cc-lines .i{stroke:#6d5b86;stroke-width:4;transition:stroke .15s}
+.cc-lines g.on .i{stroke:#ffb23a}
+.cc-lines rect.d{fill:#6d5b86;stroke:#000;stroke-width:2;transition:fill .15s}
+.cc-lines g.on rect.d{fill:#ffb23a}
+.cc-lines g:not(.on) rect.d{animation:ccp 1.6s steps(2) infinite}
+@keyframes ccp{50%{fill:#fff}}
+
+/* a part's button: a stone plate holding just the part itself, and an arm that reaches the card */
+.cc-tag{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:12px 0;cursor:pointer;
+  background:#1b1526;border:3px solid #000;box-shadow:inset 0 0 0 2px #3d3350,inset 0 -6px 0 rgba(0,0,0,.35),0 5px 0 #000;transition:transform .12s,box-shadow .12s}
+.cc-tag:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffb23a,inset 0 -6px 0 rgba(0,0,0,.35),0 7px 0 #000}
+.cc-tag:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffb23a,0 2px 0 #000}
+.cc-tag.on{background:#2a1f10;box-shadow:inset 0 0 0 3px #ffb23a,inset 0 -6px 0 rgba(0,0,0,.35),0 5px 0 #000,0 0 22px rgba(255,178,58,.45)}
+.cc-tag .sm{flex:none;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cc-pc.sm.frame,.cc-pc.sm.effect{margin:-14px -16px}
+.cc-pc.sm.bg{border-width:2px;box-shadow:0 3px 0 #000}
+
+/* the big card */
+.cc .pcard.pq-tF.cc-big{--cw:var(--big);cursor:default;padding:calc(var(--big)*.07) calc(var(--big)*.055) calc(var(--big)*.075)}
+.cc .pcard.pq-tF.cc-big:hover{transform:none;filter:none}
+.cc-big .pq-tpl b{font-size:calc(var(--big)*.1)}
+.cc-big .pq-tq{font-size:calc(var(--big)*.05)}
+.cc-big .pq-tpl b.hb{padding:0 calc(var(--big)*.16)}
+.cc-big .pq-nb svg{width:calc(var(--big)*.13);height:calc(var(--big)*.13)}
+.cc-big .ps svg{width:calc(var(--big)*.105);height:calc(var(--big)*.105)}
+.cc-big .pq-tsp{padding:calc(var(--big)*.05) calc(var(--big)*.07)}
+.cc .pcard.pq-tF.cc-big>.pq-th{font-size:calc(var(--big)*.2);right:calc(var(--big)*-.07);bottom:calc(var(--big)*-.16)}
+.cc-big .pq-th small{font-size:calc(var(--big)*.055)}
+.cc-big .pq-nb{cursor:pointer;pointer-events:auto}
+.cc-big .cc-b0{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--big)*.12);height:calc(var(--big)*.12);border-radius:50%;border:3px dashed rgba(255,255,255,.75);background:rgba(0,0,0,.45);color:#fff;font:700 calc(var(--big)*.07)/1 Inter,sans-serif}
+.cc-big .pq-nb:hover{filter:brightness(1.3)}
+.cc-big .pq-nb.sel .cc-b0,.cc-big .pq-nb.sel svg{outline:3px solid #ffb23a;outline-offset:3px;border-radius:50%}
+
+/* colours: a row of chips under the card */
+.cc-sw{display:flex;gap:6px;justify-content:center;margin-top:calc(var(--big)*.2);margin-left:calc(var(--tag) + var(--arm));position:relative;z-index:3}
+.cc-main>.cc-sw{transition:none}
+.cc-sw button{width:26px;height:26px;border:3px solid #000;padding:0;cursor:pointer;box-shadow:0 3px 0 #000}
+.cc-sw button:hover{transform:translateY(-2px)}
+.cc-sw button.on{box-shadow:0 0 0 3px #fff,0 3px 0 #000}
+.cc-sw .cl{background:linear-gradient(135deg,#210f40 50%,#bf8cff 50%)}
+
+/* ---- the tray: the options for ONE part, each shown as the whole card ---- */
+.cc-tray{flex:0 0 0;width:0;min-width:0;overflow:hidden;display:flex;justify-content:flex-start;background:rgba(9,6,13,.86);box-shadow:-3px 0 0 #000;transition:flex-basis var(--dur) var(--ease)}
+.cc.open .cc-tray{flex-basis:50%}
+.cc-tin{flex:none;width:50cqw;display:flex;flex-direction:column;min-height:0;transform-origin:0 50%}
+/* the slide: the tray pushes in from the right, the card and its buttons are pushed left, lean into the move and settle; closing pulls it all back */
+.cc-cl{transform-origin:50% 80%}
+.cc-cl.lean-l{animation:ccleanl var(--dur) var(--ease) both}
+.cc-cl.lean-r{animation:ccleanr var(--dur) var(--ease) both}
+@keyframes ccleanl{0%{transform:rotate(0)}30%{transform:rotate(-1.8deg)}68%{transform:rotate(.6deg)}100%{transform:rotate(0)}}
+@keyframes ccleanr{0%{transform:rotate(0)}30%{transform:rotate(1.8deg)}68%{transform:rotate(-.6deg)}100%{transform:rotate(0)}}
+.cc-tin.in{animation:cctin var(--dur) var(--ease) both}
+.cc-tin.out{animation:cctout .34s ease-in both}
+.cc-tin.swapin .cc-opts,.cc-tin.swapin .cc-th h2{animation:ccswapin .28s ease-out both}
+@keyframes cctin{0%{transform:translateX(90px) rotate(3deg);opacity:0}45%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes cctout{0%{transform:none;opacity:1}100%{transform:translateX(90px) rotate(3deg);opacity:0}}
+@keyframes ccswapin{0%{transform:translateX(26px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){ .cc-cl,.cc-tin,.cc-tin *{animation:none!important} .cc-tray{transition:none} }
+.cc-th{display:flex;align-items:center;gap:12px;padding:16px 20px 12px;flex:none}
+.cc-th h2{margin:0;font:700 28px var(--pq-disp);color:#ffe9a6}
+.cc-th span{font:500 14px Inter,system-ui,sans-serif;color:#a898b8}
+.cc-th .pq-x{margin-left:auto}
+.cc-opts{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:46px 44px;padding:40px 24px 40px}
+.cc-opt{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;background:none;border:0;padding:0;cursor:pointer;position:relative;min-width:128px;transition:transform .12s,opacity .12s}
+.cc-pc{image-rendering:pixelated;display:block}
+.cc-pc.bg{border:3px solid #000;box-shadow:0 4px 0 #000}
+.cc-pc.frame,.cc-pc.effect{margin:-14px -8px}
+.cc-opt>span.nm{font:600 14px Inter,system-ui,sans-serif;color:#e4dcee;padding:3px 10px;border:2px solid transparent}
+.cc-opt:hover{transform:translateY(-4px)} .cc-opt:hover>span.nm{color:#fff}
+/* the one the card wears: lifted, ringed in yellow, a yellow name plate and a "Wearing" flag; the rest sit back a little */
+.cc-opt.on{transform:scale(1.12)}
+.cc-opt.on::before{content:"";position:absolute;left:-12px;right:-12px;top:-14px;bottom:-10px;border:4px solid #ffb23a;background:rgba(255,178,58,.1);box-shadow:0 0 0 3px #000,0 0 26px rgba(255,178,58,.55);pointer-events:none}
+.cc-opt.on>span.nm{color:#241300;background:#ffb23a;border-color:#000;font-weight:800;position:relative}
+.cc-opt .on-chip{position:absolute;top:-27px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;font:800 10.5px Inter,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;background:#ffb23a;color:#241300;padding:2px 8px;border:3px solid #000}
+.cc-more{flex-basis:100%;text-align:center;margin:4px 0 0;font:500 14px Inter,system-ui,sans-serif;color:#a898b8}
+.cc-more a{color:#ffb23a;text-decoration:none;font-weight:600}
+.cc-bopts{gap:22px 22px;--cw:0}
+.cc-bd{display:flex;flex-direction:column;align-items:center;gap:8px;width:150px;padding:16px 8px 12px;background:#14101b;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c2438;cursor:pointer;position:relative}
+.cc-bd b{font:600 15px Inter,sans-serif;color:#fff} .cc-bd small{font:400 12.5px/1.3 Inter,sans-serif;color:#a898b8;text-align:center}
+.cc-bd.on{box-shadow:inset 0 0 0 2px #ffb23a,0 0 18px rgba(255,178,58,.4)}
+.cc-bd:hover{transform:translateY(-2px)}
+
+@container (max-width:1150px){ .cc{--big:300px;--arm:44px;--tag:96px} .cc-opts{gap:42px 30px;padding:38px 12px 30px} }
+@container (max-height:700px){ .cc{--big:290px} }
+
+/* ---- phone: card on top, the three buttons in a row under it pointing up, options slide along the bottom ---- */
+@container (max-width:820px){
+  .cc{--big:min(50cqw,30cqh);--tag:auto;--arm:0px}
+  .cc-big>.pq-th{display:none}
+  .cc-sw{margin:12px 0 0}
+  .cc-wall{flex-direction:column}
+  .cc-main{flex:1 1 0;justify-content:center;padding-top:6px;min-height:0}
+  .cc-cl{flex-direction:column-reverse;gap:28px;align-items:center;width:100%}
+  .cc-tags{flex-direction:row;justify-content:center;width:100%;padding:0 10px;gap:22px;align-self:auto}
+  .cc-tag{flex:0 0 auto;width:76px;padding:7px 0}
+  .cc-tag .sm{zoom:.62}
+  .cc-sw{gap:4px} .cc-sw button{width:21px;height:21px;border-width:2px}
+  .cc-tray{flex:0 0 0;width:100%;height:0;box-shadow:0 -3px 0 #000}
+  .cc.open .cc-tray{flex-basis:40%}
+  .cc-tin{width:100%;height:100%}
+  .cc-th{padding:8px 12px 2px} .cc-th h2{font-size:20px}
+  .cc-opts{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:40px;padding:36px 30px 10px;align-items:center}
+  .cc-opt{flex:none} .cc-opt.on{transform:scale(1.04)}
+  .cc-more{flex:none;flex-basis:auto;align-self:center;max-width:140px}
+  .cc-bd{flex:none;width:120px}
+  .cc .pq-ft{padding:8px 10px;gap:8px} .cc .pq-ft .pq-btn{height:32px;font-size:14px;padding:0 9px}
+}
+
+/* switching a part: the card flashes white and lands with a small pop, and the arm of the part that changed lights up */
+#ccbig.swap .cc-big{animation:ccswap .34s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes ccswap{0%{transform:scale(.94);filter:brightness(3) saturate(.2)}35%{filter:brightness(1.5)}60%{transform:scale(1.035)}100%{transform:scale(1);filter:none}}
+.cc-lines g.zap .i{animation:cczap .45s steps(3) both} .cc-lines g.zap rect.d{animation:cczapd .45s steps(3) both}
+@keyframes cczap{0%{stroke:#fff}100%{stroke:#ffb23a}} @keyframes cczapd{0%{fill:#fff;transform:scale(1.8);transform-box:fill-box;transform-origin:center}100%{fill:#ffb23a;transform:none}}
+@media (prefers-reduced-motion:reduce){ #ccbig.swap .cc-big,.cc-lines g.zap .i,.cc-lines g.zap rect.d{animation:none} }
+.cc-bn{height:62px;display:flex;align-items:center} .cc-bn .cc-b0{display:block;width:44px;height:44px;border-radius:50%;border:3px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.45)}
+@media (max-width:760px){ .pq-hd:has(.pq-hnm) h1{font-size:0;gap:0} .pq-hd .pq-hnm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .pq-hd .pq-hpic{margin-left:4px;flex:none} }

@@ -176,16 +176,12 @@
     return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+'" data-sel="'+esc(x.key)+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'" aria-label="'+esc((x.name||x.text)+', '+N(x.uses)+' uses: customize its card')+'">'+
       '<span class="pq-tp">'+K.stars(x.danger,3)+'</span><span class="pq-tsp">'+K.sprite(x.sprite,116,'')+'</span>'+
       '<span class="pq-tpl"><b'+(nb(L,0)||nb(L,1)?' class="hb"':'')+'>'+nb(L,0)+'<i class="pk">'+esc(x.name||'')+'</i>'+nb(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(x.text)+'”</i></span></span><span class="pq-th">'+N(x.uses)+'<small>uses</small></span></button>'; }
-  /* Customize shows the card being dressed as the card itself (an enemy is always shown in card form: Mott 2026-12-14) */
-  function preview(p,L,b){ var Lb={color:L.color,frame:L.frame,bg:L.bg,effect:L.effect,badges:b||L.badges||['','']}, classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
-    return '<div class="pcard pq-tF pq-pv'+(classic?' classic':'')+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'">'+
-      '<span class="pq-tp">'+K.stars(p.danger,3)+'</span><span class="pq-tsp">'+K.sprite(p.sprite,116,'')+'</span>'+
-      '<span class="pq-tpl"><b'+(nb(Lb,0)||nb(Lb,1)?' class="hb"':'')+'>'+nb(Lb,0)+'<i class="pk">'+esc(p.name||'')+'</i>'+nb(Lb,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></span><span class="pq-th">'+N(p.uses)+'<small>uses</small></span></div>'; }
-  function partName(g,id){ var E=root.CDBOX, set=g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; return set&&set[id]&&set[id].name||id; }
-  function popClick(e){ var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-badge]'); if(!t) return;
+  function popClick(e){ var go=e.target.closest('[data-goto]');
+    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); closeOriginals(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where); return; }
+    var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-opt],[data-shut],[data-bslot],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.part=''; O.bslot=-1; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -197,31 +193,110 @@
     if(navigator.share){ navigator.share(data).catch(function(){}); return; }
     try{ navigator.clipboard.writeText(txt+' '+url).then(function(){ say(anchor,'Link copied'); },function(){ say(anchor,url); }); }catch(e){ say(anchor,url); } }
 
-  /* ---------------------------------------------------------------- Customize card */
-  var GROUPS=[['frame','Frame'],['bg','Background'],['effect','Effect']];
+  /* ---------------------------------------------------------------- Customize card
+     (Mott 2026-12-14, mockup https://claude.ai/artifact/T4xZ6HJLF2cdZdsRTizF8F) The card is huge, in the middle of the wall.
+     Three stone buttons beside it hold just its frame, its background and its effect, each with an arm that reaches the
+     part it changes. A button opens a tray with the options for that one part: only the looks the player owns (the same
+     collection as their chatbox; the rest are hidden, nothing is locked), each shown as the part alone. A look goes on
+     the card when it is clicked, never on hover. Colour is a row of chips under the card; a badge is changed by tapping
+     its spot beside the name. */
+  var PARTS=[['frame','Frame'],['bg','Background'],['effect','Effect']];
+  function setOf(g){ var E=root.CDBOX; return g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; }
   function owns(g,id,set){ return !!(O.all||(set[id]&&set[id].free)||(O.own&&O.own[g+':'+id])); }
-  function drawCust(bd){ var p=sel(), L=O.cust, E=root.CDBOX, got={}; (p.badges||[]).forEach(function(b){ got[b]=1; });
-    var setOf=function(g){ return g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; };
-    var wornOf=function(g){ return L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'); };
-    /* only the looks the player owns are shown (Mott 2026-12-14: the rest "be hidden"); a look the card already wears stays */
-    var tile=function(g,id){ var set=setOf(g), on=wornOf(g)===id; if(!(owns(g,id,set)||on)) return '';
-      var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[g]=id; if(g==='frame'&&id==='default') s={color:'',frame:'default',bg:'plain',effect:'none'};
-      return '<button type="button" class="pq-tl'+(on?' on':'')+'" data-part="'+g+':'+id+'">'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span></button>'; };
-    var b=L.badges||['',''], pinned=(b[0]?1:0)+(b[1]?1:0);
-    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+preview(p,L,b)+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
-      '<div class="pq-cuR"><div><div class="pq-sech">Color</div><div class="pq-sw"><button type="button" class="pq-cl'+(L.color?'':' on')+'" data-c="" title="Classic card" aria-label="Classic card"></button>'+E.BASICS.map(function(c){ return '<button type="button" style="background:'+c+'" class="'+(L.color===c?'on':'')+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div></div>'+
-      GROUPS.map(function(G){ return '<div><div class="pq-sech">'+G[1]+'</div><div class="pq-tg">'+Object.keys(setOf(G[0])).map(function(id){ return tile(G[0],id); }).join('')+'</div></div>'; }).join('')+
-      '<div><div class="pq-sech">Badges on the card <small>'+pinned+' of 2</small></div><div class="pq-bs">'+K.BADGES.map(function(x){ var side=b[0]===x.id?'L':b[1]===x.id?'R':'';
-        return '<button type="button" class="pq-bslot'+(side?' on':'')+(got[x.id]?'':' off')+'" data-badge="'+x.id+'"'+(got[x.id]?' title="'+esc(x.name+': '+x.desc)+'"':' aria-disabled="true" title="'+esc(x.name+': '+x.desc)+' (not earned yet)"')+'>'+(side?'<b class="pq-sd">'+side+'</b>':'')+K.badge(x.id,2,!got[x.id])+'</button>'; }).join('')+'</div></div></div>';
-    K.paint(bd); }
+  function wornOf(L,g){ return L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'); }
+  var TICK='<svg width="12" height="10" viewBox="0 0 6 5" style="shape-rendering:crispEdges;vertical-align:-1px" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1H5zM4 1h1v1H4zM3 2h1v1H3zM0 2h1v1H0zM1 3h1v1H1zM2 3h1v1H2z"/></svg>';
+  /* the card being dressed: the standard card, big; its two badge spots are buttons (an empty one shows a +) */
+  function ccBadge(L,i){ var id=(L.badges||[])[i]; return '<span class="pq-nb '+(i?'r':'l')+(O.part==='badge'&&O.bslot===i?' sel':'')+'" data-bslot="'+i+'" role="button" tabindex="0" aria-label="'+(i?'Right':'Left')+' badge" title="Badge">'+(id?K.mini(id):'<i class="cc-b0">+</i>')+'</span>'; }
+  function ccCard(p,L){ var classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return '<div class="pcard pq-tF cc-big'+(classic?' classic':'')+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'">'+
+      '<span class="pq-tp">'+K.stars(p.danger,3)+'</span><span class="pq-tsp">'+K.sprite(p.sprite,116,'')+'</span>'+
+      '<span class="pq-tpl"><b class="hb">'+ccBadge(L,0)+'<i class="pk">'+esc(p.name||'')+'</i>'+ccBadge(L,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></span><span class="pq-th">'+N(p.uses)+'<small>uses</small></span></div>'; }
+  /* One part, drawn alone by the card engine. A frame sits on a blank: a dark, colourless card with the faint ghost of a
+     creature and its name, so the frame is the only thing with colour. A background is the bare pattern. An effect plays
+     round the same ghost card, thicker than on a real card so it reads at a glance (on its button: on the bare plate). */
+  var BLANK=[23,21,29], GHOST=[44,41,54], RIM=[72,68,86];
+  function ghost(B,G){ var E=root.CDBOX, x, y, cx0=G.x+G.w/2, hy=G.y+G.h*.3, by=G.y+G.h*.5, ly=Math.round(G.y+G.h*.76);
+    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) if(E.ringAt(x,y,G)===-1){ var i=(y*B.w+x)*4, dx=x+.5-cx0, dy=y+.5-hy, c=BLANK;
+      if(dx*dx+dy*dy<G.w*G.w*.018||(y>=by-1&&y<by+G.h*.16&&Math.abs(dx)<G.w*.2-(y<by?1:0))) c=GHOST;
+      if((y===ly&&Math.abs(dx)<G.w*.3)||(y===ly+2&&Math.abs(dx)<G.w*.2)) c=GHOST;
+      B.d[i]=c[0]; B.d[i+1]=c[1]; B.d[i+2]=c[2]; B.d[i+3]=255; } }
+  function partBuf(g,id,color,t,sm){ var E=root.CDBOX, T=E.tones(E.rgb(color||'#ffb23a')), M=E.M, B, G, x, y, k;
+    if(g==='frame'){ G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M); if(id==='default') T=E.tones(E.rgb('#9a4dff'));
+      E.paint(B,G,{frame:id,bg:'plain'},T); ghost(B,G);
+      var F=E.FRAMES[id]; if(F&&F.deco){ try{ F.deco(B,G,T); }catch(e){} } return {B:B,Z:sm?3:4}; }
+    if(g==='bg'){ B=new E.Buf(sm?24:30,sm?30:38); var bg=E.BGS[id], c;
+      for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ if(bg.pic){ B.put(x,y,bg.pic(x,y,B.w,B.h),1); continue; }
+        k=bg.at(x,y); c=k>1?E.mix(E.mix(T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?E.mix(T.card,T.c,k*.62):T.card; B.put(x,y,c,1); }
+      return {B:B,Z:sm?3:4}; }
+    G={x:M,y:M,w:sm?18:20,h:sm?23:26}; B=new E.Buf(G.w+2*M,G.h+2*M);
+    if(!sm){ ghost(B,G); for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var L=E.ringAt(x,y,G); if(L>=0&&L<=1) B.put(x,y,L?[10,8,14]:RIM,1); } }
+    var tt=t==null?2.3:t; try{ for(k=0;k<3;k++){ E.FX[id].draw(B,G,T,tt+k*1.37); E.FX[id].draw(B,G,T,tt+k*1.37); } }catch(e){} return {B:B,Z:sm?3:4}; }
+  function blit(cv,o){ if(cv.width!==o.B.w||cv.height!==o.B.h){ cv.width=o.B.w; cv.height=o.B.h; cv.style.width=o.B.w*o.Z+'px'; cv.style.height=o.B.h*o.Z+'px'; } var cx=cv.getContext('2d'), im=cx.createImageData(o.B.w,o.B.h); im.data.set(o.B.d); cx.putImageData(im,0,0); }
+  function ccRoot(){ return document.querySelector('#pqpop .cc'); }
+  function ccParts(t){ var r=ccRoot(); if(!r||!O.cust) return; [].forEach.call(r.querySelectorAll('canvas.cc-pc'+(t==null?'':'.effect')),function(cv){ blit(cv,partBuf(cv.getAttribute('data-g'),cv.getAttribute('data-id'),O.cust.color,t,cv.classList.contains('sm'))); }); }
+  /* the tray: the options for one part (or the badges this creature has earned, for one of its two badge spots) */
+  function ccTray(){ var p=sel(), L=O.cust, g=O.part; if(!g||!p) return '';
+    var X='<button type="button" class="pq-x" data-shut aria-label="Close">×</button>';
+    if(g==='badge'){ var got=(p.badges||[]).filter(function(id){ return K.BADGES.some(function(q){ return q.id===id; }); });
+      return '<div class="cc-th"><h2>'+(O.bslot?'Right':'Left')+' badge</h2><span>'+got.length+' earned</span>'+X+'</div><div class="cc-opts cc-bopts">'+
+        (got.length?'<button type="button" class="cc-bd'+(L.badges[O.bslot]?'':' on')+'" data-badge=""><span class="cc-bn"><i class="cc-b0"></i></span><b>None</b><small>&nbsp;</small></button>':'')+
+        got.map(function(id){ var b=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<button type="button" class="cc-bd'+(L.badges[O.bslot]===id?' on':'')+'" data-badge="'+id+'">'+K.badge(id,2)+'<b>'+esc(b.name)+'</b><small>'+esc(b.desc)+'</small></button>'; }).join('')+
+        (got.length?'':'<p class="cc-more">This creature hasn’t earned a badge yet.</p>')+'</div>'; }
+    var set=setOf(g), ids=Object.keys(set).filter(function(id){ return owns(g,id,set)||wornOf(L,g)===id; }), nm=PARTS.filter(function(P){ return P[0]===g; })[0][1];
+    return '<div class="cc-th"><h2>'+nm+'</h2><span>'+ids.length+' in your collection</span>'+X+'</div><div class="cc-opts">'+
+      ids.map(function(id){ var on=wornOf(L,g)===id; return '<button type="button" class="cc-opt'+(on?' on':'')+'" data-opt="'+g+':'+id+'"'+(on?' aria-pressed="true"':'')+'>'+(on?'<i class="on-chip">'+TICK+' Wearing</i>':'')+'<canvas class="cc-pc '+g+'" data-g="'+g+'" data-id="'+id+'"></canvas><span class="nm">'+esc(set[id].name||id)+'</span></button>'; }).join('')+
+      '<p class="cc-more">Get more from <a href="#" data-goto="quests">Quests</a> and the <a href="#" data-goto="shop">Shop</a></p></div>'; }
+  function drawCust(bd){ var p=sel(), L=O.cust, E=root.CDBOX;
+    bd.innerHTML='<div class="cc-w"><div class="cc'+(O.part?' open':'')+'"><div class="cc-wall wall"><div class="cc-main"><div class="cc-cl"><svg class="cc-lines" aria-hidden="true"></svg>'+
+      '<div class="cc-tags">'+PARTS.map(function(P){ var id=wornOf(L,P[0]); return '<button type="button" class="cc-tag'+(O.part===P[0]?' on':'')+'" data-part="'+P[0]+'" aria-label="'+P[1]+': '+esc(setOf(P[0])[id]&&setOf(P[0])[id].name||id)+'" title="'+P[1]+'"><span class="sm"><canvas class="cc-pc sm '+P[0]+'" data-g="'+P[0]+'" data-id="'+id+'"></canvas></span></button>'; }).join('')+'</div>'+
+      '<div class="cc-cardw"><div id="ccbig">'+ccCard(p,L)+'</div></div></div>'+
+      '<div class="cc-sw"><button type="button" class="cl'+(L.color?'':' on')+'" data-c="" title="Classic card" aria-label="Classic card"></button>'+E.BASICS.map(function(c){ return '<button type="button" style="background:'+c+'" class="'+(L.color===c?'on':'')+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div>'+
+      '</div><div class="cc-tray"><div class="cc-tin">'+ccTray()+'</div></div></div>'+
+      '<div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div></div>';
+    K.paint(bd); ccParts(); ccLines(); ccFx(); }
+  /* the arms: from each button to the part of the card it changes */
+  function ccLines(){ var r=ccRoot(); if(!r) return; var sv=r.querySelector('.cc-lines'), cl=r.querySelector('.cc-cl'), big=r.querySelector('.cc-big'); if(!sv||!big) return;
+    var c=cl.getBoundingClientRect(), b=big.getBoundingClientRect(), phone=getComputedStyle(cl).flexDirection.indexOf('column')===0, h='';
+    var at=phone?{frame:[.03,.985],bg:[.5,.9],effect:[1.05,.8]}:{frame:[.012,.1],bg:[.1,.5],effect:[-.035,.9]};
+    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ var q=t.getBoundingClientRect(), g=t.getAttribute('data-part'), a=at[g], x1, y1, x2=Math.round(b.left-c.left+b.width*a[0]), y2=Math.round(b.top-c.top+b.height*a[1]), d;
+      if(phone){ x1=Math.round(q.left-c.left+q.width/2); y1=Math.round(q.top-c.top); d='M'+x1+' '+y1+'V'+(y1-10)+'H'+x2+'V'+y2; }
+      else { x1=Math.round(q.right-c.left); y1=Math.round(q.top-c.top+q.height/2); d='M'+x1+' '+y1+'H'+Math.round(x1+(b.left-c.left-x1)*.45)+'V'+y2+'H'+x2; }
+      h+='<g class="'+(O.part===g?'on':'')+'" data-g="'+g+'"><path class="o" d="'+d+'"/><path class="i" d="'+d+'"/><rect class="d" x="'+(x2-7)+'" y="'+(y2-7)+'" width="14" height="14"/></g>'; });
+    sv.innerHTML=h; }
+  var ccRz=0; root.addEventListener('resize',function(){ clearTimeout(ccRz); ccRz=setTimeout(ccLines,180); });
+  /* effects move: the big card's (as in the game) and the ones in the buttons and the tray */
+  var ccT=0;
+  function ccFx(){ clearInterval(ccT); var r=ccRoot(), E=root.CDBOX; if(!r) return; var t0=Date.now(), list=[];
+    [].forEach.call(r.querySelectorAll('.cc-big canvas.fx'),function(cv){ var L=JSON.parse(cv.parentNode.getAttribute('data-look')||'{}'), fx=E.FX[L.effect]; if(!fx) return;
+      list.push({cv:cv,fx:fx,T:E.tones(E.rgb(L.color||'#9a4dff')),G:{x:E.M,y:E.M,w:cv.width-2*E.M,h:cv.height-2*E.M},cx:cv.getContext('2d')}); });
+    ccT=setInterval(function(){ if(!r.isConnected){ clearInterval(ccT); return; } if(document.hidden) return; var t=2.3+(Date.now()-t0)/1000; ccParts(t);
+      list.forEach(function(o){ if(!o.cv.isConnected) return; var B=new E.Buf(o.cv.width,o.cv.height); try{ o.fx.draw(B,o.G,o.T,t); }catch(e){ return; } var im=o.cx.createImageData(B.w,B.h); im.data.set(B.d); o.cx.putImageData(im,0,0); }); },90); }
+  /* opening, closing or changing the tray never rebuilds the screen: the tray pushes in, the card and its buttons slide,
+     lean into the move and settle; closing pulls it all back */
+  var ccShut=0;
+  function ccSet(g,bi){ var r=ccRoot(); if(!r) return; var was=O.part; O.part=g; O.bslot=g==='badge'?bi:-1; clearTimeout(ccShut);
+    var tin=r.querySelector('.cc-tin'), cl=r.querySelector('.cc-cl');
+    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ t.classList.toggle('on',t.getAttribute('data-part')===g); });
+    [].forEach.call(r.querySelectorAll('.cc-big .pq-nb'),function(n){ n.classList.toggle('sel',g==='badge'&&+n.getAttribute('data-bslot')===bi); });
+    [].forEach.call(r.querySelectorAll('.cc-lines g'),function(n){ n.setAttribute('class',n.getAttribute('data-g')===g?'on':''); });
+    function kick(el,c){ el.classList.remove('lean-l','lean-r','in','out','swapin'); void el.offsetWidth; el.classList.add(c); }
+    if(g){ tin.innerHTML=ccTray(); ccParts(); if(!was){ r.classList.add('open'); kick(cl,'lean-l'); kick(tin,'in'); } else kick(tin,'swapin'); }
+    else if(was){ r.classList.remove('open'); kick(cl,'lean-r'); kick(tin,'out'); ccShut=setTimeout(function(){ if(!O.part&&tin.isConnected) tin.innerHTML=''; },460); } }
   var saveT=0;
   function custClick(t){ var p=sel(), L=O.cust; if(!p||!L) return;
+    if(t.hasAttribute('data-shut')){ ccSet('',-1); return; }
+    if(t.hasAttribute('data-bslot')){ var bi=+t.getAttribute('data-bslot'); if(O.part==='badge'&&O.bslot===bi) ccSet('',-1); else ccSet('badge',bi); return; }
+    if(t.hasAttribute('data-part')){ var g=t.getAttribute('data-part'); ccSet(O.part===g?'':g,-1); return; }
+    var zap='';
     if(t.hasAttribute('data-c')){ var c=t.getAttribute('data-c'); L.color=c; if(!c){ L.frame='default'; L.bg='plain'; L.effect='none'; } else if(L.frame==='default') L.frame='plain'; }
-    else if(t.hasAttribute('data-part')){ var a=t.getAttribute('data-part').split(':'); if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
-    else if(t.hasAttribute('data-badge')){ if(t.getAttribute('aria-disabled')) return; var id=t.getAttribute('data-badge'), b=L.badges;
-      if(b[0]===id) b[0]=''; else if(b[1]===id) b[1]=''; else if(!b[0]) b[0]=id; else if(!b[1]) b[1]=id; else b[1]=id; }
+    else if(t.hasAttribute('data-opt')){ var a=t.getAttribute('data-opt').split(':'); zap=a[0]; if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
+    else if(t.hasAttribute('data-badge')){ if(O.bslot<0) return; var id=t.getAttribute('data-badge'), b=L.badges; if(id&&b[1-O.bslot]===id) b[1-O.bslot]=''; b[O.bslot]=id; }
     else return;
-    drawPop(); clearTimeout(saveT); var sv=$('pqsaved'); if(sv) sv.textContent='';
+    /* the look is on the card at once: it flashes and lands with a small pop, and the arm of the part that changed lights up */
+    var sc=document.querySelector('#pqpop .cc-opts'), st=sc?[sc.scrollTop,sc.scrollLeft]:null;
+    drawPop(); sc=document.querySelector('#pqpop .cc-opts'); if(sc&&st){ sc.scrollTop=st[0]; sc.scrollLeft=st[1]; }
+    var bw=$('ccbig'); if(bw) bw.classList.add('swap'); if(zap){ var ln=document.querySelector('#pqpop .cc-lines g.on'); if(ln) ln.setAttribute('class','on zap'); }
+    clearTimeout(saveT); var sv=$('pqsaved'); if(sv) sv.textContent='';
     saveT=setTimeout(function(){ api.card(p.key,L).then(function(row){ if(row&&row.key){ for(var i=0;i<O.j.list.length;i++) if(O.j.list[i].key===row.key) O.j.list[i]=row; } var s=$('pqsaved'); if(s) s.textContent='Saved'; },
       function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.'; }); },350); }
 
