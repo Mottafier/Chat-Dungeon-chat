@@ -185,7 +185,7 @@
   function popClick(e){ var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.tryOn={}; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -202,12 +202,13 @@
   function owns(g,id,set){ return !!(O.all||(set[id]&&set[id].free)||(O.own&&O.own[g+':'+id])); }
   function drawCust(bd){ var p=sel(), L=O.cust, E=root.CDBOX, got={}; (p.badges||[]).forEach(function(b){ got[b]=1; });
     var setOf=function(g){ return g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; };
-    var T=O.tryOn||{}, wornOf=function(g){ return L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'); };
-    var tile=function(g,id){ var set=setOf(g), own=owns(g,id,set)||(!T[g]&&wornOf(g)===id), on=(T[g]||wornOf(g))===id;
-      if(!own&&set[id].excl) return ''; var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[g]=id; if(g==='frame'&&id==='default') s={color:'',frame:'default',bg:'plain',effect:'none'};
-      return '<button type="button" class="pq-tl'+(on?' on':'')+(own?'':' locked')+'" data-part="'+g+':'+id+'"'+(own?'':' title="You don’t own this look yet"')+'>'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span>'+(own?'':'<span class="pq-lk">'+X.pix('lock',24)+'</span>')+'</button>'; };
+    var wornOf=function(g){ return L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'); };
+    /* only the looks the player owns are shown (Mott 2026-12-14: the rest "be hidden"); a look the card already wears stays */
+    var tile=function(g,id){ var set=setOf(g), on=wornOf(g)===id; if(!(owns(g,id,set)||on)) return '';
+      var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[g]=id; if(g==='frame'&&id==='default') s={color:'',frame:'default',bg:'plain',effect:'none'};
+      return '<button type="button" class="pq-tl'+(on?' on':'')+'" data-part="'+g+':'+id+'">'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span></button>'; };
     var b=L.badges||['',''], pinned=(b[0]?1:0)+(b[1]?1:0);
-    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+preview(p,(T.frame||T.bg||T.effect)?{color:L.color||'#ffb23a',frame:T.frame||(L.color?L.frame:'plain'),bg:T.bg||L.bg,effect:T.effect||L.effect}:L,b)+'</div><div class="pq-cuI">'+((T.frame||T.bg||T.effect)?'<div class="pq-try"><b>Trying it on.</b> You don’t own this look yet. Looks come from Quests and the Shop, and work on every card and your chatbox.</div>':'')+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
+    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+preview(p,L,b)+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
       '<div class="pq-cuR"><div><div class="pq-sech">Color</div><div class="pq-sw"><button type="button" class="pq-cl'+(L.color?'':' on')+'" data-c="" title="Classic card" aria-label="Classic card"></button>'+E.BASICS.map(function(c){ return '<button type="button" style="background:'+c+'" class="'+(L.color===c?'on':'')+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div></div>'+
       GROUPS.map(function(G){ return '<div><div class="pq-sech">'+G[1]+'</div><div class="pq-tg">'+Object.keys(setOf(G[0])).map(function(id){ return tile(G[0],id); }).join('')+'</div></div>'; }).join('')+
       '<div><div class="pq-sech">Badges on the card <small>'+pinned+' of 2</small></div><div class="pq-bs">'+K.BADGES.map(function(x){ var side=b[0]===x.id?'L':b[1]===x.id?'R':'';
@@ -216,8 +217,7 @@
   var saveT=0;
   function custClick(t){ var p=sel(), L=O.cust; if(!p||!L) return;
     if(t.hasAttribute('data-c')){ var c=t.getAttribute('data-c'); L.color=c; if(!c){ L.frame='default'; L.bg='plain'; L.effect='none'; } else if(L.frame==='default') L.frame='plain'; }
-    else if(t.hasAttribute('data-part')){ var a=t.getAttribute('data-part').split(':'); O.tryOn=O.tryOn||{};
-      if(t.classList.contains('locked')){ O.tryOn[a[0]]=a[1]; drawPop(); return; } delete O.tryOn[a[0]]; if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
+    else if(t.hasAttribute('data-part')){ var a=t.getAttribute('data-part').split(':'); if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
     else if(t.hasAttribute('data-badge')){ if(t.getAttribute('aria-disabled')) return; var id=t.getAttribute('data-badge'), b=L.badges;
       if(b[0]===id) b[0]=''; else if(b[1]===id) b[1]=''; else if(!b[0]) b[0]=id; else if(!b[1]) b[1]=id; else b[1]=id; }
     else return;
