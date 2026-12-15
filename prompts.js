@@ -111,7 +111,7 @@
       var tw=$('pqtw'); if(tw) tw.addEventListener('click',function(){ X.twConnect(); }); return; }
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
     for(var k=1;k<=4;k++){ var x=q[k];
-      if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
+      if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
       else if(x) rows+=slot(x,k);
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
     panel.innerHTML=(X.lobby?'':status())+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(X.lobby?liveRow():'')+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
@@ -124,7 +124,7 @@
     if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; } });
   panel.addEventListener('submit',function(e){ var f=e.target.closest('.pq-edit'); if(!f) return; e.preventDefault(); setQuick(+f.getAttribute('data-slot'),f.querySelector('input').value); });
   panel.addEventListener('keydown',function(e){ if(e.key==='Escape'&&S.edit){ S.edit=0; draw(); } });
-  function setQuick(slot,t){ S.edit=0; S.err=''; t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100);
+  function setQuick(slot,t){ S.edit=0; S.err=''; t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500);
     return api.quick(slot,t).then(function(j){ stateIn(j); },function(){ S.err='Couldn’t save that. Try again in a moment.'; draw(); }); }
   /* a full set of quick prompts: which one does it replace? (also the Originals' and the Enemies page's Copy) */
   function pickSlot(anchor,txt,done){ var old=document.querySelector('.pq-slots'); if(old) old.remove();
