@@ -405,7 +405,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .game.paused .play{display:grid}
   html:not(.touch) .game.paused .unity{pointer-events:none}
   /* the game's settings open: they take the middle and the clicks, the live dungeons step aside */
-  html:not(.touch) body.gset .play{display:none}
+  html:not(.touch) body.gset .game .play{display:none}   /* (.game makes it beat .game.paused .play above: the paused tint must not sit over the settings) */
   html:not(.touch) body.gset .game .unity{pointer-events:auto}   /* (beats .game.paused .unity above: the settings must take clicks while paused) */
   html:not(.touch) body.gset .strip{transform:translateY(110%)}
   /* the words over the game, in three places (2026-12-12, Mott). --u is the one size everything here scales by:
