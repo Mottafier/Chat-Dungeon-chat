@@ -26,7 +26,7 @@
   /* three.js and the creature builder, fetched once, the first time a card is turned over */
   var libs=null;
   function script(src){ return new Promise(function(ok,no){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
-  function need3d(){ if(!libs) libs=(root.CDMODEL?Promise.resolve():script('/creature3d.js?v=16')).then(function(){ return root.CDMODEL.ready(); });
+  function need3d(){ if(!libs) libs=(root.CDMODEL?Promise.resolve():script('/creature3d.js?v=17')).then(function(){ return root.CDMODEL.ready(); });
     return libs; }
   function moves(a){ var seen={}; return (Array.isArray(a)?a:[]).filter(function(m){
       if(!m||typeof m.name!=='string'||typeof m.description!=='string'||!m.description.trim()) return false;
