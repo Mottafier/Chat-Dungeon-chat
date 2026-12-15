@@ -879,7 +879,7 @@
   }
   function pollLoop(){
     if(!on) return;
-    ask({ type: 'poll', nextSpawn: next, twitch: 1, live: live ? 1 : -1, label: channel }, 3000).then(function(r){
+    ask({ type: 'poll', nextSpawn: next, twitch: 1, live: liveNow ? 1 : -1, label: channel }, 3000).then(function(r){
       misses = r ? 0 : misses + 1;
       if(r) gs.open = true; else if(misses >= 4){ if(gs.open && readLock().tab === TAB) report('game_quiet', 'the game stopped answering the page (frozen, crashed, reloading or a tab in the background)'); gs.open = false; }
       if(readLock().tab === TAB) reportFlush();
@@ -918,7 +918,7 @@
      are chat (the roulette may read them in a window), spawn cards are built by the cloud designer, drops and the genie
      go straight in. What the browser can't do yet (team sends, random items without a pick, weapon cards) is answered
      "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
-  var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
+  var room = '', roomAt = 0, liveAt = 0, live = false, liveNow = false, doorWas = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
@@ -953,9 +953,17 @@
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      /* (while the first door waits for chat's "!open", every 15 s: it opens only while the channel is live, the same
-         answer as the room's, so a stream that just went live isn't kept waiting a minute; Mott 2026-12-15) */
-      if(want && Date.now() - liveAt > (gs.gate && !live ? 15000 : 60000)){ liveAt = Date.now(); var was = live, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+      /* The first door opens on chat's "!open" only while the channel is live (Mott 2026-12-15): liveNow is Twitch's
+         LAST answer alone, true only on "live" (an error or "not live" is false; the room's grace below never counts).
+         Every tab whose game has the door waiting asks, roulette lock or not, chat switched off or not, every 15 s so a
+         stream that just went live isn't kept waiting. */
+      var door = gs.open && gs.gate;
+      if(door && !doorWas) liveAt = 0;   /* (a door that just locked, a new run's: asks at once, never on an old answer) */
+      doorWas = door;
+      if((want || door) && Date.now() - liveAt > (door && !liveNow ? 15000 : 60000)){ liveAt = Date.now(); var was = live, wasNow = liveNow, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+        liveNow = got === true;
+        if(!want){ if(liveNow !== wasNow) log(liveNow ? '#' + channel + ' is live on Twitch: the first door listens for !open' : 'Twitch says #' + channel + ' is not live (or could not be asked): the first door waits'); }
+        else {
         /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
            because "can't ask Twitch" and the ChatDungeonio bot's own lines counted as live). Once open, one bad answer
            can't close it (2026-12-08 Helix said "not live" mid-stream for licky_t): it stays while Twitch said live in
@@ -964,7 +972,7 @@
         live = got === true || (!!room && now - sawLiveAt < 1800000 && (now - sawLiveAt < 600000 || talking));
         if(live !== was || got !== true) log(got === true ? '#' + channel + ' is live on Twitch'
           : (got === null ? 'could not ask Twitch if #' + channel + ' is live' : 'Twitch says #' + channel + ' is not live')
-            + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); }
+            + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); } }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
       var k = await streamKey(false);
@@ -979,6 +987,7 @@
       if(room){ await takeSends(k); }
     }
     closeRoom();
+    liveNow = false; doorWas = false;
     looping2 = false;
   }
   /* ---- who chatted and what spawned, for the owner's dashboard (chat.py note_chatter / chatters_flush and feed_note /
