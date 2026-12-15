@@ -65,6 +65,9 @@
       return;
     }
     if(!(id>0)){ fail('There is no enemy here.'); return; }
+    /* The creature's real look is its 3D body (creature3d.js). Fetch three.js now, alongside the enemy, so the body is the
+       first thing shown; the old pixel picture only comes in where 3D can't run (Mott 2026-12-15: no backup look first). */
+    var M=window.CDMODEL, lib=M?M.ready():null; if(lib) lib.catch(function(){});
     var F='id,name,request,creator,streamer,danger,danger_reason,sprite,created_at,abilities:design->abilities,canon:design->>canon,parts:design->parts';
     get('creations?select='+F+'&id=eq.'+id+'&type=eq.enemy&limit=1').then(function(r){
       var e=r&&r[0]; if(!e){ fail('This enemy is gone, or it never existed.'); return; }
@@ -75,7 +78,8 @@
       var seen={}, moves=(Array.isArray(e.abilities)?e.abilities:[]).filter(function(a){
         if(!a||typeof a.name!=='string'||typeof a.description!=='string'||!a.description.trim()) return false;
         var k=a.name.toLowerCase(); if(seen[k]) return false; seen[k]=1; return true; }).slice(0,9);
-      var h='<div class="one"><div class="big">'+sprite(e.sprite,256,e.name)+'</div><div>'+
+      var live=!!(lib&&M.ok(e.parts));
+      var h='<div class="one"><div class="big">'+(live?'':sprite(e.sprite,256,e.name))+'</div><div>'+
         '<h1><span>'+esc(e.name)+'</span>'+stars(e.danger)+'</h1>'+
         '<div class="bubble"><b>'+esc(e.creator||'chat')+':</b> '+esc(e.request)+'</div>'+
         '<div id="eprompt" class="bd-pr" hidden></div><p class="dim" style="font-size:14px">Typed in '+who(e.streamer)+(day(e.created_at)?' on '+day(e.created_at):'')+'</p>';
@@ -86,10 +90,11 @@
         '<h2 style="margin-top:40px" id="mhead" hidden>More from this stream</h2><div class="rowgal" id="mgal"></div>';
       box.insertAdjacentHTML('beforeend',h); $('enote').remove();
       document.dispatchEvent(new CustomEvent('cd-enemy',{detail:e}));
-      /* the creature itself where its picture was: built from its design's parts, breathing and slowly turning (creature3d.js).
-         The picture stays wherever that can't run */
-      var M=window.CDMODEL, bigEl=box.querySelector('.big');
-      if(M&&bigEl&&M.ok(e.parts)) M.ready().then(function(){ var pic=bigEl.firstChild, stop=null; try{ stop=M.stand(bigEl,e.parts); }catch(x){ stop=null; } if(stop&&pic) pic.remove(); },function(){});
+      /* the creature itself, built from its design's parts, breathing and slowly turning (creature3d.js).
+         Only if that can't run (no WebGL, three.js didn't load) does the pixel picture go in its place */
+      var bigEl=box.querySelector('.big');
+      if(live&&bigEl){ var pic=function(){ if(!bigEl.firstChild) bigEl.innerHTML=sprite(e.sprite,256,e.name); };
+        lib.then(function(){ var stop=null; try{ stop=M.stand(bigEl,e.parts); }catch(x){ stop=null; } if(!stop) pic(); },pic); }
       var same=e.streamer?'&streamer=eq.'+encodeURIComponent(e.streamer):'';
       rows('creations?select='+CARD+'&'+BASE+same+'&id=neq.'+(+e.id)+'&order=created_at.desc&limit=4').then(function(m){
         if(!m.length) return; $('mhead').textContent=e.streamer?'More from this stream':'More enemies'; $('mhead').hidden=false;
