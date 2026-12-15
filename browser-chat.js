@@ -889,8 +889,10 @@
       if(!r || !r.ok || !r.id) return r;
       if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
         if(r.starWish) return r;
-        if(wish) genieWish(r.id, user, text); else ask({ type: 'genie_talk', user: user, id: r.id });
-        return r;
+        if(wish){ genieWish(r.id, user, text); return r; }
+        /* anything else a genie (any friend standing for its chatter) says is plain chat: the dots go, and it can go into
+           the roulette like anyone's line (Mott 2026-12-15: chatters with an avatar in the game still send ideas) */
+        ask({ type: 'genie_talk', user: user, id: r.id });
       }
       if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
