@@ -262,3 +262,9 @@ html.pq-open{overflow:hidden}
 .pq-qk>form.pq-edit{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:14px;border:3px dashed var(--pq-fl);border-radius:9px}
 .pq-qk>form.pq-edit input{flex:none;width:100%;box-sizing:border-box}
 @media (max-width:760px){ .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px} .pq-qk .pq-tpl b{font-size:17px} .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .pq-unq{font-size:56px} }
+
+/* Customize: the card being dressed, as the standard card */
+.pq-stage.cu{padding:34px 20px 66px}
+.pq-stage.cu .pcard.pq-tF.pq-pv{--cw:240px;cursor:default}
+.pq-stage.cu .pcard.pq-tF.pq-pv:hover{transform:none;filter:none}
+@media (max-width:760px){ .pq-stage.cu{padding:22px 12px 50px} .pq-stage.cu .pcard.pq-tF.pq-pv{--cw:170px;padding:10px 9px 12px} }
