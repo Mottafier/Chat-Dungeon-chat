@@ -1511,8 +1511,11 @@ html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin
 /* stream page (Mott 2026-12-15): Drops and Prompts are side tabs beside Chat at every size, so the panel under the stream is only the
    Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
 @media (min-width:1000px){
-  html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:64px}
-  html:not(.lobby) .room.online .points{flex:0 0 auto;min-height:0;container-type:inline-size}
+  /* (Mott 2026-12-15: "resize everything to maximize stream window size": thin wall margins, and the Juice bar is one slim row; its message line only takes room while it says something) */
+  html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:48px;--gut:8px}
+  html:not(.lobby) .room.online .points{flex:0 0 auto;min-height:0;container-type:inline-size;padding:4px 10px;gap:0}
+  html:not(.lobby) .room.online .points .dpbar{height:36px}
+  html:not(.lobby) .room.online .points .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 }
 html:not(.lobby) .stabs [data-side=quests],html:not(.lobby) .stabs [data-side=avatar],html:not(.lobby) .stabs [data-side=account]{display:none!important}
 .tbb.gear[hidden]{display:none}
