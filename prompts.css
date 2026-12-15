@@ -133,13 +133,6 @@ html.pq-open{overflow:hidden}
 .pq-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 .pq-tl{height:74px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;font:500 12px var(--pq-disp);color:var(--pq-dim);cursor:pointer;padding:0;overflow:visible}
 .pq-tl.on{box-shadow:0 0 0 2px var(--pq-fl);color:#ffe9a6}
-.pq-tl.locked .pcard{filter:brightness(.7) saturate(.8)}
-.pq-tl.locked.on{box-shadow:0 0 0 2px #6b5a3c}
-.pq-tl.locked.on .pcard{filter:none}
-.pq-lk{position:absolute;right:3px;top:3px;z-index:4}
-.pq-lk .px,.pq-lk svg{width:18px;height:18px;display:block}
-.pq-try{padding:10px 12px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);font:500 14px/1.35 Inter,system-ui,sans-serif;color:var(--pq-dim)}
-.pq-try b{color:#ffe9a6}
 .pq-bs{display:flex;gap:10px;padding-bottom:10px;flex-wrap:wrap}
 .pq-bslot{width:66px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);position:relative;cursor:pointer;padding:0}
 .pq-bslot.on{box-shadow:0 0 0 2px var(--pq-fl)}
@@ -188,7 +181,6 @@ html.pq-open{overflow:hidden}
 .pq-tF.classic .pq-tpl b{color:#d9b8ff}
 .pq-tq{font:italic 13.5px/1.3 Inter,system-ui,sans-serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000;min-height:35px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-content:center}
 .pcard.pq-tF.classic::before{border-radius:12px}
-.pq-cuI{padding:10px 14px 0}
 .pq-ft .pq-acts{margin:0 0 0 auto}
 @media (max-width:760px){ .pq-gF{padding:18px} .pcard.pq-tF{padding:8px 9px 10px} .pq-tsp{padding:6px 8px 8px} .pq-tpl b{font-size:17px} .pq-tq{font-size:12px} .pq-tF .ps svg{width:24px;height:24px} .pq-nb svg{width:24px;height:24px} .pq-tpl b.hb{padding:0 29px} .pcard.pq-tF>.pq-th{font-size:38px;bottom:-34px;right:-8px} .pq-th small{font-size:13px;margin-left:5px} .pq-gF{--cw:calc((100vw - 98px)/2);gap:54px 34px;padding:18px 8px 50px} }
 
