@@ -5,7 +5,7 @@
      A prompt you sent rests 20 minutes for you (every stream), and 20 minutes for everyone here after it wins here: it
      greys with a timer and can't be tapped.
    - Originals (opens over the page): every prompt you were first to win a roulette with. Its uses, people, dungeons,
-     latest uses, badges, Customize card (colour, frame, background, effect unlock by uses; 2 badges beside the card),
+     latest uses, badges, Customize card (colour, frame, background, effect: the looks the player owns, the same collection as their chatbox; 2 badges beside the card),
      Copy prompt (into a quick prompt slot) and Share.
    Loaded by the streamer page (404.html), which hands over its helpers as window.CDX; draws with cards.js (CDCARDS) and
    custom.js (CDBOX). Database (creations.sql "Prompts and Originals"): prompts_state, quick_prompt_set, originals_state,
@@ -43,13 +43,15 @@
       quick:[{slot:1,text:'demon king with red scales',info:info('demon king with red scales','you',212,L)},{slot:2,text:'super baby dragon tsar bomb spitter',info:info('super baby dragon tsar bomb spitter','grimbo',3180,{color:'#9a4dff',frame:'crystal',bg:'glyphs',effect:'zap'})},{slot:3,text:'a goose with a gun',info:info('a goose with a gun','',0)}]};
     var O={on:true,me:'you',total:221,list:[{key:'demon king with red scales',text:'demon king with red scales',owner:'you',uses:212,people:87,dungeons:31,look:L,badges:['first_blood','copied','viral'],name:'Demon King',danger:'tough',sprite:null,made_at:new Date().toISOString()},
       {key:'toast with keys',text:'toast with keys',owner:'you',uses:9,people:4,dungeons:3,look:{color:'#ff7a1a',frame:'plain',bg:'plain',effect:'none',badges:['','']},badges:[],name:'Toasty',danger:'weak',sprite:null,made_at:new Date().toISOString()}],
-      unlocks:null,badges:K.BADGES};
+      badges:K.BADGES};
     return {state:function(){ return Promise.resolve(JSON.parse(JSON.stringify(S))); },quick:function(slot,t){ S.quick=S.quick.filter(function(q){ return q.slot!==slot; }); if(t) S.quick.push({slot:slot,text:t,info:info(t,'',0)}); S.quick.sort(function(a,b){ return a.slot-b.slot; }); return this.state(); },
       originals:function(){ return Promise.resolve(JSON.parse(JSON.stringify(O))); },card:function(k,L2){ var p=O.list.filter(function(x){ return x.key===k; })[0]; p.look=L2; return Promise.resolve(p); }}; })():null;
   var api={
     state:function(){ if(demo) return demo.state(); return X.rpc('prompts_state',X.withTok({q_name:X.me||'',q_code:X.room||''})); },
     quick:function(slot,t){ if(demo) return demo.quick(slot,t); return X.rpc('quick_prompt_set',X.withTok({q_name:X.me||'',q_slot:slot,q_text:t||'',q_code:X.room||''})); },
     originals:function(){ if(demo) return demo.originals(); return X.rpc('originals_state',X.withTok({q_name:X.me||''})); },
+    /* the looks this player owns: one collection for their chatbox and every card (Mott 2026-12-14) */
+    owned:function(){ if(demo) return Promise.resolve({owned:['frame:mimic','bg:scales','effect:embers','frame:gold','bg:stars'],all:false}); return X.rpc('chatbox_state',X.withTok({q_name:X.me||''})); },
     card:function(k,L){ if(demo) return demo.card(k,L); var b=L.badges||['',''];
       return X.rpc('prompt_card_set',X.withTok({q_name:X.me||'',q_key:k,q_color:L.color||'',q_frame:L.frame,q_bg:L.bg,q_effect:L.effect,q_badge_l:b[0]||'',q_badge_r:b[1]||''})); }
   };
@@ -154,7 +156,7 @@
     w.querySelector('.pq-dim').addEventListener('click',closeOriginals);
     w.addEventListener('click',popClick); document.addEventListener('keydown',popKey);
     if(!signedIn()&&!DEMO){ drawHead(); w.querySelector('.pq-bd').innerHTML='<div class="pq-out"><p>Sign in with Twitch to see the enemies you made first.</p><button type="button" class="twbtn" id="pqtw2">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>'; $('pqtw2').addEventListener('click',function(){ X.twConnect(); }); return; }
-    O.view='list'; api.originals().then(function(j){ O.j=j; drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
+    O.view='list'; Promise.all([api.originals(),api.owned().catch(function(){ return null; })]).then(function(r){ var j=r[0], c=r[1]||{}; O.j=j; O.all=!!c.all; O.own={}; (c.owned||[]).forEach(function(k){ O.own[k]=1; }); drawPop(); },function(){ w.querySelector('.pq-bd').innerHTML='<p class="pq-none">Couldn’t load your originals. Try again in a moment.</p>'; }); }
   function closeOriginals(){ var w=$('pqpop'); if(w) w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',popKey); }
   function popKey(e){ if(e.key==='Escape'){ if(O.view==='cust'){ O.view='list'; drawPop(); } else closeOriginals(); } }
   function sel(){ var l=O.j&&O.j.list||[]; for(var i=0;i<l.length;i++) if(l[i].key===O.sel) return l[i]; return l[0]||null; }
@@ -179,18 +181,11 @@
     return '<div class="pcard pq-tF pq-pv'+(classic?' classic':'')+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'">'+
       '<span class="pq-tp">'+K.stars(p.danger,3)+'</span><span class="pq-tsp">'+K.sprite(p.sprite,116,'')+'</span>'+
       '<span class="pq-tpl"><b'+(nb(Lb,0)||nb(Lb,1)?' class="hb"':'')+'>'+nb(Lb,0)+'<i class="pk">'+esc(p.name||'')+'</i>'+nb(Lb,1)+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></span><span class="pq-th">'+N(p.uses)+'<small>uses</small></span></div>'; }
-  /* the next card part its uses unlock */
-  function nextUnlock(p){ var u=O.j&&O.j.unlocks; if(!u) return null; var best=null;
-    ['bg','frame','effect'].forEach(function(g){ Object.keys(u[g]||{}).forEach(function(id){ var n=u[g][id]; if(n>p.uses&&(!best||n<best.n)) best={g:g,id:id,n:n}; }); });
-    return best; }
   function partName(g,id){ var E=root.CDBOX, set=g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; return set&&set[id]&&set[id].name||id; }
-  function nextHtml(p){ var nu=nextUnlock(p), L=K.lookOf(p.look); if(!nu) return '<div class="pq-next"><span class="pq-by">Every card part is unlocked</span></div>';
-    var sample={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; sample[nu.g]=nu.id;
-    return '<div class="pq-next"><span class="pq-by">Next unlock</span>'+K.card(sample,'',partName(nu.g,nu.id),'sm')+'<div class="pq-bar2"><i style="width:'+Math.min(100,Math.round(p.uses/nu.n*100))+'%"></i></div><b class="n">'+N(p.uses)+'/'+N(nu.n)+'</b></div>'; }
   function popClick(e){ var t=e.target.closest('[data-close],[data-sort],[data-sel],[data-cust],[data-copy],[data-share],[data-back],[data-c],[data-part],[data-badge]'); if(!t) return;
     if(t.hasAttribute('data-close')){ closeOriginals(); return; }
     if(t.hasAttribute('data-sort')){ O.sort=t.getAttribute('data-sort'); drawPop(); return; }
-    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
+    if(t.hasAttribute('data-sel')){ O.sel=t.getAttribute('data-sel'); var p=sel(); O.view='cust'; O.tryOn={}; O.cust=K.lookOf(p.look); O.cust.badges=(O.cust.badges||['','']).slice(); drawPop(); return; }
     if(t.hasAttribute('data-back')){ O.view='list'; drawPop(); return; }
     if(t.hasAttribute('data-copy')){ copyTo(t,t.getAttribute('data-copy')); return; }
     if(t.hasAttribute('data-share')){ share(t,t.getAttribute('data-share'),+t.getAttribute('data-id')); return; }
@@ -204,14 +199,15 @@
 
   /* ---------------------------------------------------------------- Customize card */
   var GROUPS=[['frame','Frame'],['bg','Background'],['effect','Effect']];
-  function needs(g,id){ var u=O.j&&O.j.unlocks; return u&&u[g]&&u[g][id]!=null?u[g][id]:null; }
+  function owns(g,id,set){ return !!(O.all||(set[id]&&set[id].free)||(O.own&&O.own[g+':'+id])); }
   function drawCust(bd){ var p=sel(), L=O.cust, E=root.CDBOX, got={}; (p.badges||[]).forEach(function(b){ got[b]=1; });
-    var tile=function(g,id){ var n=needs(g,id); if(n==null) return ''; var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[g]=id; if(g==='frame'&&id==='default') s={color:'',frame:'default',bg:'plain',effect:'none'};
-      var lock=p.uses<n, on=(L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'))===id;
-      return '<button type="button" class="pq-tl'+(on?' on':'')+(lock?' locked':'')+'" data-part="'+g+':'+id+'"'+(lock?' aria-disabled="true" title="Unlocks at '+N(n)+' uses"':'')+'>'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span>'+(lock?'<span class="pq-lk">'+N(n)+' uses</span>':'')+'</button>'; };
     var setOf=function(g){ return g==='frame'?E.FRAMES:g==='bg'?E.BGS:E.FX; };
+    var T=O.tryOn||{}, wornOf=function(g){ return L.color?L[g]:(g==='frame'?'default':g==='bg'?'plain':'none'); };
+    var tile=function(g,id){ var set=setOf(g), own=owns(g,id,set)||(!T[g]&&wornOf(g)===id), on=(T[g]||wornOf(g))===id;
+      if(!own&&set[id].excl) return ''; var s={color:L.color||'#ffb23a',frame:'plain',bg:'plain',effect:'none'}; s[g]=id; if(g==='frame'&&id==='default') s={color:'',frame:'default',bg:'plain',effect:'none'};
+      return '<button type="button" class="pq-tl'+(on?' on':'')+(own?'':' locked')+'" data-part="'+g+':'+id+'"'+(own?'':' title="You don’t own this look yet"')+'>'+K.card(s,'','Aa','xs',['',''])+'<span>'+esc(partName(g,id))+'</span>'+(own?'':'<span class="pq-lk">'+X.pix('lock',24)+'</span>')+'</button>'; };
     var b=L.badges||['',''], pinned=(b[0]?1:0)+(b[1]?1:0);
-    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+preview(p,L,b)+'</div><div class="pq-cuI">'+nextHtml(p)+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
+    bd.innerHTML='<div class="pq-cuL"><div class="pq-stage wall cu">'+preview(p,(T.frame||T.bg||T.effect)?{color:L.color||'#ffb23a',frame:T.frame||(L.color?L.frame:'plain'),bg:T.bg||L.bg,effect:T.effect||L.effect}:L,b)+'</div><div class="pq-cuI">'+((T.frame||T.bg||T.effect)?'<div class="pq-try"><b>Trying it on.</b> You don’t own this look yet. Looks come from Quests and the Shop, and work on every card and your chatbox.</div>':'')+'</div><div class="pq-ft"><button type="button" class="pq-btn" data-back>← Back</button><span class="pq-saved" id="pqsaved" role="status"></span><span class="pq-acts"><button type="button" class="pq-btn" data-copy="'+esc(p.text)+'">'+K.COPY+' Copy</button><button type="button" class="pq-btn" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+' Share</button></span></div></div>'+
       '<div class="pq-cuR"><div><div class="pq-sech">Color</div><div class="pq-sw"><button type="button" class="pq-cl'+(L.color?'':' on')+'" data-c="" title="Classic card" aria-label="Classic card"></button>'+E.BASICS.map(function(c){ return '<button type="button" style="background:'+c+'" class="'+(L.color===c?'on':'')+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div></div>'+
       GROUPS.map(function(G){ return '<div><div class="pq-sech">'+G[1]+'</div><div class="pq-tg">'+Object.keys(setOf(G[0])).map(function(id){ return tile(G[0],id); }).join('')+'</div></div>'; }).join('')+
       '<div><div class="pq-sech">Badges on the card <small>'+pinned+' of 2</small></div><div class="pq-bs">'+K.BADGES.map(function(x){ var side=b[0]===x.id?'L':b[1]===x.id?'R':'';
@@ -220,13 +216,14 @@
   var saveT=0;
   function custClick(t){ var p=sel(), L=O.cust; if(!p||!L) return;
     if(t.hasAttribute('data-c')){ var c=t.getAttribute('data-c'); L.color=c; if(!c){ L.frame='default'; L.bg='plain'; L.effect='none'; } else if(L.frame==='default') L.frame='plain'; }
-    else if(t.hasAttribute('data-part')){ if(t.getAttribute('aria-disabled')) return; var a=t.getAttribute('data-part').split(':'); if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
+    else if(t.hasAttribute('data-part')){ var a=t.getAttribute('data-part').split(':'); O.tryOn=O.tryOn||{};
+      if(t.classList.contains('locked')){ O.tryOn[a[0]]=a[1]; drawPop(); return; } delete O.tryOn[a[0]]; if(!L.color){ L.color='#ffb23a'; if(a[0]!=='frame') L.frame='plain'; } L[a[0]]=a[1]; if(a[0]==='frame'&&a[1]==='default'){ L.color=''; L.bg='plain'; L.effect='none'; } }
     else if(t.hasAttribute('data-badge')){ if(t.getAttribute('aria-disabled')) return; var id=t.getAttribute('data-badge'), b=L.badges;
       if(b[0]===id) b[0]=''; else if(b[1]===id) b[1]=''; else if(!b[0]) b[0]=id; else if(!b[1]) b[1]=id; else b[1]=id; }
     else return;
     drawPop(); clearTimeout(saveT); var sv=$('pqsaved'); if(sv) sv.textContent='';
     saveT=setTimeout(function(){ api.card(p.key,L).then(function(row){ if(row&&row.key){ for(var i=0;i<O.j.list.length;i++) if(O.j.list[i].key===row.key) O.j.list[i]=row; } var s=$('pqsaved'); if(s) s.textContent='Saved'; },
-      function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'That part isn’t unlocked yet.':'Couldn’t save. Try again.'; }); },350); }
+      function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.'; }); },350); }
 
   /* the Enemies page and others can open a slot picker here too */
   root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,pickSlot:pickSlot};

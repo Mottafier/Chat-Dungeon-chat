@@ -116,11 +116,6 @@ html.pq-open{overflow:hidden}
 .pq-stage .pq-big img{width:180px;height:180px}
 .pq-stage.cu{flex:1;height:auto;justify-content:center;border-bottom:0;gap:22px}
 .pq-stage.cu .pq-big img{width:200px;height:200px}
-.pq-next{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line)}
-.pq-next .pq-by{font-size:14px}
-.pq-next b.n{font:400 20px var(--pq-num);color:var(--pq-fl)}
-.pq-bar2{flex:1;position:relative;height:14px;background:#07050a;border:2px solid #000;box-shadow:inset 0 0 0 1px #2c2438}
-.pq-bar2 i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffd27a,#ff9a2a)}
 .pq-acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
 .pq-acts .pq-btn{padding:0 11px;font-size:15px}
 .pq-sech{font:500 14px var(--pq-disp);color:var(--pq-dim);letter-spacing:.05em;display:flex;align-items:center;gap:10px;margin:0 0 8px}
@@ -138,9 +133,13 @@ html.pq-open{overflow:hidden}
 .pq-tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
 .pq-tl{height:74px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;font:500 12px var(--pq-disp);color:var(--pq-dim);cursor:pointer;padding:0;overflow:visible}
 .pq-tl.on{box-shadow:0 0 0 2px var(--pq-fl);color:#ffe9a6}
-.pq-tl.locked{cursor:not-allowed}
-.pq-tl.locked .pcard{opacity:.45}
-.pq-lk{position:absolute;right:3px;top:3px;font:400 14px/1 var(--pq-num);color:#ffe2a8;background:#5a3a10;border:2px solid #000;padding:1px 4px;z-index:4}
+.pq-tl.locked .pcard{filter:brightness(.7) saturate(.8)}
+.pq-tl.locked.on{box-shadow:0 0 0 2px #6b5a3c}
+.pq-tl.locked.on .pcard{filter:none}
+.pq-lk{position:absolute;right:3px;top:3px;z-index:4}
+.pq-lk .px,.pq-lk svg{width:18px;height:18px;display:block}
+.pq-try{padding:10px 12px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);font:500 14px/1.35 Inter,system-ui,sans-serif;color:var(--pq-dim)}
+.pq-try b{color:#ffe9a6}
 .pq-bs{display:flex;gap:10px;padding-bottom:10px;flex-wrap:wrap}
 .pq-bslot{width:66px;height:74px;display:flex;align-items:center;justify-content:center;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);position:relative;cursor:pointer;padding:0}
 .pq-bslot.on{box-shadow:0 0 0 2px var(--pq-fl)}
