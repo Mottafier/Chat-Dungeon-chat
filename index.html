@@ -20,6 +20,10 @@
      tell the homepage that opened it and close */
   if(back==='/'&&window.opener&&window.opener!==window&&localStorage.getItem('cdTwPopup')){ localStorage.removeItem('cdTwPopup');
     try{ window.opener.postMessage({cd:'twdone'},location.origin); }catch(e){} document.documentElement.style.display='none'; window.close(); return; }
+  /* the small window came back but lost track of the page that opened it (a brand-new Twitch account goes through
+     sign-up / email-code screens on Twitch first, 2026-12-15): it stays open as the homepage and signs in right here
+     (the homepage finishes any saved Twitch token on load), and the page that opened it sees the token too ('storage') */
+  localStorage.removeItem('cdTwPopup');
   if(back!=='/'){ location.replace(back); return; }
   history.replaceState(null,'','/'); }catch(e){} })();
 /* old links to the root with ?channel=name go to that streamer's page */
@@ -1449,6 +1453,12 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   var lastPoms=null;
   function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
+  /* a short line under the top bar about Twitch sign-in (the account frame is hidden while it signs in) */
+  function twNote(t,bad){ var n=$('twnote'); if(!t){ if(n) n.hidden=true; return; }
+    if(!n){ n=document.createElement('div'); n.id='twnote'; n.setAttribute('role','status');
+      n.style.cssText='position:fixed;top:56px;right:12px;z-index:210;max-width:min(360px,calc(100vw - 24px));padding:9px 12px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;box-shadow:0 2px 0 #000;font-family:var(--display);font-size:14px;line-height:1.3;color:var(--parch);cursor:pointer';
+      n.addEventListener('click',function(){ n.hidden=true; }); document.body.appendChild(n); }
+    n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(twNote.t); twNote.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
   function signedOut(){ $('am').hidden=true; $('twin').hidden=false; $('rpill').hidden=true; $('qpill').hidden=true; closeMenu(); }
   function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t||load('cdGuest')){ $('aname').textContent=''; signedOut(); return; }
     $('aname').textContent=n; $('am').hidden=false; $('twin').hidden=true;
@@ -1498,6 +1508,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
         z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:68px;height:40px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-34)+'px,'+(fq.top+(+d.y||0)-20)+'px)';
         document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-34)+'px,'+(tq.top+tq.height/2-20)+'px) scale(.5)'; },30);
         setTimeout(function(){ z.remove(); try{ to.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{duration:320}); }catch(e){} },760); return; }
+      if(d.cd==='twmsg'){ twNote(String(d.t||''),d.cls==='err'); return; }
       if(d.cd!=='lobby') return;
       if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
       var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
@@ -1516,10 +1527,24 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       try{ document.exitPointerLock(); }catch(e){}
       var win=null; try{ win=window.open(url,'cdtwitch','popup,width='+w+',height='+h+',left='+x+',top='+y); }catch(e){}
       if(!win){ try{ localStorage.removeItem('cdTwPopup'); }catch(e){} open('account',true); return; }
+      twWin=win; twGot=false; twNote('');
       try{ win.focus(); }catch(e){} }
     function quietLoad(){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
       fr.src='/404.html?lobby&tab=account'; fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
-    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!e.data||e.data.cd!=='twdone') return; quietLoad(); });
+    /* Finishing the sign-in never depends on the small window's message alone (2026-12-15: a new Twitch account's window
+       came back without it and the viewer stayed signed out). Any of these finishes it, once per token: the window's
+       message, the token showing up in this browser's storage (written by the window, whatever page it opened from),
+       or a token still waiting when this page loads. The hidden account frame turns it into the site account and says
+       any error here (twmsg). */
+    var twDone='', twWin=null, twGot=false;
+    function twFinish(){ var t=load('cdTwTok'); if(load('cdTwErr')){ twGot=true; quietLoad(); return; }
+      if(!t||t===twDone) return; twDone=t; twGot=true; twNote(''); quietLoad(); }
+    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!e.data||e.data.cd!=='twdone') return; twFinish(); });
+    window.addEventListener('storage',function(e){ if((e.key==='cdTwTok'||e.key==='cdTwErr')&&e.newValue) setTimeout(twFinish,300); });
+    if((load('cdTwTok')&&!load('cdTwLinked')&&(!load('cdTok')||load('cdGuest')))||load('cdTwErr')) setTimeout(twFinish,0);
+    /* the small window was closed without a sign-in: say so once the viewer is back on this page */
+    window.addEventListener('focus',function(){ var w=twWin; if(!w) return; var shut=true; try{ shut=w.closed; }catch(e){} if(!shut) return;
+      setTimeout(function(){ if(twWin!==w) return; twWin=null; if(!twGot&&(!load('cdTok')||load('cdGuest'))) twNote('Twitch sign-in didn\'t finish. Press Sign in with Twitch to try again.',true); },2500); });
     $('twin').addEventListener('click',function(e){ e.preventDefault(); twWindow(); });
     window.__twSignIn=twWindow;
     /* back from Twitch's sign-in that started in the popup */
