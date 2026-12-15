@@ -46,8 +46,11 @@
   }
 
   /* time counts only while the page can be seen: a tab in front, and not a frame squeezed to 0x0 (the homepage keeps its
-     closed Shop popup and its sign-in frame loaded at 0 size) */
-  function seen(){ return !document.hidden&&window.innerWidth>0&&window.innerHeight>0; }
+     closed Shop popup and its sign-in frame loaded, at 0 size or inside display:none) */
+  function seen(){
+    if(document.hidden||!(window.innerWidth>0&&window.innerHeight>0)) return false;
+    try{ var f=window.frameElement; if(f&&!f.getClientRects().length) return false; }catch(e){}   /* (a frame inside something display:none keeps its size) */
+    return true; }
   var page=pageKey(), q={}, n=0, shownAt=seen()?Date.now():0, secs=0;
   function tick(){ var now=Date.now(); if(shownAt) secs+=(now-shownAt)/1000; shownAt=seen()?now:0; }
   function count(name){ name=clean(name); if(!name) return; if(!q[name]){ if(n>=40) return; q[name]=0; n++; } if(q[name]<50) q[name]++; }
