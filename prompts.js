@@ -197,7 +197,7 @@
   var O={j:null,sort:'most',sel:'',view:'list',cust:null};
   /* want: a prompt (its key or its words) to open straight on its Customize card. In the site's Shop popup (X.lobby)
      Originals is the popup's whole page: closing it closes the popup. */
-  function openOriginals(want){ shut(); want=typeof want==='string'?want.replace(/\s+/g,' ').trim().toLowerCase():''; var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
+  function openOriginals(want){ shut(); wasMe=me(); want=typeof want==='string'?want.replace(/\s+/g,' ').trim().toLowerCase():''; var w=document.createElement('div'); w.className='pq-pop-w'; w.id='pqpop';
     w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Originals"><div class="pq-hd"></div><div class="pq-bd"><p class="pq-none">Loading…</p></div></div>';
     document.body.appendChild(w); document.documentElement.classList.add('pq-open');
     w.querySelector('.pq-dim').addEventListener('click',closeOriginals);

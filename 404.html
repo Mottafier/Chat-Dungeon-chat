@@ -3925,7 +3925,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* ---- the top bar: rubies, the account menu ---- */
   function closeMenu(){ $('acctmenu').hidden=true; $('acctbtn').setAttribute('aria-expanded','false'); }
   $('acctbtn').addEventListener('click',function(e){ e.stopPropagation();
-    if(window.innerWidth<1000){ sideTab('account',true); return; }  /* (on a phone the menu would drop over the stream) */
+    /* (every size opens the menu: My enemies, My prompts, Quests and Settings are only reachable from it) */
     var m=$('acctmenu'), qt=document.querySelector('.stabs [data-side=quests]'); $('mquests').hidden=!qt||qt.hidden; m.hidden=!m.hidden; this.setAttribute('aria-expanded',m.hidden?'false':'true'); });
   document.addEventListener('click',function(e){ if(!$('acctmenu').hidden&&!$('acctmenu').contains(e.target)) closeMenu(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeMenu(); } });
@@ -4283,7 +4283,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/nav.js?v=1"></script>
 <script defer src="/custom.js?v=26"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=29"></script>
+<script defer src="/prompts.js?v=30"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=2"></script>
