@@ -1,0 +1,371 @@
+/* Prompts tab and Originals popup (prompts.js), and the prompt cards (cards.js). 2026-12-13. */
+:root{--pq-line:#2c2438;--pq-pan:#14101b;--pq-pan3:#231c30;--pq-tx:#ead9ae;--pq-dim:#a898b8;--pq-fl:#ffb23a;--pq-gd:#9be28a;--pq-pk:#c9a4ff;
+  --pq-disp:'Pixelify Sans','Courier New',monospace;--pq-num:'Jersey 15','Pixelify Sans',monospace}
+svg.pi{display:inline-block;vertical-align:middle;shape-rendering:crispEdges;flex:none}
+
+/* ---- the card (cards.js) ---- */
+.pcard{position:relative;display:inline-flex;align-items:center;min-height:36px;padding:8px 13px;font:15px/1.3 Inter,system-ui,sans-serif;color:#fff;text-align:left;vertical-align:middle;max-width:100%;min-width:0}
+.pcard canvas{position:absolute;image-rendering:pixelated;pointer-events:none}
+.pcard canvas.fx{z-index:2}
+.pcard .t{position:relative;z-index:1;text-shadow:0 1px 0 rgba(0,0,0,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pcard.wrap .t{white-space:normal}
+.pcard .t b{font-weight:600}
+.pcard.classic::before{content:"";position:absolute;inset:0;border-radius:9px;background:rgba(33,15,64,.95);box-shadow:0 0 0 5px rgba(191,140,255,.6)}
+.pcard.classic .t b{color:#d9b8ff}
+.pcard.sm{font-size:13px;min-height:30px;padding:6px 11px}
+.pcard.xs{font-size:11px;min-height:26px;padding:4px 16px}
+.pcard.lg{font-size:19px;min-height:48px;padding:12px 18px}
+.pseal{position:relative;display:inline-flex;align-items:center;gap:9px;max-width:100%;min-width:0}
+.pseal .fl{display:inline-flex;flex:none;position:relative;z-index:3;font-style:normal}
+.pseal .fl.l{transform:translateY(-3px)}
+.pseal .fl.r{transform:translateY(3px)}
+.ps{display:inline-flex;gap:2px;align-items:center;vertical-align:middle}
+img.psp{image-rendering:pixelated;display:block;object-fit:contain}   /* (a creature keeps its own proportions, whatever box it sits in) */
+.psp.none{display:flex;align-items:center;justify-content:center;font:400 20px var(--pq-num);color:#4a3d5c;background:#0d0a12;border:2px dashed #2c2438;box-sizing:border-box}
+.bdgi{display:inline-flex}
+
+/* ---- the bottom row: Prompts and Originals take the place of Deck and Pets ---- */
+html.has-prompts #ptabs [data-pt=deck],html.has-prompts #ptabs [data-pt=team]{display:none!important}
+#ptabs .pq-obtn,#ptabs [data-pt=prompts]{position:relative}
+#ptabs .pq-obtn{display:inline-flex;align-items:center;gap:7px}
+#ptabs .pq-dot{position:absolute;right:6px;top:6px;width:9px;height:9px;background:#ff4a4a;border:2px solid #000;font-style:normal}
+#ptabs .pq-dot[hidden]{display:none}
+.pq-panel{padding:4px 4px 0;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:auto;color:var(--pq-tx);font-family:Inter,system-ui,sans-serif}
+.pq-panel[hidden]{display:none}
+.pq-stat{display:flex;align-items:center;gap:12px;min-height:26px;font:500 16px var(--pq-disp);color:var(--pq-dim);padding:0 8px}
+.pq-stat.open,.pq-stat.warn{color:#ffe9a6}
+.pq-fz{flex:1;height:8px;background:#07050a;border:2px solid #000;position:relative}
+.pq-fz i{position:absolute;left:0;top:0;bottom:0;background:var(--pq-fl);transition:width 1s linear}
+.pq-stat b.n{font:400 26px/1 var(--pq-num);color:var(--pq-fl)}
+.pq-grid{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:4px 26px;padding:0 12px 4px}
+.pq-hh{font:500 13px var(--pq-disp);color:var(--pq-dim);letter-spacing:.05em;display:flex;align-items:center;gap:8px;height:18px}
+.pq-hh b{color:var(--pq-fl);font:400 17px var(--pq-num)}
+.pq-hh::after{content:"";flex:1;height:3px;background:repeating-linear-gradient(90deg,#38232c 0 6px,transparent 6px 9px)}
+.pq-qk{display:flex;flex-direction:column;gap:5px;padding-top:3px;min-width:0}
+.pq-rc{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);grid-template-columns:1fr 1fr;gap:5px 20px;padding-top:3px;min-width:0}
+.pq-it{display:flex;align-items:center;gap:9px;min-height:28px;min-width:0;position:relative}
+.pq-panel .pcard{min-height:28px;padding:5px 11px;font-size:13.5px;box-sizing:border-box}
+/* (the badges float beside a card everywhere else; this list is too tight for them) */
+.pq-panel .pseal .fl{display:none}
+.pq-go{display:flex;align-items:center;gap:9px;min-width:0;flex:0 1 auto;padding:0;margin:0;background:none;border:0;color:inherit;cursor:pointer;text-align:left}
+.pq-go:hover .pcard,.pq-go:focus-visible .pcard{transform:translateY(-1px);filter:brightness(1.15)}
+.pq-go:disabled{cursor:default}
+.pq-it.rest .pcard,.pq-it.rest .pq-k,.pq-it.rest .fl{opacity:.32;filter:grayscale(.7)}
+.pq-it.sent .pcard{outline:2px solid var(--pq-gd);outline-offset:6px}
+.pq-k{flex:none;width:32px;height:32px;display:flex;align-items:center;justify-content:center}
+.pq-k img{width:28px;height:28px}
+.pq-k.q{font:400 20px var(--pq-num);color:#4a3d5c;background:#0d0a12;border:2px dashed #2c2438;box-sizing:border-box}
+.pq-k .psp.none{display:none}
+.pq-by{font:500 13px var(--pq-disp);color:var(--pq-dim);display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.pq-by b{color:var(--pq-pk);font-weight:500}
+.pq-key{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font:400 20px/1 var(--pq-num);color:#241300;background:var(--pq-fl);border:2px solid #000;box-shadow:0 2px 0 #000;box-sizing:border-box}
+.pq-key.off{background:#231c30;color:#6b5d7c;box-shadow:inset 0 0 0 1px #3d3350}
+.pq-slot0{flex:1;height:32px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed #3d3350;background:none;font:500 14px var(--pq-disp);color:var(--pq-dim);cursor:pointer}
+.pq-slot0:hover{color:#ffe9a6;border-color:var(--pq-fl)}
+.pq-edit input{flex:1;min-width:0;height:34px;padding:0 10px;background:#07050a;border:2px solid #000;box-shadow:0 0 0 2px var(--pq-fl);font:14px Inter,system-ui,sans-serif;color:#fff;outline:0}
+.pq-pin{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font:400 20px/1 var(--pq-num);color:var(--pq-dim);background:var(--pq-pan3);border:2px solid #000;margin-left:auto;padding:0;cursor:pointer;box-sizing:border-box}
+.pq-pin:hover{color:#ffe9a6;border-color:var(--pq-fl)}
+.pq-pin.on{color:#241300;background:var(--pq-fl);cursor:default}
+.pq-pin.x{font-size:16px;opacity:.6}
+.pq-pin.x:hover{opacity:1}
+.pq-rest{flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 7px;font:400 18px/1 var(--pq-num);color:#cbb8f5;background:#231c30;border:2px solid #000;box-shadow:inset 0 0 0 1px #4a3d5c;white-space:nowrap}
+.pq-none{margin:6px 0;color:var(--pq-dim);font-size:13.5px}
+.pq-err{margin:0 12px 6px;color:#ffb0a0;font:500 14px var(--pq-disp)}
+.pq-out{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;color:var(--pq-dim);flex:1}
+.pq-out p{margin:0;max-width:460px}
+.pq-out b{color:#ffe9a6}
+@media (max-width:760px){ .pq-grid{grid-template-columns:1fr} .pq-grid>:nth-child(1){order:1} .pq-grid>:nth-child(3){order:2} .pq-grid>:nth-child(2){order:3;margin-top:8px} .pq-grid>:nth-child(4){order:4} .pq-rc{grid-auto-flow:row;grid-template-columns:1fr;grid-template-rows:none} .pq-panel .pseal .fl{display:none} }
+
+/* buttons */
+.pq-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;font:500 16px var(--pq-disp);color:var(--pq-tx);background:var(--pq-pan3);border:2px solid #000;box-shadow:inset 0 0 0 1px #3d3350,0 3px 0 #000;white-space:nowrap;cursor:pointer}
+.pq-btn:hover{border-color:var(--pq-fl)}
+.pq-btn.go{background:var(--pq-fl);color:#241300;box-shadow:inset 0 -3px 0 #c9781a,0 3px 0 #000;font-weight:700}
+.pq-btn.sm{height:28px;padding:0 10px;font-size:14px}
+.pq-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;font:500 15px var(--pq-disp);color:var(--pq-dim);background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);white-space:nowrap;cursor:pointer}
+.pq-chip.on{color:#241300;background:var(--pq-fl);box-shadow:none;font-weight:700}
+.pq-uses{display:inline-flex;align-items:center;gap:5px;font:400 19px/1 var(--pq-num);color:var(--pq-fl);flex:none}
+.pq-uses small{font:500 12px var(--pq-disp);color:var(--pq-dim)}
+.pq-said{font:500 13px var(--pq-disp);color:var(--pq-gd);align-self:center;margin-left:6px}
+
+/* the slot picker */
+.pq-slots{position:fixed;z-index:10050;width:320px;background:#0f0c15;border:3px solid #000;box-shadow:0 0 0 2px var(--pq-fl),0 14px 40px #000;padding:12px;display:flex;flex-direction:column;gap:8px;color:var(--pq-tx);box-sizing:border-box}
+.pq-slots .pq-ttl{font:700 16px var(--pq-disp);color:#ffe9a6}
+.pq-slots p{margin:0;font:500 12px var(--pq-disp);color:var(--pq-dim)}
+.pq-sl{display:flex;align-items:center;gap:10px;height:40px;padding:0 8px;background:var(--pq-pan);border:2px solid #000;box-shadow:inset 0 0 0 1px var(--pq-line);font:13.5px Inter,system-ui,sans-serif;color:#e9e3f2;cursor:pointer;text-align:left;min-width:0}
+.pq-sl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq-sl:hover{box-shadow:0 0 0 2px var(--pq-fl)}
+.pq-sl.e span:last-child{color:var(--pq-dim);font:500 14px var(--pq-disp)}
+
+/* ---- Originals popup ---- */
+html.pq-open{overflow:hidden}
+.pq-pop-w{position:fixed;inset:0;z-index:10000;color:var(--pq-tx);font-family:Inter,system-ui,sans-serif}
+.pq-pop-w *{box-sizing:border-box}
+.pq-dim{position:absolute;inset:0;background:rgba(5,3,9,.78)}
+.pq-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1280px,calc(100vw - 24px));height:min(810px,calc(100vh - 24px));background:#0f0c15;border:3px solid #000;box-shadow:0 0 0 2px #3a2c4a,0 20px 60px #000;display:flex;flex-direction:column}
+.pq-hd{display:flex;align-items:center;gap:14px;height:58px;padding:0 16px;border-bottom:3px solid #000;background:#17121f;flex:none}
+.pq-hd h1{font:700 24px var(--pq-disp);color:#ffe9a6;margin:0;display:flex;align-items:center;gap:10px}
+.pq-hd .pq-by{margin-left:18px;font-size:14px}
+.pq-tot{font:400 26px var(--pq-num);color:var(--pq-fl)}
+.pq-hpic{width:40px;height:40px;border:2px solid #000;margin-left:18px;display:flex;align-items:center;justify-content:center}
+.pq-hnm{font:700 20px var(--pq-disp);color:#ffe9a6}
+.pq-x{margin-left:auto;font:400 30px/1 var(--pq-num);color:var(--pq-tx);width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--pq-pan3);border:2px solid #000;cursor:pointer;padding:0}
+.pq-bd{flex:1;min-height:0;display:flex}
+.pq-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;flex:none}
+.wall{position:relative;background-color:#3a2a2c;background-image:radial-gradient(ellipse at 50% 45%,rgba(120,60,50,.5),rgba(0,0,0,.6) 70%),linear-gradient(90deg,#0b0709 2px,transparent 2px),linear-gradient(#0b0709 2px,transparent 2px);background-size:auto,48px 24px,48px 24px;box-shadow:inset 0 0 70px 20px #000}
+.pq-acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;align-items:center}
+.pq-acts .pq-btn{padding:0 11px;font-size:15px}
+.pq-sech{font:500 14px var(--pq-disp);color:var(--pq-dim);letter-spacing:.05em;display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.pq-sech small{opacity:.7}
+.pq-sech::after{content:"";flex:1;height:3px;background:repeating-linear-gradient(90deg,#38232c 0 6px,transparent 6px 9px)}
+.pq-ft{padding:14px 16px;display:flex;gap:12px;align-items:center;border-top:3px solid #000;background:#17121f}
+.pq-saved{font:500 14px var(--pq-disp);color:var(--pq-gd)}
+@media (max-width:900px){
+  .pq-bd{flex-direction:column;overflow:auto}
+}
+
+/* Originals: a gallery of tiles, each painted in its enemy's card look (Mott 2026-12-13, round 3 "B") */
+.pq-gal{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+/* (every creature card is one fixed shape, a 7:9 card, on every screen: Mott 2026-12-14) */
+.pq-gF{flex:1;overflow:auto;display:flex;flex-wrap:wrap;--cw:min(260px,calc((100vw - 64px)/2));justify-content:center;gap:84px 62px;padding:28px 40px 60px 36px;align-content:start}
+.pcard.pq-tF{display:flex;flex-direction:column;align-items:stretch;gap:0;flex:none;width:var(--cw);height:calc(var(--cw)*9/7);padding:18px 14px 20px;box-sizing:border-box;cursor:pointer;border:0;background:none;min-width:0;max-width:none;font:14px/1.3 Inter,system-ui,sans-serif;text-align:center}
+.pq-tF>span{position:relative;z-index:1}
+.pq-tF:hover,.pq-tF:focus-visible{filter:brightness(1.12);transform:translateY(-2px)}
+/* a tile's top line (Mott 2026-12-14, a trial): a badge in each corner, its oranges in the middle; its uses sit under its name */
+/* (big oranges alone at the top; the card's badges hang left and right of the first line of its name: Mott 2026-12-14) */
+.pq-tp{display:flex;justify-content:center;align-items:center}
+.pq-nb{display:inline-flex;vertical-align:middle;margin:0 4px}
+.pkl>.pq-nb{position:absolute;top:50%;transform:translateY(-50%);margin:0}
+.pkl>.pq-nb.l{right:100%;margin-right:7px}
+.pkl>.pq-nb.r{left:100%;margin-left:7px}
+.pq-tpl b.hb{padding:0 38px}
+/* its uses are not part of the card: a big number hanging off the bottom right corner (Mott 2026-12-14, his pick A, "a bit lower") */
+.pcard.pq-tF>.pq-th{position:absolute;z-index:5;right:-20px;bottom:-50px;font:400 58px/1 var(--pq-num);color:var(--pq-fl,#ffb23a);white-space:nowrap;pointer-events:none;
+  text-shadow:3px 0 0 #000,-3px 0 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 3px 0 #000,-3px 3px 0 #000,3px -3px 0 #000,-3px -3px 0 #000,0 6px 0 #000}
+.pq-th small{font:500 17px var(--pq-disp);margin-left:8px;color:#fff}
+.pq-tu{font:400 22px/1 var(--pq-num);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000}
+.pq-tu small{font:500 11px var(--pq-disp);margin-left:5px;opacity:.85}
+.pq-tF .ps{filter:drop-shadow(0 2px 0 #000)}
+.pq-tsp{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent)}
+.pq-tsp>*{filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+/* (the creature shrinks to the room the card has left for it, never over the oranges or the name) */
+/* (and it fills that room: its picture is trimmed to the creature by cards.js, then scaled to fit. Mott 2026-12-14: the wheel's card is the standard card) */
+.pq-tsp{padding:14px 18px 16px;min-width:0}
+.pq-tsp img.psp{width:100%;height:100%;aspect-ratio:auto}
+.pq-tpl{display:flex;flex-direction:column;gap:3px;padding:2px 4px 2px}
+/* (the name is big and may take two lines: Mott 2026-12-14) */
+.pq-tpl b{font:700 26px/1.1 var(--pq-disp);text-shadow:0 2px 0 #000,0 0 8px #000;white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+.pq-tF.classic .pq-tpl b{color:#d9b8ff}
+.pq-tq{font:italic 13.5px/1.3 Inter,system-ui,sans-serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000;min-height:35px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-content:center}
+.pcard.pq-tF.classic::before{border-radius:12px}
+.pq-ft .pq-acts{margin:0 0 0 auto}
+@media (max-width:760px){ .pq-gF{padding:18px} .pcard.pq-tF{padding:8px 9px 10px} .pq-tsp{padding:6px 8px 8px} .pq-tpl b{font-size:17px} .pq-tq{font-size:12px} .pq-tF .ps svg{width:24px;height:24px} .pq-nb svg{width:24px;height:24px} .pq-tpl b.hb{padding:0 29px} .pcard.pq-tF>.pq-th{font-size:38px;bottom:-34px;right:-8px} .pq-th small{font-size:13px;margin-left:5px} .pq-gF{--cw:calc((100vw - 98px)/2);gap:54px 34px;padding:18px 8px 50px} }
+
+/* Text plates (Mott 2026-12-14): words laid straight on a painted card background (Originals and maker tiles,
+   leaderboard rows) sit on a plate of that background's darkest colour (--pk, set by cards.js paint). Each piece of
+   text has its own plate, and the plate ends exactly at the letters' own edges: cards.js plates() measures every
+   line's ink and hangs a plate (.pkb>i) from its baseline. No padding anywhere. */
+.pk{font-style:inherit}
+.pkl{display:inline-block;position:relative;z-index:0;white-space:nowrap}
+.pkb{display:inline-block;position:relative;width:0;height:0;vertical-align:baseline}
+.pkb>i{position:absolute;z-index:-1;background:var(--pk,transparent);pointer-events:none}
+.bd-r .nm .by .mu.pk{margin-left:5px}
+.pcard:not(.classic) :is(.pq-tu,.pq-tpl b,.pq-tq,.nm b,.nm .q,.nm .by,.ppl,.us,.rk){text-shadow:none}
+.pcard:not(.classic) :is(.pq-tpl b,.nm b){overflow:visible;white-space:normal}
+.pcard:not(.classic) .pq-tpl{gap:5px}
+.pcard:not(.classic) .pq-tq{min-height:0;line-height:1.45;padding:1px 0 2px}
+.pcard:not(.classic) .nm{gap:6px}
+.pcard:not(.classic) .nm .q{line-height:1.45;padding:1px 0 2px}
+.pcard:not(.classic) .nm .by{opacity:1}
+.pcard:not(.classic) :is(.ppl,.us){justify-self:end}
+.pcard:not(.classic) .rk{justify-self:center}
+/* Prompts tab rows, one standard shape (Mott 2026-12-14): every prompt card is the same width with its words centred,
+   the rows are spaced apart so the frames never touch, and the extras don't change a card's width: the maker's name
+   hangs under the card's right end, and a resting timer sits over it. */
+.pq-qk{gap:15px;padding-top:8px;padding-bottom:10px}
+.pq-rc{gap:15px 26px;padding-top:8px;padding-bottom:10px}
+.pq-it{min-height:32px}
+.pq-go{flex:1 1 0}
+.pq-go>.pcard,.pq-go>.pseal{flex:1 1 0;min-width:0}
+.pq-go .pseal>.pcard{width:100%}
+.pq-go .pcard{justify-content:center}
+.pq-go .pcard .t{text-align:center}
+.pq-it>.pq-by{position:absolute;z-index:4;right:36px;top:calc(100% - 4px);font-size:11px;line-height:1;padding:1px 5px;background:#0f0c15;border:1px solid #000}
+.pq-it>.pq-by svg{width:10px;height:10px}
+.pq-it>.pq-rest{position:absolute;z-index:4;right:42px;top:50%;transform:translateY(-50%)}
+.pq-it>.pq-pin{margin-left:0}
+@media (max-width:760px){ .pq-qk,.pq-rc{gap:14px} }
+/* (a quick prompt shows its whole text, on as many lines as it takes; the panel scrolls if they don't all fit: Mott 2026-12-14) */
+.pq-qk .pq-go .pcard{height:auto;padding-top:7px;padding-bottom:7px}
+.pq-qk .pq-go .pcard .t{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+.pq-rc{align-content:start}
+/* (so a resting quick prompt still shows all its words, its timer sits on the card's top left corner instead of over the words) */
+.pq-qk{gap:20px}
+.pq-qk .pq-it>.pq-rest{top:-11px;transform:none;right:auto;left:78px;height:20px;font-size:15px;padding:0 5px}
+
+/* Prompts tab = the four quick prompts only, side by side from left to right, like the Pets tab's spots were (Mott
+   2026-12-14: no Recent list). Each one is the prompt's own card (the standard card), and tapping it enters the roulette.
+   A prompt nobody has made yet shows a blank, unmade card; an empty slot is a card-shaped "add". Phones: two by two. */
+.pq-grid{display:block;padding:0 12px 6px}
+.pq-qk{display:grid;grid-template-columns:repeat(4,minmax(0,180px));justify-content:center;gap:16px 40px;padding:16px 0 56px;align-items:start}
+.pq-qk>.pq-it{display:block;position:relative;min-height:0;min-width:0}
+.pq-qk>.pq-it>.pcard.pq-tF,.pq-qk .pq-slot0,.pq-qk>form.pq-edit{width:100%;height:auto;aspect-ratio:7/9;box-sizing:border-box}
+.pq-qk>.pq-it>.pcard.pq-tF{padding:13px 10px 13px} .pq-qk .pq-tsp{padding:6px 10px 8px} .pq-qk .pq-tF .ps svg{width:22px;height:22px}
+.pq-qk .pq-tpl b{font-size:19px} .pq-qk .pq-tq{font-size:12px}
+.pq-qk .pq-tq{-webkit-line-clamp:unset;display:block;overflow:visible}
+.pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:44px;right:-12px;bottom:-40px} .pq-qk .pq-th small{font-size:14px}
+.pq-qk>.pq-it>.pq-key{position:absolute;z-index:6;left:-9px;top:-11px;width:30px;height:30px;font-size:24px}
+.pq-qk>.pq-it>.pq-pin.x{position:absolute;z-index:6;right:-8px;top:-10px;margin:0;opacity:.85}
+.pq-qk>.pq-it>.pq-by{position:absolute;z-index:6;left:0;top:calc(100% + 8px);right:auto;border:0;background:none;padding:0;font-size:12px}
+.pq-qk>.pq-it>.pq-rest{position:absolute;z-index:6;left:50%;top:44%;right:auto;transform:translate(-50%,-50%);height:30px;font-size:22px;padding:0 9px}
+.pq-qk>.pq-it.rest>.pcard{opacity:.4;filter:grayscale(.7);cursor:default}
+.pq-qk>.pq-it.sent>.pcard{outline:2px solid var(--pq-gd);outline-offset:8px}
+/* the unmade card: a dashed blank with a question mark where the creature will be */
+.pcard.pq-tF.pq-un::before{background:#0d0a12;box-shadow:none;border:3px dashed #3d3350;border-radius:9px}
+.pq-unl{font:600 12px var(--pq-disp);font-style:normal;color:#6b5d7c;letter-spacing:.08em;text-transform:uppercase}
+.pq-unq{font:400 76px/1 var(--pq-num);color:#3d3350}
+.pq-un .pq-tsp{background:none} .pq-un .pq-tq{color:#cbbfd8}
+.pq-qk>.pq-it>.pq-key.off{left:-9px;top:-11px}
+.pq-qk .pq-slot0{flex:none;flex-direction:column;border-width:3px;border-radius:9px;font-size:15px}
+.pq-qk>form.pq-edit{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:14px;border:3px dashed var(--pq-fl);border-radius:9px}
+.pq-qk>form.pq-edit input{flex:none;width:100%;box-sizing:border-box}
+@media (max-width:760px){ .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px} .pq-qk .pq-tpl b{font-size:17px} .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .pq-unq{font-size:56px} }
+
+/* Customize: the card being dressed, as the standard card */
+
+/* ================= Customize card v2 (Mott 2026-12-14; mockup https://claude.ai/artifact/T4xZ6HJLF2cdZdsRTizF8F) =================
+   The card is huge and in the middle of the wall. Three stone buttons beside it hold just the frame, the background and
+   the effect, each with an arm that reaches the part it changes. A button opens a tray with only that part's options,
+   each shown as the part alone (a frame on a blank ghost card, a bare background, an effect playing round a ghost card).
+   Only looks the player owns are listed. Colour is a row of chips under the card; a badge is changed by tapping its spot
+   beside the name. Opening and closing slide: the tray pushes in, the card and buttons lean into the move and settle. */
+.cc-w{flex:1;min-width:0;min-height:0;display:flex;container-type:size}
+.cc *{box-sizing:border-box}
+
+/* ---- the screen: one wall, the card in the middle of it ---- */
+.cc{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.cc-wall{flex:1;min-height:0;display:flex;align-items:stretch;overflow:hidden}
+.cc-main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative}
+.cc-cl{position:relative;display:flex;align-items:center;gap:var(--arm)}
+.cc{--big:380px;--arm:66px;--tag:104px;--ease:cubic-bezier(.3,1.25,.45,1);--dur:.5s}
+.cc-tags{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;width:var(--tag);padding:8px 0 8px;gap:16px;position:relative;z-index:3}
+.cc-cardw{position:relative}
+#ccbig{display:flex;justify-content:center}
+svg.cc-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.cc-lines path{fill:none;stroke-linejoin:miter;shape-rendering:crispEdges}
+.cc-lines .o{stroke:#000;stroke-width:8}
+.cc-lines .i{stroke:#6d5b86;stroke-width:4;transition:stroke .15s}
+.cc-lines g.on .i{stroke:#ffb23a}
+.cc-lines rect.d{fill:#6d5b86;stroke:#000;stroke-width:2;transition:fill .15s}
+.cc-lines g.on rect.d{fill:#ffb23a}
+.cc-lines g:not(.on) rect.d{animation:ccp 1.6s steps(2) infinite}
+@keyframes ccp{50%{fill:#fff}}
+
+/* a part's button: a stone plate holding just the part itself, and an arm that reaches the card */
+.cc-tag{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:12px 0;cursor:pointer;
+  background:#1b1526;border:3px solid #000;box-shadow:inset 0 0 0 2px #3d3350,inset 0 -6px 0 rgba(0,0,0,.35),0 5px 0 #000;transition:transform .12s,box-shadow .12s}
+.cc-tag:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 2px #ffb23a,inset 0 -6px 0 rgba(0,0,0,.35),0 7px 0 #000}
+.cc-tag:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #ffb23a,0 2px 0 #000}
+.cc-tag.on{background:#2a1f10;box-shadow:inset 0 0 0 3px #ffb23a,inset 0 -6px 0 rgba(0,0,0,.35),0 5px 0 #000,0 0 22px rgba(255,178,58,.45)}
+.cc-tag .sm{flex:none;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.cc-pc.sm.frame,.cc-pc.sm.effect{margin:-14px -16px}
+.cc-pc.sm.bg{border-width:2px;box-shadow:0 3px 0 #000}
+
+/* the big card */
+.cc .pcard.pq-tF.cc-big{--cw:var(--big);cursor:default;padding:calc(var(--big)*.07) calc(var(--big)*.055) calc(var(--big)*.075)}
+.cc .pcard.pq-tF.cc-big:hover{transform:none;filter:none}
+.cc-big .pq-tpl b{font-size:calc(var(--big)*.1)}
+.cc-big .pq-tq{font-size:calc(var(--big)*.05)}
+.cc-big .pq-tpl b.hb{padding:0 calc(var(--big)*.16)}
+.cc-big .pq-nb svg{width:calc(var(--big)*.13);height:calc(var(--big)*.13)}
+.cc-big .ps svg{width:calc(var(--big)*.105);height:calc(var(--big)*.105)}
+.cc-big .pq-tsp{padding:calc(var(--big)*.05) calc(var(--big)*.07)}
+.cc .pcard.pq-tF.cc-big>.pq-th{font-size:calc(var(--big)*.2);right:calc(var(--big)*-.07);bottom:calc(var(--big)*-.16)}
+.cc-big .pq-th small{font-size:calc(var(--big)*.055)}
+.cc-big .pq-nb{cursor:pointer;pointer-events:auto}
+.cc-big .cc-b0{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--big)*.12);height:calc(var(--big)*.12);border-radius:50%;border:3px dashed rgba(255,255,255,.75);background:rgba(0,0,0,.45);color:#fff;font:700 calc(var(--big)*.07)/1 Inter,sans-serif}
+.cc-big .pq-nb:hover{filter:brightness(1.3)}
+.cc-big .pq-nb.sel .cc-b0,.cc-big .pq-nb.sel svg{outline:3px solid #ffb23a;outline-offset:3px;border-radius:50%}
+
+/* colours: a row of chips under the card */
+.cc-sw{display:flex;gap:6px;justify-content:center;margin-top:calc(var(--big)*.2);margin-left:calc(var(--tag) + var(--arm));position:relative;z-index:3}
+.cc-main>.cc-sw{transition:none}
+.cc-sw button{width:26px;height:26px;border:3px solid #000;padding:0;cursor:pointer;box-shadow:0 3px 0 #000}
+.cc-sw button:hover{transform:translateY(-2px)}
+.cc-sw button.on{box-shadow:0 0 0 3px #fff,0 3px 0 #000}
+.cc-sw .cl{background:linear-gradient(135deg,#210f40 50%,#bf8cff 50%)}
+
+/* ---- the tray: the options for ONE part, each shown as the whole card ---- */
+.cc-tray{flex:0 0 0;width:0;min-width:0;overflow:hidden;display:flex;justify-content:flex-start;background:rgba(9,6,13,.86);box-shadow:-3px 0 0 #000;transition:flex-basis var(--dur) var(--ease)}
+.cc.open .cc-tray{flex-basis:50%}
+.cc-tin{flex:none;width:50cqw;display:flex;flex-direction:column;min-height:0;transform-origin:0 50%}
+/* the slide: the tray pushes in from the right, the card and its buttons are pushed left, lean into the move and settle; closing pulls it all back */
+.cc-cl{transform-origin:50% 80%}
+.cc-cl.lean-l{animation:ccleanl var(--dur) var(--ease) both}
+.cc-cl.lean-r{animation:ccleanr var(--dur) var(--ease) both}
+@keyframes ccleanl{0%{transform:rotate(0)}30%{transform:rotate(-1.8deg)}68%{transform:rotate(.6deg)}100%{transform:rotate(0)}}
+@keyframes ccleanr{0%{transform:rotate(0)}30%{transform:rotate(1.8deg)}68%{transform:rotate(-.6deg)}100%{transform:rotate(0)}}
+.cc-tin.in{animation:cctin var(--dur) var(--ease) both}
+.cc-tin.out{animation:cctout .34s ease-in both}
+.cc-tin.swapin .cc-opts,.cc-tin.swapin .cc-th h2{animation:ccswapin .28s ease-out both}
+@keyframes cctin{0%{transform:translateX(90px) rotate(3deg);opacity:0}45%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes cctout{0%{transform:none;opacity:1}100%{transform:translateX(90px) rotate(3deg);opacity:0}}
+@keyframes ccswapin{0%{transform:translateX(26px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){ .cc-cl,.cc-tin,.cc-tin *{animation:none!important} .cc-tray{transition:none} }
+.cc-th{display:flex;align-items:center;gap:12px;padding:16px 20px 12px;flex:none}
+.cc-th h2{margin:0;font:700 28px var(--pq-disp);color:#ffe9a6}
+.cc-th span{font:500 14px Inter,system-ui,sans-serif;color:#a898b8}
+.cc-th .pq-x{margin-left:auto}
+.cc-opts{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;justify-content:center;gap:46px 44px;padding:40px 24px 40px}
+.cc-opt{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;background:none;border:0;padding:0;cursor:pointer;position:relative;min-width:128px;transition:transform .12s,opacity .12s}
+.cc-pc{image-rendering:pixelated;display:block}
+.cc-pc.bg{border:3px solid #000;box-shadow:0 4px 0 #000}
+.cc-pc.frame,.cc-pc.effect{margin:-14px -8px}
+.cc-opt>span.nm{font:600 14px Inter,system-ui,sans-serif;color:#e4dcee;padding:3px 10px;border:2px solid transparent}
+.cc-opt:hover{transform:translateY(-4px)} .cc-opt:hover>span.nm{color:#fff}
+/* the one the card wears: lifted, ringed in yellow, a yellow name plate and a "Wearing" flag; the rest sit back a little */
+.cc-opt.on{transform:scale(1.12)}
+.cc-opt.on::before{content:"";position:absolute;left:-12px;right:-12px;top:-14px;bottom:-10px;border:4px solid #ffb23a;background:rgba(255,178,58,.1);box-shadow:0 0 0 3px #000,0 0 26px rgba(255,178,58,.55);pointer-events:none}
+.cc-opt.on>span.nm{color:#241300;background:#ffb23a;border-color:#000;font-weight:800;position:relative}
+.cc-opt .on-chip{position:absolute;top:-27px;left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap;font:800 10.5px Inter,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;background:#ffb23a;color:#241300;padding:2px 8px;border:3px solid #000}
+.cc-more{flex-basis:100%;text-align:center;margin:4px 0 0;font:500 14px Inter,system-ui,sans-serif;color:#a898b8}
+.cc-more a{color:#ffb23a;text-decoration:none;font-weight:600}
+.cc-bopts{gap:22px 22px;--cw:0}
+.cc-bd{display:flex;flex-direction:column;align-items:center;gap:8px;width:150px;padding:16px 8px 12px;background:#14101b;border:3px solid #000;box-shadow:inset 0 0 0 2px #2c2438;cursor:pointer;position:relative}
+.cc-bd b{font:600 15px Inter,sans-serif;color:#fff} .cc-bd small{font:400 12.5px/1.3 Inter,sans-serif;color:#a898b8;text-align:center}
+.cc-bd.on{box-shadow:inset 0 0 0 2px #ffb23a,0 0 18px rgba(255,178,58,.4)}
+.cc-bd:hover{transform:translateY(-2px)}
+
+@container (max-width:1150px){ .cc{--big:300px;--arm:44px;--tag:96px} .cc-opts{gap:42px 30px;padding:38px 12px 30px} }
+@container (max-height:700px){ .cc{--big:290px} }
+
+/* ---- phone: card on top, the three buttons in a row under it pointing up, options slide along the bottom ---- */
+@container (max-width:820px){
+  .cc{--big:min(50cqw,30cqh);--tag:auto;--arm:0px}
+  .cc-big>.pq-th{display:none}
+  .cc-sw{margin:12px 0 0}
+  .cc-wall{flex-direction:column}
+  .cc-main{flex:1 1 0;justify-content:center;padding-top:6px;min-height:0}
+  .cc-cl{flex-direction:column-reverse;gap:28px;align-items:center;width:100%}
+  .cc-tags{flex-direction:row;justify-content:center;width:100%;padding:0 10px;gap:22px;align-self:auto}
+  .cc-tag{flex:0 0 auto;width:76px;padding:7px 0}
+  .cc-tag .sm{zoom:.62}
+  .cc-sw{gap:4px} .cc-sw button{width:21px;height:21px;border-width:2px}
+  .cc-tray{flex:0 0 0;width:100%;height:0;box-shadow:0 -3px 0 #000}
+  .cc.open .cc-tray{flex-basis:40%}
+  .cc-tin{width:100%;height:100%}
+  .cc-th{padding:8px 12px 2px} .cc-th h2{font-size:20px}
+  .cc-opts{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;gap:40px;padding:36px 30px 10px;align-items:center}
+  .cc-opt{flex:none} .cc-opt.on{transform:scale(1.04)}
+  .cc-more{flex:none;flex-basis:auto;align-self:center;max-width:140px}
+  .cc-bd{flex:none;width:120px}
+  .cc .pq-ft{padding:8px 10px;gap:8px} .cc .pq-ft .pq-btn{height:32px;font-size:14px;padding:0 9px}
+}
+
+/* switching a part: the card flashes white and lands with a small pop, and the arm of the part that changed lights up */
+#ccbig.swap .cc-big{animation:ccswap .34s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes ccswap{0%{transform:scale(.94);filter:brightness(3) saturate(.2)}35%{filter:brightness(1.5)}60%{transform:scale(1.035)}100%{transform:scale(1);filter:none}}
+.cc-lines g.zap .i{animation:cczap .45s steps(3) both} .cc-lines g.zap rect.d{animation:cczapd .45s steps(3) both}
+@keyframes cczap{0%{stroke:#fff}100%{stroke:#ffb23a}} @keyframes cczapd{0%{fill:#fff;transform:scale(1.8);transform-box:fill-box;transform-origin:center}100%{fill:#ffb23a;transform:none}}
+@media (prefers-reduced-motion:reduce){ #ccbig.swap .cc-big,.cc-lines g.zap .i,.cc-lines g.zap rect.d{animation:none} }
+.cc-bn{height:62px;display:flex;align-items:center} .cc-bn .cc-b0{display:block;width:44px;height:44px;border-radius:50%;border:3px dashed rgba(255,255,255,.6);background:rgba(0,0,0,.45)}
+@media (max-width:760px){ .pq-hd:has(.pq-hnm) h1{font-size:0;gap:0} .pq-hd .pq-hnm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} .pq-hd .pq-hpic{margin-left:4px;flex:none} }

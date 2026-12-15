@@ -1,0 +1,122 @@
+/* The card wheel (maker page). See wheel.js. A torch-lit hall: a pool of light on a stone floor, the cards riding a
+   wheel seen from outside, Copy and Share floating under the card in front. */
+.wk{margin:18px calc(50% - 50vw) 0;overflow:hidden}
+.wk-stage{--cw:min(270px,60vw);--sw:calc(var(--cw)*.84);position:relative;height:clamp(540px,calc(100vh - 300px),700px);display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+@media (max-height:760px){ .wk-stage{--cw:min(230px,56vw);height:clamp(480px,calc(100vh - 260px),700px)} }
+.wk-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;background:radial-gradient(60% 46% at 50% 42%,rgba(255,178,58,.16),transparent 70%),linear-gradient(transparent 0 58%,rgba(0,0,0,.35) 58%)}
+.wk-bg::after{content:"";position:absolute;left:-50%;right:-50%;top:58%;height:80%;transform-origin:50% 0;transform:perspective(420px) rotateX(62deg);
+  background:radial-gradient(40% 60% at 50% 0,rgba(255,178,58,.22),transparent 70%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 2px,transparent 2px 64px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 64px),#120d1a;
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.wk-wheel{position:relative;z-index:2;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:54px 0 64px;margin-top:-56px;scrollbar-width:none;-webkit-overflow-scrolling:touch;cursor:grab;outline:none}
+.wk-wheel::-webkit-scrollbar{display:none}
+.wk-wheel img{-webkit-user-drag:none;user-select:none}
+.wk-pad{flex:none;width:calc(50% - var(--sw)/2)}
+.wk-slot{flex:none;width:var(--sw);min-width:0;scroll-snap-align:center;display:flex;justify-content:center;position:relative}
+.wk-card{flex:none;width:var(--cw);will-change:transform;transform-origin:50% 50%}
+.wk-card .pcard.pq-tF{width:var(--cw);height:calc(var(--cw)*9/7);display:flex}
+.wk-card .pcard.pq-tF:hover,.wk-card .pcard.pq-tF:focus-visible{transform:none;filter:none}
+body.wk-grab,body.wk-grab .wk-wheel{cursor:grabbing;user-select:none}
+/* the cards hover in place, each on its own slow beat */
+@keyframes wkfloat{0%,100%{translate:0 -5px}50%{translate:0 6px}}
+.wk-card .pcard.pq-tF{animation:wkfloat 4.6s ease-in-out infinite;animation-delay:var(--fd,0s)}
+.wk-arrow{position:absolute;z-index:200;top:50%;margin-top:-62px;width:56px;height:68px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;cursor:pointer;color:#ffb23a;opacity:.9;filter:drop-shadow(0 3px 0 #000);transition:transform .12s,opacity .12s}
+.wk-arrow svg{width:28px;height:44px;shape-rendering:crispEdges}
+.wk-arrow:hover{opacity:1;transform:scale(1.15)}
+.wk-arrow:active{transform:scale(.92)}
+.wk-arrow.l{left:max(12px,calc(50% - 600px))}.wk-arrow.r{right:max(12px,calc(50% - 600px))}
+.wk-stage.one .wk-arrow{display:none}
+@media (max-width:640px){ .wk-arrow{display:none} }
+.wk-under{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 12px 10px;margin-top:-12px;position:relative;z-index:3}
+.wk-count{font:500 12px 'Pixelify Sans',monospace;color:#6b5d7c;letter-spacing:.06em;min-height:14px}
+.wk-hint{font:500 12px 'Pixelify Sans',monospace;color:#a898b8}
+/* Copy and Share float in the air under the card in front (upright, facing you), each bobbing on its own beat with a
+   shadow on the floor; they leave with their card and arrive with the next. Copy is the main action: the yellow one. */
+.wk-floor{position:absolute;z-index:150;left:0;right:0;top:calc(50% - 28px + var(--cw)*.643 + 54px);display:flex;justify-content:center;pointer-events:none;transition:opacity .15s}
+.wk-plates{display:flex;gap:26px;transition:opacity .16s linear}
+.wk-plates.away .wk-plate{pointer-events:none}
+@keyframes wkbob{0%,100%{translate:0 -4px}50%{translate:0 5px}}
+@keyframes wkbobS{0%,100%{translate:0 4px;opacity:.7;scale:.82 .9}50%{translate:0 -5px;opacity:1;scale:1 1}}
+.wk-plate{position:relative;pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:132px;padding:13px 18px 12px;font:700 21px/1 'Pixelify Sans',monospace;letter-spacing:.04em;color:#ffd98a;
+  background:linear-gradient(#4a3f58,#33293f 60%,#2a2134);border:3px solid #0a070e;border-radius:3px;
+  box-shadow:0 5px 0 #17111e,0 5px 0 3px #0a070e,0 0 26px rgba(255,178,58,.22),inset 0 2px 0 rgba(255,255,255,.16),inset 0 -3px 0 rgba(0,0,0,.35);
+  text-shadow:0 2px 0 #1a1208,0 0 10px rgba(255,178,58,.55);transition:transform .08s,box-shadow .08s,filter .12s;animation:wkbob 3.8s ease-in-out infinite}
+.wk-plate+.wk-plate{animation-delay:-1.3s}
+.wk-plate::after{content:"";position:absolute;left:2%;right:2%;top:calc(100% + 22px);height:20px;border-radius:50%;background:radial-gradient(closest-side,#000 0,rgba(0,0,0,.92) 45%,rgba(0,0,0,0) 100%);pointer-events:none;animation:wkbobS 3.8s ease-in-out infinite;animation-delay:inherit}
+.wk-plate svg{width:20px;height:20px;filter:drop-shadow(0 2px 0 #1a1208)}
+.wk-plate:hover{filter:brightness(1.18)}
+.wk-plate:active{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 #17111e,0 1px 0 3px #0a070e,0 0 30px rgba(255,178,58,.4),inset 0 2px 0 rgba(255,255,255,.1),inset 0 -3px 0 rgba(0,0,0,.35)}
+.wk-plate.go{color:#1a1208;background:linear-gradient(#ffc95e,#ffb23a 60%,#f09c1e);text-shadow:0 1px 0 rgba(255,255,255,.35);box-shadow:0 5px 0 #a8650c,0 5px 0 3px #0a070e,0 0 30px rgba(255,178,58,.45),inset 0 2px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.18)}
+.wk-plate.go svg{filter:none}
+.wk-plate.go:active{box-shadow:0 1px 0 #a8650c,0 1px 0 3px #0a070e,0 0 34px rgba(255,178,58,.6),inset 0 2px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.18)}
+@media (max-width:640px){ .wk-plate{min-width:112px;font-size:18px;padding:11px 12px 10px} .wk-plates{gap:16px} .wk-floor{top:calc(50% - 28px + var(--cw)*.643 + 46px)} }
+/* a card is flipped: its floating buttons, the arrows and the hint step out of the way */
+body.wk-flipped .wk-floor,body.wk-flipped .wk-arrow,body.wk-flipped .wk-under{opacity:0;pointer-events:none}
+body.wk-flipped .wk-floor .wk-plate{pointer-events:none}
+.wk-btns{display:flex;gap:10px}
+.wk-btn{display:inline-flex;align-items:center;gap:7px;font:600 16px 'Pixelify Sans',monospace;color:#241300;background:#ffb23a;border:2px solid #000;box-shadow:0 3px 0 #000;padding:8px 16px;cursor:pointer;text-decoration:none}
+.wk-btn.alt{color:#ead9ae;background:#231c30;box-shadow:0 3px 0 #000,inset 0 0 0 1px #4a3d5c}
+.wk-btn svg{width:16px;height:16px}
+/* the flip */
+.wk-flip{position:fixed;inset:0;z-index:500;background:rgba(5,3,8,0);transition:background .5s;perspective:1500px}
+.wk-flip.open{background:rgba(5,3,8,.86)}
+.wk-fl{position:absolute;left:0;top:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.9,.3,1);cursor:pointer}
+.wk-ff,.wk-fb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wk-ff>.pcard{transform-origin:0 0}
+/* the back: the same card turned over (its frame, background and effect, painted by cards.js), each thing on its own dark plate */
+.wk-fb{transform:rotateY(180deg);cursor:default;--pkb:color-mix(in srgb,var(--pk,#14101b) 90%,transparent)}
+.wk-bk{position:absolute;inset:0;display:block;padding:0;min-height:0;max-width:none}
+.wk-bc{position:absolute;inset:0;z-index:3;box-sizing:border-box;padding:var(--pad,30px);display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:none;text-align:center}
+.wk-bc::-webkit-scrollbar{display:none}
+.wk-sec,.wk-st div{background:var(--pkb);border:2px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.wk-sec{position:relative;padding:10px 12px}
+.wk-sec h3{margin:-10px -12px 8px;padding:4px 10px 3px;font:700 13px/1 'Pixelify Sans',monospace;letter-spacing:.1em;text-transform:uppercase;text-align:left;color:#120c06;background:var(--cl,#9a6bff)}
+.wk-id{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 34px 9px}
+.wk-or{display:flex;justify-content:center} .wk-or svg{width:24px;height:24px}
+.wk-nm{font:700 28px/1.05 'Pixelify Sans',monospace;color:var(--cl,#d9b8ff);text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 0 #000}
+.wk-q{font:italic 15px/1.3 Inter,sans-serif;color:#fff}
+.wk-by{font:500 12px 'Pixelify Sans',monospace;color:#b9aec6} .wk-by i{font-style:normal;color:#fff}
+.wk-st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.wk-st div{padding:7px 4px 6px}
+.wk-st b{display:block;font:400 34px/.9 'Jersey 15',monospace;color:#ffb23a;text-shadow:0 2px 0 #000}
+.wk-st span{font:600 11px 'Pixelify Sans',monospace;color:#d8cde6;text-transform:uppercase;letter-spacing:.08em}
+.wk-mv{display:flex;flex-direction:column;gap:7px;text-align:left}
+.wk-mv b{display:block;font:700 15px/1.15 'Pixelify Sans',monospace;color:#fff}
+.wk-mv span{font:13px/1.3 Inter,sans-serif;color:#d8cde6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.wk-bd{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center}
+.wk-bd span{display:flex;flex-direction:column;align-items:center;gap:3px;width:74px}
+.wk-bd svg{width:50px;height:auto}
+.wk-bd i{font:600 11px/1.1 'Pixelify Sans',monospace;font-style:normal;color:#ead9ae}
+.wk-fb .wk-btns{margin-top:auto;padding-top:2px;justify-content:center}
+.wk-x{position:absolute;z-index:5;right:calc(var(--pad,30px) + 4px);top:calc(var(--pad,30px) + 4px);width:30px;height:30px;font:400 24px/1 'Jersey 15',monospace;color:#ead9ae;background:rgba(0,0,0,.5);border:2px solid #000;cursor:pointer;padding:0}
+/* the creature dances beside the flipped card (a stand-in for the dance it does when it kills you) */
+.wk-dance{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s .1s}
+.wk-flip.open .wk-dance{opacity:1;transition:opacity .35s .45s}
+.wk-dance::before{content:"";position:absolute;left:-30%;right:-30%;top:-25%;bottom:-25%;background:radial-gradient(closest-side,var(--gl,rgba(154,107,255,.4)),transparent 72%)}
+.wk-dance img.psp,.wk-dance span.psp{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;transform-origin:50% 100%;animation:wkdance .92s linear infinite;filter:drop-shadow(0 6px 0 rgba(0,0,0,.5))}
+.wk-dance i{position:absolute;left:18%;right:18%;bottom:-7%;height:11%;border-radius:50%;background:rgba(0,0,0,.6);animation:wkshadow .46s ease-in-out infinite alternate}
+@keyframes wkdance{0%{transform:translateY(0) rotate(-9deg) scale(1.08,.9)}12%{transform:translateY(-16%) rotate(-9deg) scale(.95,1.07)}25%{transform:translateY(-22%) rotate(-4deg) scale(.97,1.04)}38%{transform:translateY(-10%) rotate(4deg) scale(1,1)}
+  50%{transform:translateY(0) rotate(9deg) scale(1.08,.9)}62%{transform:translateY(-16%) rotate(9deg) scale(.95,1.07)}75%{transform:translateY(-22%) rotate(4deg) scale(.97,1.04)}88%{transform:translateY(-10%) rotate(-4deg) scale(1,1)}100%{transform:translateY(0) rotate(-9deg) scale(1.08,.9)}}
+@keyframes wkshadow{from{transform:scale(1);opacity:.75}to{transform:scale(.72);opacity:.4}}
+.wk-dance canvas{filter:drop-shadow(0 6px 0 rgba(0,0,0,.45))}
+@media (prefers-reduced-motion:reduce){ .wk-card .pcard.pq-tF,.wk-plate,.wk-plate::after,.wk-dance img,.wk-dance i{animation:none} .wk-fl{transition-duration:.01s} }
+/* on a phone the wheel's card is far bigger than a gallery card (two to a row there), so its parts keep their size */
+@media (max-width:760px){ .wk-card .pq-tsp,.wk-ff .pq-tsp{padding:12px 14px 12px} .wk-card .pcard.pq-tF>.pq-th,.wk-ff .pcard.pq-tF>.pq-th{font-size:48px;right:-14px;bottom:-42px} .wk-card .pq-th small,.wk-ff .pq-th small{font-size:15px;margin-left:7px} }
+/* the maker's name sits compact above the wheel, so the wheel is on screen without scrolling */
+#maker{padding-top:20px;padding-bottom:0}
+#maker .crumb{margin-bottom:8px}
+#maker .bd-mh{margin:0;gap:14px;flex-wrap:nowrap}
+#maker .av.big{width:60px;height:60px;font-size:34px}
+#maker .bd-mn{gap:4px}
+#maker .bd-mn h1{font-size:30px;margin:0}
+#maker .bd-medals{gap:6px} #maker .bd-medals svg{width:30px;height:auto}
+#maker .bd-tiles div{padding:5px 10px} #maker .bd-tiles b{font-size:24px}
+@media (max-width:760px){ #maker{padding-top:12px} #maker .bd-mh{flex-wrap:wrap;gap:10px} #maker .av.big{width:46px;height:46px;font-size:26px} #maker .bd-mn h1{font-size:24px} #maker .bd-medals svg{width:24px}
+  #maker .bd-mh .bd-tiles{gap:6px} #maker .bd-tiles div{padding:3px 8px;display:flex;align-items:baseline;gap:6px} #maker .bd-tiles b{font-size:20px} #maker .bd-tiles span{font-size:11px}
+  .wk{margin-top:6px} .wk-stage{height:clamp(470px,calc(100vh - 270px),640px)} .wk-hint{display:none} }
+@media (max-width:760px){ .wk-nm{font-size:22px} .wk-q{font-size:14px} .wk-st b{font-size:28px} .wk-bd{gap:4px 6px} .wk-bd span{width:62px} .wk-bd svg{width:40px} .wk-bd i{font-size:10px} .wk-bc{gap:7px} .wk-sec{padding:8px 10px} .wk-sec h3{margin:-8px -10px 6px} .wk-id{padding:8px 30px 7px;gap:3px} }
+/* (the small titles on the back are in the plain text face, not the pixel one: easier to read at that size. Mott 2026-12-14) */
+.wk-sec h3{font:800 13px/1 Inter,system-ui,sans-serif;letter-spacing:.09em;padding:5px 10px 4px}
+.wk-mv b{font:700 15px/1.2 Inter,system-ui,sans-serif}
+.wk-bd i{font:600 12px/1.15 Inter,system-ui,sans-serif}
+.wk-st span{font:700 11px Inter,system-ui,sans-serif}
+@media (max-width:760px){ .wk-bd i{font-size:11px} }

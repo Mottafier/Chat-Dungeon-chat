@@ -14,6 +14,8 @@
 (function(){
   'use strict';
   var D = window.CDDaily = {};
+  var chat = null, game = null;   /* browser-chat.js's CDChat and the game, handed over by the page: on the live site neither is on window */
+  D.chat = function(c){ chat = c; }; D.game = function(u){ game = u; };
   var cfg = { url: '', key: '', who: function(){ return ''; } };
   var today = null;        /* get_daily's answer: {day, date_et, seed, guardians, weapons, seconds_left, ...} */
   var resetAt = 0;         /* Date.now() when the day turns over (from the server's seconds_left, not this computer's clock) */
@@ -30,7 +32,7 @@
         if(!r.ok){ var e2 = new Error((j && j.message) || ('error ' + r.status)); e2.status = r.status; throw e2; } return j; }); });
   }
   function login(){ var n = ''; try{ n = String(cfg.who() || '').toLowerCase(); }catch(e){} return /^[a-z0-9_]{3,25}$/.test(n) ? n : ''; }
-  function key(fresh){ var n = login(); return n && window.CDChat && CDChat.streamKey ? CDChat.streamKey(n, fresh) : Promise.resolve(''); }
+  function key(fresh){ var n = login(); var c = chat || window.CDChat; return n && c && c.streamKey ? c.streamKey(n, fresh) : Promise.resolve(''); }
   /* a call with the stream key; a refused key gets a new one once */
   function keyed(name, args){
     return key(false).then(function(k){ if(!k) throw new Error('no stream key');
@@ -90,7 +92,7 @@
              firstTry: !!m.first_try };
   }
   function tell(){
-    var u = window.unityInstance, m = msg(); if(!u || !bridgeUp || !m) return;
+    var u = game || window.unityInstance, m = msg(); if(!u || !bridgeUp || !m) return;
     try{ u.SendMessage('TerminalModelSpawner', 'BridgeIn', JSON.stringify({ id: ++seq, line: JSON.stringify(m) })); }catch(e){ log('tell: ' + e); }
   }
 

@@ -14,12 +14,16 @@
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
   var p=new URLSearchParams(h.indexOf('access_token=')>=0?h.slice(1):q.slice(1)), st=p.get('state')||'', sv=localStorage.getItem('cdTwState')||'', back='/';
   localStorage.removeItem('cdTwState');
-  /* (the small sign-in window, twitch-sign.js: the token goes to the page that opened it, through localStorage, and the window closes) */
-  var pop=localStorage.getItem('cdTwPop')||''; localStorage.removeItem('cdTwPop'); pop=!!(st&&st===sv&&pop===st);
-  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er&&!(pop&&er==='access_denied')) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
-  if(pop){ location.replace('/twitch-done.html'); return; }
+  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
   localStorage.removeItem('cdTwBack'); if(!/^\/(live\/[A-Za-z0-9_]{3,25}\/?|access(\.html)?)?$/.test(back)) back='/';
-  localStorage.removeItem('cdTwPopup');   /* (an older build's window flag) */
+  /* Twitch's sign-in ran in its own small window (2026-12-12, Mott: no box in between, and the loaded game survives):
+     tell the homepage that opened it and close */
+  if(back==='/'&&window.opener&&window.opener!==window&&localStorage.getItem('cdTwPopup')){ localStorage.removeItem('cdTwPopup');
+    try{ window.opener.postMessage({cd:'twdone'},location.origin); }catch(e){} document.documentElement.style.display='none'; window.close(); return; }
+  /* the small window came back but lost track of the page that opened it (a brand-new Twitch account goes through
+     sign-up / email-code screens on Twitch first, 2026-12-15): it stays open as the homepage and signs in right here
+     (the homepage finishes any saved Twitch token on load), and the page that opened it sees the token too ('storage') */
+  localStorage.removeItem('cdTwPopup');
   if(back!=='/'){ location.replace(back); return; }
   history.replaceState(null,'','/'); }catch(e){} })();
 /* old links to the root with ?channel=name go to that streamer's page */
@@ -405,7 +409,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   html:not(.touch) .game.paused .play{display:grid}
   html:not(.touch) .game.paused .unity{pointer-events:none}
   /* the game's settings open: they take the middle and the clicks, the live dungeons step aside */
-  html:not(.touch) body.gset .play{display:none}
+  html:not(.touch) body.gset .game .play{display:none}   /* (.game makes it beat .game.paused .play above: the paused tint must not sit over the settings) */
   html:not(.touch) body.gset .game .unity{pointer-events:auto}   /* (beats .game.paused .unity above: the settings must take clicks while paused) */
   html:not(.touch) body.gset .strip{transform:translateY(110%)}
   /* the words over the game, in three places (2026-12-12, Mott). --u is the one size everything here scales by:
@@ -509,7 +513,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   <div class="am" id="am" hidden>
     <button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account"><span data-px="user:18"></span><span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span></button>
     <div class="amenu" id="amenu" role="menu" hidden>
-      <a role="menuitem" href="#shop" data-shop="collection" id="mpets" hidden><span data-px="egg:18"></span>Pets</a>
       <a role="menuitem" href="#shop" data-shop="custom"><span data-px="palette:18"></span>Customize</a>
       <a role="menuitem" href="#shop" data-shop="quests" id="mquests" hidden><span data-px="scroll:18"></span>Quests<i class="dot" id="mqdot" hidden></i></a>
       <a role="menuitem" href="#shop" data-shop="account"><span data-px="gear:18"></span>Account</a>
@@ -593,22 +596,29 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 <nav class="foot2" aria-label="About this site"><span><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></span><span><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></span></nav>
 
 <script src="browser-chat.js"></script>
-<script src="twitch-sign.js"></script>
 <script src="daily.js"></script>
 <script>
 (function(){
   var ON={"url": "https://qxjrcdkiygobzhjvopvl.supabase.co", "key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA", "room": "MOTT", "twitch": "mottafierr"};
-  if(window.CDChat) CDChat.setup(ON.url,ON.key);   /* (the browser game's chat: browser-chat.js) */
+  /* Kept out of the browser console (2026-12-14, Mott): on the live site this page takes the game's chat (browser-chat.js
+     CDChat: line, notice, part, start, streamKey...) and the game itself (unityInstance, below) for itself and leaves
+     neither on window, so nobody can type made-up chat lines or game messages into them from the console. A copy looked
+     at on this computer (localhost: the preview's F3 test chat, the test harnesses) keeps both where they were. It only
+     raises the bar: what a stream key may do is decided by the server. */
+  var OPEN=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), CDChat=window.CDChat;
+  if(!OPEN&&CDChat){ try{ delete window.CDChat; }catch(e){} if(window.CDChat) window.CDChat=undefined; }
+  if(CDChat&&window.CDDaily&&CDDaily.chat) CDDaily.chat(CDChat);   /* (daily.js asks it for the stream key) */
+  if(CDChat) CDChat.setup(ON.url,ON.key);   /* (the browser game's chat: browser-chat.js) */
   /* the Daily Dungeon: today's dungeon and the signed-in streamer's lives, to the game and to the page (daily.js) */
   if(window.CDDaily) CDDaily.setup(ON.url,ON.key,function(){ return load('cdTok')&&!load('cdGuest')?String(load('cdTokName')).toLowerCase():''; });
   /* Twitch turned the Chat Dungeon bot away in the streamer's own chat (2026-12-09: nobody saw it). 'grant': this sign-in
      never let the bot's app post, so signing in again fixes it; either way modding the bot does. 'ok': a line went through. */
-  if(window.CDChat) CDChat.onBot=function(kind,ch){ var at=document.getElementById('botnote'), old=document.getElementById('dbotnote');
+  if(CDChat) CDChat.onBot=function(kind,ch){ var at=document.getElementById('botnote'), old=document.getElementById('dbotnote');
     if(old) old.remove(); if(kind==='ok'||!at) return;
     var d=document.createElement('div'); d.className='dbotnote'; d.id='dbotnote'; d.setAttribute('role','status');
     d.innerHTML='<b>The Chat Dungeon bot can’t post in your chat,</b> so chat won’t see when to send enemies. Type <code>/mod chatdungeonio</code> in your Twitch chat'+
       (kind==='grant'?', or let the bot in with your Twitch sign-in.<button type="button">Allow the bot</button>':'.');
-    var b=d.querySelector('button'); if(b) b.onclick=function(){ if(window.__twSign) window.__twSign('bot'); else if(window.__shop) window.__shop('account','bot'); };
+    var b=d.querySelector('button'); if(b) b.onclick=function(){ if(window.__twSignIn) window.__twSignIn(); else if(window.__shop) window.__shop('account','bot'); };   /* (the small Twitch window: a new sign-in grants the bot's app, and the run keeps going) */
     at.appendChild(d); };
   var $=function(id){ return document.getElementById(id); };
   var PAL={k:'#0b0706',w:'#f4ecd8',s:'#b9ad94',r:'#e8324a',R:'#b3122d',d:'#6e0a1f',p:'#ff8a9c',P:'#ffd6dc',y:'#ffc93a',Y:'#f08a12',o:'#ffe9a6',
@@ -1030,9 +1040,6 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   ART.scroll=[12,'','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'];
   ART.cart=[12,'','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'];
   ART.palette=[12,'','....tttttt','..ttrrtttyt','.tttrrttyyt','.tttttttttT','.tuuttttvvT','.tuutt.tvvT','..tteetttT','...teeTTT','....TTT'];
-  ART.egg=[12,'','....wwww','...wwuwww','..wwwwwwuw','..wuwwwwww','.wwwwwwuwws','.wwuwwwwwws','.wwwwwwwwss','.swwwuwwwss','..swwwwwss','...ssssss'];
-  ART.egg2=[12,'','....oooo','...ooyooo','..oooooyoo','..oyoooooo','.oooooyoooY','.ooyoooooYY','.oooooooYYY','.YoooyooYYY','..YYooYYYY','...YYYYYY'];
-  ART.egg3=[12,'','....qqqq','...qqvqqq','..qqqq.vqq','..qvq.qqqq','.qqqqqqvqqV','.qqvqqq.qqV','.qqqqqqqqVV','.VqqqvqqqVV','..VVqqqVVV','...VVVVVV'];
   ART.slime=[12,'','','','....eeee','...eeeeee','..eewkeewke','..eeeeeeeee','.eeeeeeeeeee','.eeeEEEEeeeE','.EEEEEEEEEEE'];
   ART.bat=[12,'','','.v........v','.vv.vvvv.vv','.vvvvvvvvvv','..vvwkvwkvv','...vvvvvvv','...vvVVvvv','....vV.Vv','...........'];
   ART.imp=[12,'','..r......r','..rr....rr','...rrrrrr','..rrwkrwkr','..rrrrrrrr','...rrRRrr','..rrrrrrrr','..R.rrrr.R','....R..R'];
@@ -1125,17 +1132,17 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   function twitchName(){ if(AS) return AS.toLowerCase(); var n=String(load('cdTokName')||''); return n&&load('cdTok')&&!load('cdGuest')&&/^[A-Za-z0-9_]{3,25}$/.test(n)?n.toLowerCase():''; }
   function chatOpen(ch){ if(chatWs||!window.WebSocket) return; var ws;
     try{ ws=chatWs=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ return; }
-    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.start(ch); };
+    ws.onopen=function(){ ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership'); ws.send('NICK justinfan'+(10000+Math.floor(Math.random()*80000))); ws.send('JOIN #'+ch); chatUp=true; if(window.__gate) window.__gate(); if(CDChat) CDChat.start(ch); };
     ws.onmessage=function(ev){ String(ev.data).split('\r\n').forEach(function(l){
       if(l.indexOf('PING')===0){ ws.send('PONG :tmi.twitch.tv'); return; }
       var n=/^(?:@(\S+) )?:\S+ USERNOTICE #\w+/.exec(l), p=/^:(\w+)!\S+ PART #/.exec(l);   /* (raids and leavers: browser-chat.js CDChat.notice / part) */
-      if(n&&window.CDChat&&CDChat.notice){ var nt={}; String(n[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) nt[kv.slice(0,i)]=kv.slice(i+1); }); CDChat.notice(nt); return; }
-      if(p&&window.CDChat&&CDChat.part){ CDChat.part(p[1]); return; }
+      if(n&&CDChat&&CDChat.notice){ var nt={}; String(n[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) nt[kv.slice(0,i)]=kv.slice(i+1); }); CDChat.notice(nt); return; }
+      if(p&&CDChat&&CDChat.part){ CDChat.part(p[1]); return; }
       var m=/^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #\w+ :(.*)$/.exec(l), tags={}; if(!m) return;
       String(m[1]||'').split(';').forEach(function(kv){ var i=kv.indexOf('='); if(i>0) tags[kv.slice(0,i)]=kv.slice(i+1); });
       var said=m[3].replace(/^\u0001ACTION |\u0001$/g,'');
-      if(window.CDChat) CDChat.line(tags,m[2],said); }); };   /* (into the browser game: browser-chat.js) */
-    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); if(window.CDChat) CDChat.stop(); } var inGame=function(){ var c=document.body.classList; return c.contains('playing')||c.contains('paused'); }; if(inGame()&&twitchName()===ch) setTimeout(function(){ if(inGame()) chatOpen(ch); },5000); };
+      if(CDChat) CDChat.line(tags,m[2],said); }); };   /* (into the browser game: browser-chat.js) */
+    ws.onclose=function(){ if(chatWs===ws){ chatWs=null; chatUp=false; if(window.__gate) window.__gate(); if(CDChat) CDChat.stop(); } var inGame=function(){ var c=document.body.classList; return c.contains('playing')||c.contains('paused'); }; if(inGame()&&twitchName()===ch) setTimeout(function(){ if(inGame()) chatOpen(ch); },5000); };
   }
   /* (the name stays "railMode" for the places that call it: playing or not, signed in or not, just changed) */
   function railMode(){ var b=document.body, on=b.classList.contains('playing')||b.classList.contains('paused'), ch=on?twitchName():'';
@@ -1233,6 +1240,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     $('gset').addEventListener('click',function(e){ e.stopPropagation(); if(state==='play') return; setsOpen(!sets); });
     tw.addEventListener('click',function(){ signIn(); }); $('plNeed').addEventListener('click',function(){ signIn(); });
     var boot=function(){};   /* (starts the game: set below once play.json says there is one) */
+    var gameBuild='', whipsSent=0;
     /* The game starts loading by itself (2026-12-11, Mott; before, a first click started it). Its start still holds the
        page's one thread for seconds at a time, which is why a click used to be asked for, so it waits for the page to
        load and settle, for the tab to be in front, and for a visitor who is already picking a streamer (the mouse over
@@ -1286,6 +1294,13 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(w==='gate'){ gateTell(); return; }
       if(w==='settings'||w==='settings-open'||w==='settings-closed'){ setsOpen(w==='settings-open'||(w==='settings'&&!!e.detail.open),false); return; }
       if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
+      /* The game's whip recorder (its MouseLock.jslib): the view jumped, and this is the mouse data round the jump, what
+         the browser said beside what the game was handed. Saved so the game's mouse filter can be set from what really
+         happens on players' PCs (tools/mouse_whips.sql). Mouse numbers, browser and screen size only; the name is the
+         signed-in Twitch name if there is one, so a streamer's report can be found. At most 3 a visit. */
+      if(w==='mouse-whip'){ if(whipsSent>=3||!e.detail.data) return; whipsSent++;
+        var who=load('cdGuest')?'':(load('cdTokName')||'');
+        try{ rpc('mouse_whip',{q_twitch:who,q_build:gameBuild,q_data:e.detail.data}).catch(function(){}); }catch(x){} return; }
     });
 
     if(demo){ boot=function(){ if(state!=='idle') return; show('load'); var p=0, t=setInterval(function(){ p+=.03+Math.random()*.06; prog(p); if(p>=1){ clearInterval(t); setTimeout(function(){ show('ready'); },250); } },150); }; prog(0,true); show('idle'); autoBoot(); return; }
@@ -1370,6 +1385,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     var chosen=null;
     fetch('play/play.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(cfg){
       if(!cfg||!cfg.loaderUrl) throw 0;
+      gameBuild=String(cfg.frameworkUrl||'').split('v=')[1]||'';   /* (which build a mouse whip report came from) */
       chosen=cdnOff()?Promise.resolve(cfg):fetch('play/cdn.json',{cache:'no-cache'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(c){
         var cc=onCdn(cfg,c); if(!cc) return cfg;
         return probe(cc).then(function(good){ if(!good) console.warn('Game files: play.chatdungeon.io unreachable, using this site'); return good?cc:cfg; }); });
@@ -1387,7 +1403,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       var sc=document.createElement('script'); sc.src=cfg.loaderUrl;
       sc.onerror=function(){ if(cfg.cdn&&local){ try{ sessionStorage.setItem(NOCDN,'1'); }catch(e){} window.__gameFrom='site'; pre=(local.prefetch||[]).slice(); bootGame(local,null); } else fail(); };
       sc.onload=function(){ if(typeof createUnityInstance!=='function') return miss();
-        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; window.unityInstance=u; clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(miss); };
+        createUnityInstance(cv,cfg,function(p){ unityP=p; showProg(); }).then(function(u){ inst=u; if(OPEN) window.unityInstance=u; if(CDChat&&CDChat.game) CDChat.game(u); if(window.CDDaily&&CDDaily.game) CDDaily.game(u); clearInterval(dlTick); prog(.95); prefetch(); if(gameDrawn) letIn(); else letInAt=setTimeout(letIn,15000); }).catch(miss); };
       document.head.appendChild(sc);
     }
   })();
@@ -1437,15 +1453,20 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   var lastPoms=null;
   function pomAnim(c){ var e=$('rpom'); if(!e) return; e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
+  /* a short line under the top bar about Twitch sign-in (the account frame is hidden while it signs in) */
+  function twNote(t,bad){ var n=$('twnote'); if(!t){ if(n) n.hidden=true; return; }
+    if(!n){ n=document.createElement('div'); n.id='twnote'; n.setAttribute('role','status');
+      n.style.cssText='position:fixed;top:56px;right:12px;z-index:210;max-width:min(360px,calc(100vw - 24px));padding:9px 12px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;box-shadow:0 2px 0 #000;font-family:var(--display);font-size:14px;line-height:1.3;color:var(--parch);cursor:pointer';
+      n.addEventListener('click',function(){ n.hidden=true; }); document.body.appendChild(n); }
+    n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(twNote.t); twNote.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
   function signedOut(){ $('am').hidden=true; $('twin').hidden=false; $('rpill').hidden=true; $('qpill').hidden=true; closeMenu(); }
   function myPoints(){ var n=load('cdTokName'), t=load('cdTok'); if(!n||!t||load('cdGuest')){ $('aname').textContent=''; signedOut(); return; }
     $('aname').textContent=n; $('am').hidden=false; $('twin').hidden=true;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account) return;
       setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
-    /* Pets shows only once team mode is on in the database (team_state.on); Quests the same way (quests_state.on), with a
-       red dot while a finished quest waits to be claimed */
-    rpc('team_state',{q_name:n,q_token:t}).then(function(j){ $('mpets').hidden=!(j&&j.on); }).catch(function(){});
-    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'; });
+    /* Quests shows only once they're on in the database (quests_state.on), with a red dot while a finished quest waits
+       to be claimed (an egg reward can't be claimed any more: pets are gone, 2026-12-13) */
+    rpc('quests_state',{q_name:n,q_token:t}).then(function(j){ var on=!!(j&&j.on), rdy=on&&[].concat(j.daily||[],j.quests||[]).some(function(q){ return q&&q.state==='done'&&!(q.reward&&q.reward.kind==='egg'); });
       $('qpill').hidden=!on; $('mquests').hidden=!on; $('qdot').hidden=!rdy; $('mqdot').hidden=!rdy; }).catch(function(){}); }
   function closeMenu(){ $('amenu').hidden=true; $('am').classList.remove('open'); $('apill').setAttribute('aria-expanded','false'); }
   $('apill').addEventListener('click',function(e){ e.stopPropagation(); var open=$('amenu').hidden; closeMenu();
@@ -1487,31 +1508,51 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
         z.style.cssText='position:fixed;left:0;top:0;z-index:200;width:68px;height:40px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 3px 0 #000);transition:transform .7s cubic-bezier(.5,-.3,.6,1);transform:translate('+(fq.left+(+d.x||0)-34)+'px,'+(fq.top+(+d.y||0)-20)+'px)';
         document.body.appendChild(z); setTimeout(function(){ z.style.transform='translate('+(tq.left+tq.width/2-34)+'px,'+(tq.top+tq.height/2-20)+'px) scale(.5)'; },30);
         setTimeout(function(){ z.remove(); try{ to.animate([{transform:'translateY(0)'},{transform:'translateY(-5px)'},{transform:'translateY(0)'}],{duration:320}); }catch(e){} },760); return; }
+      if(d.cd==='twmsg'){ twNote(String(d.t||''),d.cls==='err'); return; }
       if(d.cd!=='lobby') return;
       if(d.known){ $('srnum').textContent=(d.rubies|0).toLocaleString('en-US'); $('srub').hidden=!d.name; setPoms(d.rubies); }
       var was=$('aname').textContent; myPoints(); if(typeof railMode==='function'&&$('aname').textContent!==was) railMode(); });
     [].forEach.call(document.querySelectorAll('[data-shop]'),function(a){ a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-shop')); }); });
-    /* Sign in with Twitch (2026-12-10/12, Mott: signing in mid-run reset the run; no box in between): Twitch's page opens in a small window
-       over this one (twitch-sign.js) and the game keeps running under it. The token comes back through localStorage;
-       the Shop frame (loaded unseen if it wasn't yet) turns it into the account, and its cdTokName opens the chat bar
-       and the first door (the 'storage' listener below). Where a small window can't open (phones): the Shop's Account
-       tab, which goes to Twitch in this tab as before. */
-    var twApp='cu4ztzvpizrtunp4lzxpj4iyyautp2';   /* (the chat bot's app, as private.twitch_app: channel:bot only counts for it; the database can name a newer one) */
-    try{ rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twApp=c; }).catch(function(){}); }catch(e){}
-    function twSign(bot){ if(window.CDTw&&CDTw.pop(twApp)){ prime(); return; } open('account',bot==='bot'?'bot':true); }
-    function prime(){ if(fr) return; box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
-      fr.src='/404.html?lobby&tab=shop'; fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
-    window.addEventListener('storage',function(e){
-      if(e.key==='cdTwTok'&&e.newValue){ prime(); return; }   /* (a frame already there takes the token itself) */
-      if(e.key==='cdTokName'||e.key==='cdTok'||e.key==='cdGuest'){ myPoints(); if(typeof railMode==='function') railMode(); } });
-    $('twin').addEventListener('click',function(e){ e.preventDefault(); twSign(); });
-    window.__twSignIn=function(){ twSign(); };
+    /* Sign in with Twitch (2026-12-12, Mott): straight to Twitch in a small window of its own, no Account box first,
+       and the game keeps running here. When it's done the popup page loads out of sight to turn the Twitch token into
+       the site account (as it does after the old whole-page trip), and the top bar fills in. A blocked window falls
+       back to the old way (the popup, then the whole page goes to Twitch and back). */
+    var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
+    try{ rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){}); }catch(e){}
+    function twWindow(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+      var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
+      var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st+'&force_verify=false';
+      var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
+      try{ localStorage.setItem('cdTwState',st); localStorage.setItem('cdTwBack','/'); localStorage.setItem('cdTwPopup','1'); }catch(e){}
+      try{ document.exitPointerLock(); }catch(e){}
+      var win=null; try{ win=window.open(url,'cdtwitch','popup,width='+w+',height='+h+',left='+x+',top='+y); }catch(e){}
+      if(!win){ try{ localStorage.removeItem('cdTwPopup'); }catch(e){} open('account',true); return; }
+      twWin=win; twGot=false; twNote('');
+      try{ win.focus(); }catch(e){} }
+    function quietLoad(){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
+      fr.src='/404.html?lobby&tab=account'; fr.addEventListener('load',function(){ box.classList.add('ready'); }); sc.appendChild(fr); }
+    /* Finishing the sign-in never depends on the small window's message alone (2026-12-15: a new Twitch account's window
+       came back without it and the viewer stayed signed out). Any of these finishes it, once per token: the window's
+       message, the token showing up in this browser's storage (written by the window, whatever page it opened from),
+       or a token still waiting when this page loads. The hidden account frame turns it into the site account and says
+       any error here (twmsg). */
+    var twDone='', twWin=null, twGot=false;
+    function twFinish(){ var t=load('cdTwTok'); if(load('cdTwErr')){ twGot=true; quietLoad(); return; }
+      if(!t||t===twDone) return; twDone=t; twGot=true; twNote(''); quietLoad(); }
+    window.addEventListener('message',function(e){ if(e.origin!==location.origin||!e.data||e.data.cd!=='twdone') return; twFinish(); });
+    window.addEventListener('storage',function(e){ if((e.key==='cdTwTok'||e.key==='cdTwErr')&&e.newValue) setTimeout(twFinish,300); });
+    if((load('cdTwTok')&&!load('cdTwLinked')&&(!load('cdTok')||load('cdGuest')))||load('cdTwErr')) setTimeout(twFinish,0);
+    /* the small window was closed without a sign-in: say so once the viewer is back on this page */
+    window.addEventListener('focus',function(){ var w=twWin; if(!w) return; var shut=true; try{ shut=w.closed; }catch(e){} if(!shut) return;
+      setTimeout(function(){ if(twWin!==w) return; twWin=null; if(!twGot&&(!load('cdTok')||load('cdGuest'))) twNote('Twitch sign-in didn\'t finish. Press Sign in with Twitch to try again.',true); },2500); });
+    $('twin').addEventListener('click',function(e){ e.preventDefault(); twWindow(); });
+    window.__twSignIn=twWindow;
     /* back from Twitch's sign-in that started in the popup */
     /* the text pages' Shop button links to /#shop */
     if(location.hash==='#shop'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(function(){ open('shop'); },0); }
     var back=load('cdLobbyBack'); if(back){ try{ localStorage.removeItem('cdLobbyBack'); }catch(e){} setTimeout(function(){ open(back); },0); }
-    return {open:open,close:close,twSign:twSign}; })();
-  window.__shop=SHOP.open; window.__twSign=SHOP.twSign;
+    return {open:open,close:close}; })();
+  window.__shop=SHOP.open;
 
   draw(); refresh(); myPoints();
   setInterval(refresh,30000);

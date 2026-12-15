@@ -16,7 +16,8 @@
   }
   /* (no_idea is a newer column: if the live database doesn't have it yet, ask again without it) */
   function rows(q){ return get(q).catch(function(){ return get(q.replace('&no_idea=is.false','')); }); }
-  function stars(d){ var k=STARS[String(d||'').toLowerCase()], h='', i; if(k==null) return '';
+  function stars(d){ if(window.CDCARDS&&STARS[String(d||'').toLowerCase()]!=null) return window.CDCARDS.stars(STARS[String(d||'').toLowerCase()],2);
+    var k=STARS[String(d||'').toLowerCase()], h='', i; if(k==null) return '';
     for(i=0;i<5;i++) h+=i<k?'★':'<i>★</i>'; return '<span class="stars" role="img" aria-label="'+k+' of 5 stars">'+h+'</span>'; }
   function sprite(s,size,alt){ return typeof s==='string'&&s.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(s)
     ?'<img width="'+size+'" height="'+size+'" alt="'+esc(alt||'')+'" src="data:image/png;base64,'+s+'">':''; }
@@ -54,10 +55,17 @@
 
   /* ---------- one enemy ---------- */
   if($('enemy')){
-    var id=parseInt(new URLSearchParams(location.search).get('id'),10), box=$('enemy');
+    var sp=new URLSearchParams(location.search), id=parseInt(sp.get('id'),10), box=$('enemy');
     function fail(msg){ $('ecrumb').textContent='Not found'; $('enote').innerHTML=msg+' <a href="/enemies.html">Back to the gallery</a>.'; }
+    /* ?p=words: a prompt's page by its words (Prompts and Originals: the creature it made, board.js) */
+    if(!(id>0)&&sp.get('p')){
+      fetch(DB+'rpc/prompt_page',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({q_text:sp.get('p')})})
+        .then(function(r){ return r.ok?r.json():null; }).then(function(p){ if(p&&p.id>0) location.replace('/enemy.html?id='+(+p.id)); else fail('No enemy has been made from those words yet.'); },
+          function(){ fail('The enemy could not be loaded.'); });
+      return;
+    }
     if(!(id>0)){ fail('There is no enemy here.'); return; }
-    var F='id,name,request,creator,streamer,danger,danger_reason,sprite,created_at,abilities:design->abilities,canon:design->>canon';
+    var F='id,name,request,creator,streamer,danger,danger_reason,sprite,created_at,abilities:design->abilities,canon:design->>canon,parts:design->parts';
     get('creations?select='+F+'&id=eq.'+id+'&type=eq.enemy&limit=1').then(function(r){
       var e=r&&r[0]; if(!e){ fail('This enemy is gone, or it never existed.'); return; }
       document.title=e.name+' · Chat Dungeon enemy';
@@ -70,13 +78,18 @@
       var h='<div class="one"><div class="big">'+sprite(e.sprite,256,e.name)+'</div><div>'+
         '<h1><span>'+esc(e.name)+'</span>'+stars(e.danger)+'</h1>'+
         '<div class="bubble"><b>'+esc(e.creator||'chat')+':</b> '+esc(e.request)+'</div>'+
-        '<p class="dim" style="font-size:14px">Typed in '+who(e.streamer)+(day(e.created_at)?' on '+day(e.created_at):'')+'</p>';
+        '<div id="eprompt" class="bd-pr" hidden></div><p class="dim" style="font-size:14px">Typed in '+who(e.streamer)+(day(e.created_at)?' on '+day(e.created_at):'')+'</p>';
       if(e.canon) h+='<h2>Based on</h2><p>'+esc(e.canon)+'</p>';
       if(e.danger_reason) h+='<h2>How dangerous it is</h2><p>'+esc(e.danger_reason)+'</p>';
       if(moves.length) h+='<h2>Moves</h2><div class="moves">'+moves.map(function(a){ return '<div class="step"><h3>'+esc(a.name)+'</h3><p>'+esc(a.description)+'</p></div>'; }).join('')+'</div>';
       h+='<p class="dim" style="font-size:14px;margin-top:22px">Should this enemy not be here? <a href="mailto:mottafier@gmail.com?subject='+encodeURIComponent('Report enemy '+e.id)+'">Report it</a>.</p></div></div>'+
         '<h2 style="margin-top:40px" id="mhead" hidden>More from this stream</h2><div class="rowgal" id="mgal"></div>';
       box.insertAdjacentHTML('beforeend',h); $('enote').remove();
+      document.dispatchEvent(new CustomEvent('cd-enemy',{detail:e}));
+      /* the creature itself where its picture was: built from its design's parts, breathing and slowly turning (creature3d.js).
+         The picture stays wherever that can't run */
+      var M=window.CDMODEL, bigEl=box.querySelector('.big');
+      if(M&&bigEl&&M.ok(e.parts)) M.ready().then(function(){ var pic=bigEl.firstChild, stop=null; try{ stop=M.stand(bigEl,e.parts); }catch(x){ stop=null; } if(stop&&pic) pic.remove(); },function(){});
       var same=e.streamer?'&streamer=eq.'+encodeURIComponent(e.streamer):'';
       rows('creations?select='+CARD+'&'+BASE+same+'&id=neq.'+(+e.id)+'&order=created_at.desc&limit=4').then(function(m){
         if(!m.length) return; $('mhead').textContent=e.streamer?'More from this stream':'More enemies'; $('mhead').hidden=false;
