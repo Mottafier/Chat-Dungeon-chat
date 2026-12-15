@@ -106,7 +106,11 @@
     if(p.phase==='open') return '<div class="pq-stat open">'+ico('fire',2)+'<span>Roulette is open. Tap one to enter.</span><span class="pq-fz"><i style="width:'+Math.min(100,p.left*10)+'%"></i></span><b class="n">'+p.left+'</b></div>';
     if(p.phase==='warn') return '<div class="pq-stat warn">'+ico('fire',2)+'<span>Roulette opens in '+p.left+'…</span></div>';
     return '<div class="pq-stat">'+ico('clock',2)+'<span>'+(X.roomOpen===false?'The game isn’t live right now':'Next roulette soon')+'</span></div>'; }
+  /* draw() rebuilds the whole panel, and it runs every second (rest timers, the roulette's state) and after every poll.
+     What is being typed in an open quick prompt box is carried over each time, with the caret where it was: before
+     2026-12-15 the box was redrawn with the slot's saved words, so typing was wiped about once a second. */
   function draw(){ if(!S.shown) return;
+    var was=panel.querySelector('.pq-edit input'), keep=was&&S.edit&&+was.parentNode.getAttribute('data-slot')===S.edit?{v:was.value,a:was.selectionStart,b:was.selectionEnd,f:document.activeElement===was}:null;
     if(!signedIn()){ panel.innerHTML='<div class="pq-out"><p>'+(X.lobby?'Sign in to keep four quick prompts.':'Your quick prompts and the prompts you sent show here. Tap one to enter the roulette.')+'</p><button type="button" class="twbtn" id="pqtw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>';
       var tw=$('pqtw'); if(tw) tw.addEventListener('click',function(){ X.twConnect(); }); return; }
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
@@ -116,7 +120,8 @@
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
     panel.innerHTML=(X.lobby?'':status())+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(X.lobby?liveRow():'')+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
     K.paint(panel);
-    var f=panel.querySelector('.pq-edit input'); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
+    var f=panel.querySelector('.pq-edit input');
+    if(f){ if(keep){ f.value=keep.v; if(keep.f){ f.focus(); try{ f.setSelectionRange(keep.a,keep.b); }catch(e){} } } else { f.focus(); f.setSelectionRange(f.value.length,f.value.length); } } }
 
   panel.addEventListener('click',function(e){ var t=e.target.closest('[data-go],[data-edit],[data-clear]'); if(!t||t.disabled) return;
     if(t.hasAttribute('data-go')){ if(X.lobby){ var cl=t.parentNode.querySelector('[data-clear]'); if(cl){ S.edit=+cl.getAttribute('data-clear'); draw(); } return; } enter(t.getAttribute('data-go')); return; }
@@ -155,7 +160,7 @@
   function dot(){ var p=phase(); bP.querySelector('.pq-dot').hidden=!(p.phase==='open'||p.phase==='warn')||S.shown; }
   function peek(now){ if(document.hidden||S.shown||!X.room||(!signedIn()&&!DEMO)||(!now&&Date.now()-phaseAt<4000)||Date.now()-phaseAt<900) return; phaseAt=Date.now();
     if(DEMO) return; X.rpc('roulette_state',{q_code:X.room}).then(function(r){ if(r&&typeof r==='object'){ S.roulette=r; S.at=Date.now(); dot(); trayTick(); } },function(){}); }
-  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else draw(); } else peek(); dot(); trayTick(); },1000);
+  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else if(!S.edit) draw(); /* (nothing ticks under an open box) */ } else peek(); dot(); trayTick(); },1000);
 
   /* ---------------------------------------------------------------- the quick-pick tray
      (Mott 2026-12-15: "when a roulette starts (when the bot sends the roulette incoming message) maybe your 4 quick
