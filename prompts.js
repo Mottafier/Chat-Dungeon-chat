@@ -70,6 +70,16 @@
 
   var S={on:false,quick:[],roulette:{phase:''},rest_s:1200,at:0,busy:false,shown:false,sent:'',sentAt:0,edit:0,err:''};
   function show(on){ S.shown=on; panel.hidden=!on; if(on){ draw(); poll(true); } }
+  /* My prompts in the site's popup (?lobby; Mott 2026-12-15: the quick prompts only existed on a live stream page, yet
+     Copy prompt on the Enemies pages writes into them). The same panel, laid over the popup's page. No roulette here:
+     a tap on a prompt edits it, and under the four are the streams that are live now, where they can be sent. */
+  var LV={rows:null,at:0};
+  function mine(){ var box=$('pqmine'); if(!box){ box=document.createElement('div'); box.id='pqmine'; box.className='pq-mine'; document.body.appendChild(box); }
+    box.appendChild(panel); show(true);
+    if(Date.now()-LV.at>30000){ LV.at=Date.now(); X.rpc('live_dungeons',{}).then(function(r){ LV.rows=(r||[]).filter(function(x){ return x&&x.twitch; }); draw(); },function(){ LV.rows=[]; draw(); }); } }
+  function mineShut(){ var box=$('pqmine'); if(!box) return; show(false); S.edit=0; store.appendChild(panel); box.remove(); }
+  function liveRow(){ if(!LV.rows) return ''; if(!LV.rows.length) return '<div class="pq-lv"><span>Nobody is live right now.</span></div>';
+    return '<div class="pq-lv"><span>Send them here</span>'+LV.rows.slice(0,8).map(function(r){ return '<a target="_top" href="/live/'+encodeURIComponent(r.twitch)+'"><i></i>'+esc(r.twitch)+'</a>'; }).join('')+'</div>'; }
 
   function infoOf(x){ return x&&x.info||{}; }
   function restLeft(x){ var i=infoOf(x); return Math.max(0,(i.rest_left|0)-Math.floor((Date.now()-S.at)/1000)); }
@@ -96,19 +106,19 @@
     if(p.phase==='warn') return '<div class="pq-stat warn">'+ico('fire',2)+'<span>Roulette opens in '+p.left+'…</span></div>';
     return '<div class="pq-stat">'+ico('clock',2)+'<span>'+(X.roomOpen===false?'The game isn’t live right now':'Next roulette soon')+'</span></div>'; }
   function draw(){ if(!S.shown) return;
-    if(!signedIn()){ panel.innerHTML='<div class="pq-out"><p>Your quick prompts and the prompts you sent show here. Tap one to enter the roulette.</p><button type="button" class="twbtn" id="pqtw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>';
+    if(!signedIn()){ panel.innerHTML='<div class="pq-out"><p>'+(X.lobby?'Sign in to keep four quick prompts.':'Your quick prompts and the prompts you sent show here. Tap one to enter the roulette.')+'</p><button type="button" class="twbtn" id="pqtw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>';
       var tw=$('pqtw'); if(tw) tw.addEventListener('click',function(){ X.twConnect(); }); return; }
     var q={}, n=S.quick.length, rows=''; S.quick.forEach(function(x){ q[x.slot]=x; });
     for(var k=1;k<=4;k++){ var x=q[k];
       if(S.edit===k) rows+='<form class="pq-it pq-edit" data-slot="'+k+'"><span class="pq-key">'+k+'</span><input maxlength="100" autocomplete="off" enterkeyhint="done" placeholder="Type an enemy" value="'+esc(x?x.text:'')+'" aria-label="Quick prompt '+k+'"><button type="submit" class="pq-btn go sm">Save</button></form>';
       else if(x) rows+=slot(x,k);
       else rows+='<div class="pq-it"><span class="pq-key off">'+k+'</span><button type="button" class="pq-slot0" data-edit="'+k+'">+ Add a prompt</button></div>'; }
-    panel.innerHTML=status()+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
+    panel.innerHTML=(X.lobby?'':status())+'<div class="pq-grid"><div class="pq-hh">Quick prompts <b>'+n+'/4</b></div><div class="pq-qk">'+rows+'</div></div>'+(X.lobby?liveRow():'')+(S.err?'<p class="pq-err" role="status">'+esc(S.err)+'</p>':'');
     K.paint(panel);
     var f=panel.querySelector('.pq-edit input'); if(f){ f.focus(); f.setSelectionRange(f.value.length,f.value.length); } }
 
   panel.addEventListener('click',function(e){ var t=e.target.closest('[data-go],[data-edit],[data-clear]'); if(!t||t.disabled) return;
-    if(t.hasAttribute('data-go')){ enter(t.getAttribute('data-go')); return; }
+    if(t.hasAttribute('data-go')){ if(X.lobby){ var cl=t.parentNode.querySelector('[data-clear]'); if(cl){ S.edit=+cl.getAttribute('data-clear'); draw(); } return; } enter(t.getAttribute('data-go')); return; }
     if(t.hasAttribute('data-edit')){ S.edit=+t.getAttribute('data-edit'); draw(); return; }
     if(t.hasAttribute('data-clear')){ setQuick(+t.getAttribute('data-clear'),''); return; } });
   panel.addEventListener('submit',function(e){ var f=e.target.closest('.pq-edit'); if(!f) return; e.preventDefault(); setQuick(+f.getAttribute('data-slot'),f.querySelector('input').value); });
@@ -292,7 +302,7 @@
       function(e){ var s=$('pqsaved'); if(s) s.textContent=String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.'; }); },350); }
 
   /* the Enemies page and others can open a slot picker here too */
-  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,shut:shut,pickSlot:pickSlot};
+  root.CDPROMPTS={open:function(){ X.pTab('prompts'); show(true); },originals:openOriginals,shut:function(){ shut(); mineShut(); },pickSlot:pickSlot,mine:mine};
   /* signed in later (or out): start again */
   var wasMe=me(); setInterval(function(){ if(me()!==wasMe){ wasMe=me(); S.at=0; S.quick=[]; O.j=null; O.sel=''; if(S.shown) poll(true); } },1500);
   if(/[?&]tab=prompts\b/.test(location.search)) setTimeout(function(){ bP.click(); },800);

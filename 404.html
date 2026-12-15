@@ -1439,11 +1439,18 @@ html.lobby .shopv h3:has(#pwhere),html.lobby #dppacks,html.lobby #dppacks+.plank
 html.lobby .stabs [data-side=chat],html.lobby .stabs [data-side=rewards],html.lobby .stabs [data-side=prompts],html.lobby .stabs [data-side=avatar]{display:none!important}
 html.lobby .app.inroom{overflow:hidden}
 html.lobby .lwait{margin:24px 0;text-align:center;color:var(--parch-dim)}
-html.lobby.lob-orig .app{visibility:hidden}   /* (Originals is the popup's whole page: prompts.js lays it over this one) */
 html.lobby .app.inroom .room.online{height:100dvh;min-height:0;overflow:hidden}
 html.lobby .room.online .stage{display:flex!important;flex:1 1 auto;min-height:0;padding:0!important;gap:0}
 html.lobby .room.online .side{flex:1 1 auto;width:100%;height:auto!important;margin:0;border:0;box-shadow:none}
-html.lobby .stabs button.ic{flex:0 0 44px}
+html.lobby .stabs{display:none!important}   /* (2026-12-15: the popup's tabs are the popup's own top row, in topbar.js) */
+html.lobby.lob-orig .app,html.lobby.lob-pq .app{visibility:hidden}
+/* (in the popup a panel is one centred column, not a strip stretched across the box) */
+html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin:0 auto;box-sizing:border-box;padding-top:22px}
+/* the stream page's side panel keeps only what needs a stream: Chat, and on phones Drops and Prompts. Quests and
+   Settings are in the name menu (their panels still open here); the Avatar placeholder is out. (Mott 2026-12-15) */
+html:not(.lobby) .stabs [data-side=quests],html:not(.lobby) .stabs [data-side=avatar],html:not(.lobby) .stabs [data-side=account]{display:none!important}
+.tbb.gear[hidden]{display:none}
+.room.online .topbar .gnav.cdn{margin-left:6px}
 /* Mott 2026-12-06: the popup shows only what was opened, no tab row. The open tab's button stays as a plain title. */
 html.lobby .stabs button:not([aria-selected=true]){display:none!important}
 html.lobby .stabs button[aria-selected=true]{pointer-events:none;flex:1 1 auto!important;cursor:default}
@@ -1720,6 +1727,7 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
     <section class="room cardsok" id="room" hidden aria-label="Chat room">
       <div class="topbar" id="topbar">
         <a class="tb-logo" href="./" title="Chat Dungeon"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="tb-name">Chat Dungeon</span></a>
+        <nav class="gnav" data-fold="1180" aria-label="Site"><a href="/">Play</a><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
         <span class="tb-room"><b id="tbroom"></b><i id="tblive">LIVE</i></span>
         <div class="rfind" id="rfind" hidden role="status"><b id="rfindt"></b><small id="rfinds"></small></div>
         <span class="tb-sp"></span>
@@ -1732,6 +1740,8 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
         <button type="button" class="tbb gear" id="tbgear" title="Settings" aria-label="Settings" aria-pressed="false"><span data-px="gear:24"></span></button>
         <div class="menu" id="acctmenu" hidden role="menu">
           <button type="button" role="menuitem" id="mmine">My enemies</button>
+          <button type="button" role="menuitem" id="mprompts">My prompts</button>
+          <button type="button" role="menuitem" id="mquests" hidden>Quests</button>
           <button type="button" role="menuitem" id="msettings">Settings</button>
           <button type="button" role="menuitem" id="mleave">Log out</button>
         </div>
@@ -3355,7 +3365,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   var PACK_ART=['coins','sack','hoard'];
   function drawTop(){
     var acc=pts.account||locked;
-    $('tbroom').textContent=channel||code; $('acctname').textContent=shownName(); $('avname').textContent=shownName()||'Guest'; $('acctbtn').hidden=!acc||isGuest();   /* (a guest never sees its made-up account: only Sign in, Mott 2026-12-01) */
+    $('tbroom').textContent=channel||code; $('acctname').textContent=shownName(); $('avname').textContent=shownName()||'Guest'; $('acctbtn').hidden=!acc||isGuest(); $('tbgear').hidden=!$('acctbtn').hidden;   /* (signed in, Settings is in the name menu) */   /* (a guest never sees its made-up account: only Sign in, Mott 2026-12-01) */
     $('rbtn').hidden=!acc; var twn=twitchNeeded()&&(acc||pts.known); $('tbtw').hidden=!twn; $('shoptw').hidden=!twn; $('lockwrap').hidden=!twn; if(twn&&!$('lockinfo').textContent) $('lockinfo').textContent=LOCK_INFO;
     $('adamt').textContent=pts.adAmt;
     rubyCheck(); if(gain.held>0){ var rn=$('rnum'); cancelAnimationFrame(rn._raf); rn._first=1; rn._v=Math.max(0,pts.rubies-gain.held); rn.textContent=rn._v; } else tween($('rnum'),pts.rubies);
@@ -3583,7 +3593,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
      goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
      &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
-  var LOBBY_SIDES=/^(shop|collection|bag|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  var LOBBY_SIDES=/^(shop|collection|bag|prompts|quests|account|originals)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
@@ -3594,9 +3604,15 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', root=document.documentElement;
     /* Originals lies over the popup's page (which hides under it, so the Shop never flashes first), and the popup grows
        for it. It opens once prompts.js is in and the page knows who is signed in. Any other tab puts it away. */
-    root.classList.toggle('lob-orig',orig);
-    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); }catch(e){}
+    var pq=t==='prompts';
+    root.classList.toggle('lob-orig',orig); root.classList.toggle('lob-pq',pq);
+    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
     if(!orig&&window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut();
+    /* My prompts (2026-12-15): the quick prompts, to see and edit with nobody live. prompts.js lays them over the page. */
+    if(pq){ sideTab('shop');
+      (function waitP(){ if(seq!==lobbySeq) return; var P=window.CDPROMPTS;
+        if(P&&P.mine&&(pts.known||!me||n>=40)){ P.mine(); return; }
+        if(++n<120) setTimeout(waitP,250); else lobbyTab('shop'); })(); return; }
     if(orig){ sideTab('shop');
       (function wait(){ if(seq!==lobbySeq) return; var P=window.CDPROMPTS;
         if(P&&P.originals&&(pts.known||!me||n>=40)){ P.originals(String(card||'')); return; }
@@ -3760,7 +3776,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
   function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
     var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
-      lo=document.querySelector('.tb-logo').getBoundingClientRect().right-b.left+14+half, hi=document.querySelector('.tb-sp').getBoundingClientRect().right-b.left-14-half, x=r.left+r.width/2-b.left;
+      lo0=document.querySelector('.tb-logo').getBoundingClientRect().right, lo=0;
+    /* (the site's links, or their menu button, sit after the logo: the name keeps clear of them) */
+    [].forEach.call(tb.querySelectorAll('.gnav.cdn,.cdn-mb'),function(n){ var q=n.getBoundingClientRect(); if(q.width&&getComputedStyle(n).position!=='fixed') lo0=Math.max(lo0,q.right); });
+    lo=lo0-b.left+14+half; var hi=document.querySelector('.tb-sp').getBoundingClientRect().right-b.left-14-half, x=r.left+r.width/2-b.left;
     tr.classList.toggle('away',lo>hi||!$('rfind').hidden); tr.style.left=Math.round(Math.max(lo,Math.min(hi,x)))+'px'; }
   window.addEventListener('resize',placeRoom); if(window.ResizeObserver){ var rzo=new ResizeObserver(placeRoom); rzo.observe($('topbar')); rzo.observe($('stream')); rzo.observe($('side')); }
   new MutationObserver(placeRoom).observe($('rfind'),{attributes:true,attributeFilter:['hidden']}); new MutationObserver(placeRoom).observe($('tbroom'),{childList:true,characterData:true,subtree:true});
@@ -3769,7 +3788,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function closeMenu(){ $('acctmenu').hidden=true; $('acctbtn').setAttribute('aria-expanded','false'); }
   $('acctbtn').addEventListener('click',function(e){ e.stopPropagation();
     if(window.innerWidth<1000){ sideTab('account',true); return; }  /* (on a phone the menu would drop over the stream) */
-    var m=$('acctmenu'); m.hidden=!m.hidden; this.setAttribute('aria-expanded',m.hidden?'false':'true'); });
+    var m=$('acctmenu'), qt=document.querySelector('.stabs [data-side=quests]'); $('mquests').hidden=!qt||qt.hidden; m.hidden=!m.hidden; this.setAttribute('aria-expanded',m.hidden?'false':'true'); });
   document.addEventListener('click',function(e){ if(!$('acctmenu').hidden&&!$('acctmenu').contains(e.target)) closeMenu(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeMenu(); } });
 
@@ -3975,6 +3994,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('mmine').addEventListener('click',function(){ closeMenu(); location.href='/maker.html?who='+encodeURIComponent(String(me||'')); });
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
   $('msettings').addEventListener('click',function(){ closeMenu(); sideTab('account',true); });
+  /* (2026-12-15, the navigation pass: what is yours is in the name menu; the side panel keeps only what needs a stream) */
+  $('mprompts').addEventListener('click',function(){ closeMenu(); if(phoneMq.matches) sideTab('rewards',true); if(window.CDPROMPTS&&window.CDPROMPTS.open) window.CDPROMPTS.open(); });
+  $('mquests').addEventListener('click',function(){ closeMenu(); sideTab('quests',true); });
   $('setstream').addEventListener('change',function(){ showStream(this.checked); layout(); });
   /* signing out starts the page over (Mott 2026-12-01: "ive never seen a site that doesnt have a refresh on signout"):
      the database forgets the token first (at most 2.5 s), then the page reloads as a new visitor */
@@ -4120,9 +4142,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   if(ON&&!wantRecharge) siteIn(); else if(false) tryJoin(true);  /* (a remembered name rejoins after a reload or in a new tab) */
 })();
 </script>
+<script defer src="/nav.js?v=1"></script>
 <script defer src="/custom.js?v=26"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=27"></script>
+<script defer src="/prompts.js?v=28"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=1"></script>

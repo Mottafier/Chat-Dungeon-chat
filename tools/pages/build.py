@@ -31,7 +31,7 @@ HEAD = """<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/topbar.css?v=1">
+<link rel="stylesheet" href="/topbar.css?v=2">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -40,9 +40,9 @@ HEAD = """<!doctype html>
   <nav class="gnav" aria-label="Guide">{nav}</nav>
   <span class="sp"></span>
   <span class="tbr" id="tbr"><a class="pill" href="/#shop">Shop</a></span>
-  <a class="pill go" href="/">Play</a>
 </header>
-<script src="/topbar.js?v=1"></script>
+<script src="/nav.js?v=1"></script>
+<script src="/topbar.js?v=2"></script>
 <main>
 """
 

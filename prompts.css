@@ -375,3 +375,17 @@ svg.cc-lines{position:absolute;left:0;top:0;width:100%;height:100%;pointer-event
 html.lobby .pq-dim{display:none}
 html.lobby .pq-pop{left:0;top:0;transform:none;width:100%;height:100%;border:0;box-shadow:none}
 html.lobby .pq-hd>.pq-x{display:none}
+
+/* ---- My prompts in the site's popup (?lobby, 2026-12-15): the panel fills the popup's page ---- */
+.pq-mine{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#17121f;overflow:auto}
+.pq-mine .pq-panel{flex:1 1 auto;padding:22px 18px 18px;gap:10px}
+.pq-mine .pq-grid{max-width:980px;width:100%;margin:0 auto;box-sizing:border-box}
+.pq-mine .pq-hh{font-size:16px;height:24px} .pq-mine .pq-hh b{font-size:22px}
+.pq-mine .pq-qk{grid-template-columns:repeat(4,minmax(0,200px));padding:26px 0 60px}
+.pq-mine .pq-out{min-height:60vh}
+.pq-lv{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;padding:4px 12px 12px;font:500 15px var(--pq-disp);color:var(--pq-dim)}
+.pq-lv a{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;background:#231c30;border:2px solid #000;border-radius:3px;box-shadow:0 2px 0 #000;color:#fff;text-decoration:none}
+.pq-lv a:hover{filter:brightness(1.25)}
+.pq-lv a i{width:8px;height:8px;border-radius:50%;background:#ff3b3b}
+@media (max-width:760px){ .pq-mine .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 8px 56px} .pq-mine .pq-panel{padding:14px 8px} }
+.pq-mine .twbtn{padding:10px 16px}
