@@ -167,7 +167,7 @@
      roulette opens (at once, if it is open already). No click: the tray stays through the open window and drops away
      when the roulette closes. The phase is the room's (roulette_state, asked every 4 s); a chat line from the bot asks
      at once, so the tray is up within a second of the warning. The line's words are never read. */
-  var T={el:null,pick:'',gone:false,fresh:false,boot:false};
+  var T={el:null,pick:'',gone:false,fresh:false,boot:false,idle:0,open:false};
   function trayHost(){ var s=$('stream'); return s&&!s.hidden&&s.offsetParent&&s.offsetHeight>120?s:null; }
   function trayCard(x){ var i=infoOf(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&(i.owner||i.id)), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
     return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+(made?'':' pq-un')+'" data-pick="'+esc(t)+'" title="'+esc(t)+'"'+(made?' data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"':'')+'>'+
@@ -181,7 +181,14 @@
   function trayTick(){ if(X.lobby) return; var p=phase(), live=p.phase==='warn'||p.phase==='open';
     /* (the quick prompts are read once when the page knows who is signed in, and again as each roulette's warning starts) */
     if(!T.boot&&signedIn()&&X.room){ T.boot=true; poll(true); }
-    if(!live){ trayDown(); T.pick=''; T.gone=false; T.fresh=false; return; }
+    /* (between the warning's count reaching 0 and the next read saying "open" the phase is briefly unknown. That gap is the same
+       roulette: a pick made in the warning is kept, and the tray stays away. Only a real pause of 12 s ends the roulette.) */
+    if(!live){ if(!T.idle) T.idle=Date.now(); var gap=Date.now()-T.idle<12000;
+      /* (a tray nobody picked from stays up through that gap too, with no number, until the roulette has opened and ended) */
+      if(gap&&T.el&&!T.open){ var n0=T.el.querySelector('.n'); if(n0) n0.textContent=''; peek(true); return; }
+      trayDown(); if(gap){ if(T.pick||T.gone||T.fresh) peek(true); return; }
+      T.pick=''; T.gone=false; T.fresh=false; T.open=false; return; }
+    T.idle=0; if(p.phase==='open') T.open=true;
     if(!T.fresh){ T.fresh=true; if(!S.shown) poll(true); }
     if(T.pick&&p.phase==='open'){ var t=T.pick; T.pick=''; enter(t); return; }
     if(T.gone||T.pick) return;
