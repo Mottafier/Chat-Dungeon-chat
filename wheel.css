@@ -113,4 +113,4 @@ body.wk-flipped .wk-floor .wk-plate{pointer-events:none}
 @media (max-width:760px){ #maker{padding-top:12px} #maker .bd-mh{flex-wrap:wrap;gap:10px} #maker .av.big{width:46px;height:46px;font-size:26px} #maker .bd-mn h1{font-size:24px} #maker .bd-medals svg{width:24px}
   #maker .bd-mh .bd-tiles{gap:6px} #maker .bd-tiles div{padding:3px 8px;display:flex;align-items:baseline;gap:6px} #maker .bd-tiles b{font-size:20px} #maker .bd-tiles span{font-size:11px}
   .wk{margin-top:6px} .wk-stage{height:clamp(470px,calc(100vh - 270px),640px)} .wk-hint{display:none} }
-@media (max-width:760px){ .wk-nm{font-size:24px} .wk-st b{font-size:30px} .wk-bd svg{width:44px} .wk-bc{gap:8px} }
+@media (max-width:760px){ .wk-nm{font-size:22px} .wk-q{font-size:14px} .wk-st b{font-size:28px} .wk-bd{gap:4px 6px} .wk-bd span{width:62px} .wk-bd svg{width:40px} .wk-bd i{font-size:10px} .wk-bc{gap:7px} .wk-sec{padding:8px 10px} .wk-sec h3{margin:-8px -10px 6px} .wk-id{padding:8px 30px 7px;gap:3px} }
