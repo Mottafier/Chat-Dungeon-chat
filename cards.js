@@ -100,7 +100,7 @@
     var L=JSON.parse(b.getAttribute('data-look')||'{}'), key=b.getAttribute('data-look')+'|'+b.offsetWidth+'x'+b.offsetHeight; if(b._k===key||!b.offsetWidth) return; b._k=key;
     [].forEach.call(b.querySelectorAll('canvas'),function(c){ c.remove(); });
     /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
-    var Z=b.classList.contains('pq-tF')?Math.max(3,Math.round(b.offsetWidth/52)):b.classList.contains('bd-r')?3:2,   /* (a card's zoom follows its width, so a big PC card has the same frame and pattern proportions as a small phone card: Mott 2026-12-14) */
+    var Z=+b.getAttribute('data-z')||b.classList.contains('pq-tF')?(+b.getAttribute('data-z')||0)||Math.max(3,Math.round(b.offsetWidth/52)):b.classList.contains('bd-r')?3:2,   /* (a card's zoom follows its width, so a big PC card has the same frame and pattern proportions as a small phone card: Mott 2026-12-14) */
          M=E.M, w=Math.ceil(b.offsetWidth/Z), h=Math.ceil(b.offsetHeight/Z), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
     if(nm) nm.style.color=E.hex(T.name);
     function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){ if(root.console) console.warn('card paint', e); } var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*Z+'px'; c.style.height=B.h*Z+'px'; c.style.left=(-Z*M)+'px'; c.style.top=(-Z*M)+'px';
