@@ -3,7 +3,7 @@
    - enemies.html: the leaderboard (#board): Most used / This week / Rising / Newest, and Top makers (?view=makers).
    - enemy.html: once enemies.js has drawn the enemy (event 'cd-enemy'), its prompt: the maker's card with its badges,
      rank, uses, people, dungeons, Copy prompt (into one of your 4 quick prompts), Share, who used it most, spin-offs.
-   - maker.html?who=name: one maker's originals.
+   - maker.html?who=name: one maker's originals, on the card wheel (wheel.js).
    Database (creations.sql "Prompts and Originals"): prompt_board, top_makers, prompt_page, maker_page, readable signed
    out; prompts_state + quick_prompt_set need the site sign-in (localStorage cdTokName / cdTok, as the streamer page).
    Before the database has these, the leaderboard stays hidden and the enemy page shows what it always did.
@@ -57,20 +57,26 @@
     (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){ toast(anchor,'Link copied'); },function(){ toast(anchor,url); }); }
   document.addEventListener('click',function(e){ var b=e.target.closest('[data-copy],[data-share]'); if(!b) return; e.preventDefault(); e.stopPropagation();
     if(b.hasAttribute('data-copy')) copy(b,b.getAttribute('data-copy')); else share(b,b.getAttribute('data-share'),+b.getAttribute('data-id')); });
-  function copyBtn(t,big){ return '<button type="button" class="pq-btn'+(big?' go':' sm')+'" data-copy="'+esc(t)+'">'+K.COPY+(big?' Copy prompt':' Copy')+'</button>'; }
+  function copyBtn(t){ return '<button type="button" class="pq-btn go" data-copy="'+esc(t)+'">'+K.COPY+' Copy prompt</button>'; }
   function shareBtn(t,id){ return '<button type="button" class="pq-btn" data-share="'+esc(t)+'" data-id="'+(id|0)+'">'+K.SHARE+' Share</button>'; }
   function name(p){ return p.name||p.text; }
+  /* The enemy's card look IS the box (Mott 2026-12-14: "it can all just be boxes made by the enemy's promptbox settings"):
+     a leaderboard row or a maker's tile is painted whole in its prompt's colour, frame, background and effect, as the
+     Originals tiles are. boxed(look): the rest of the element's class and its data-look; seals(look): its badges, small. */
+  function boxed(look){ var L=K.lookOf(look), classic=!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return ' pcard'+(classic?' classic':'')+'" data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"'; }
+  function seal1(look,i){ var b=K.lookOf(look).badges||[]; return b[i]?K.mini(b[i]):''; }
 
   /* ---------------------------------------------------------------- the leaderboard */
   if($('board')){
     var B={sort:'most',view:/[?&]view=makers\b/.test(location.search)?'makers':'board',shown:0,busy:false}, PAGE=30, box=$('board');
-    function row(p){ var r=p.rank|0, cls=r<=3&&B.sort!=='new'?' r'+r:'', n=B.sort==='week'||B.sort==='rising'?p.n:p.uses;
-      return '<div class="bd-r'+cls+'"><span class="rk">'+r+'</span><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,60,'')+'</a>'+
-        '<a class="nm" href="'+K.href(p)+'"><span>'+esc(name(p))+'</span>'+K.stars(p.danger,2)+'</a>'+
-        '<span class="cd">'+K.card(p.look,p.owner,p.text,'sm')+'</span>'+
-        '<span class="ppl"><b>'+N(p.people)+'</b> people</span>'+
-        '<span class="us"><b>'+N(n)+'</b>'+(B.sort==='week'?' this week':B.sort==='rising'?' in 2 days':'')+'</span>'+
-        copyBtn(p.text)+'</div>'; }
+    /* a prompt on the leaderboard is its card, the same card as everywhere (Mott 2026-12-14: always in card form): its rank on
+       the top left corner, who made it under it, and one link to its page (Copy and Share live there) */
+    function row(p){ var r=p.rank|0, cls=r<=3&&B.sort!=='new'?' r'+r:'', n=B.sort==='week'||B.sort==='rising'?p.n:p.uses, s0=seal1(p.look,0), s1=seal1(p.look,1);
+      return '<a href="'+K.href(p)+'" class="pq-tF bd-c'+cls+boxed(p.look)+'><span class="bd-rank">'+r+'</span>'+
+        '<span class="pq-tp">'+K.stars(p.danger,3)+'</span><span class="pq-tsp">'+K.sprite(p.sprite,116,'')+'</span>'+
+        '<span class="pq-tpl"><b'+(s0||s1?' class="hb"':'')+'>'+(s0?'<span class="pq-nb l">'+s0+'</span>':'')+'<i class="pk">'+esc(name(p))+'</i>'+(s1?'<span class="pq-nb r">'+s1+'</span>':'')+'</b><span class="pq-tq"><i class="pk">“'+esc(p.text)+'”</i></span></span>'+
+        '<span class="bd-cby">by '+esc(p.owner)+'</span><span class="pq-th">'+N(n)+'<small>'+(B.sort==='week'?'this week':B.sort==='rising'?'in 2 days':'uses')+'</small></span></a>'; }
     function mrow(m){ var r=m.rank|0;
       return '<a class="bd-r bd-m'+(r<=3?' r'+r:'')+'" href="'+maker(m.who)+'"><span class="rk">'+r+'</span><span class="av">'+esc(String(m.who||'?').charAt(0).toUpperCase())+'</span>'+
         '<span class="nm"><span>'+esc(m.who)+'</span></span><span class="ppl"><b>'+N(m.originals)+'</b> originals</span><span class="us"><b>'+N(m.uses)+'</b> uses</span></a>'; }
@@ -79,7 +85,7 @@
       var q=B.view==='makers'?rpc('top_makers',{q_limit:PAGE,q_offset:B.shown}):rpc('prompt_board',{q_sort:B.sort,q_limit:PAGE,q_offset:B.shown});
       q.then(function(r){ r=Array.isArray(r)?r:[];
         if(!more2&&!r.length&&B.view==='board'&&B.sort==='most'){ box.hidden=true; return; }
-        box.hidden=false; $('blist').insertAdjacentHTML('beforeend',r.map(B.view==='makers'?mrow:row).join('')); B.shown+=r.length;
+        box.hidden=false; $('blist').classList.toggle('bd-cards',B.view!=='makers'); $('blist').insertAdjacentHTML('beforeend',r.map(B.view==='makers'?mrow:row).join('')); B.shown+=r.length;
         $('bnote').hidden=B.shown>0; $('bnote').textContent=B.sort==='rising'?'Nothing new is climbing yet.':'Nothing here yet.';
         more(r.length===PAGE); paintSoon($('blist'));
       },function(){ if(!more2) box.hidden=true; }).then(function(){ B.busy=false; }); }
@@ -120,10 +126,12 @@
       var h='<div class="bd-mh"><span class="av big">'+esc(m.who.charAt(0).toUpperCase())+'</span><div class="bd-mn"><h1>'+esc(m.who)+'</h1>'+
         ((m.badges||[]).length?'<div class="bd-medals">'+m.badges.map(function(id){ var x=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span title="'+esc(x?x.name:id)+'">'+K.badge(id,2)+'</span>'; }).join('')+'</div>':'')+'</div>'+
         '<div class="bd-tiles t3"><div><b>#'+N(m.rank)+'</b><span>top makers</span></div><div><b>'+N(m.originals)+'</b><span>originals</span></div><div><b>'+N(m.uses)+'</b><span>uses</span></div></div></div>'+
-        '<div class="bd-g4">'+(m.list||[]).map(function(p){ return '<div class="bd-c"><a class="pic" href="'+K.href(p)+'">'+K.sprite(p.sprite,112,'')+'</a><div class="inn">'+
-          '<a class="nm" href="'+K.href(p)+'"><span>'+esc(name(p))+'</span>'+K.stars(p.danger,2)+'</a>'+K.card(p.look,p.owner,p.text,'sm wrap')+
-          '<div class="bd-ft"><span class="us"><b>'+N(p.uses)+'</b> uses</span>'+copyBtn(p.text)+'</div></div></div>'; }).join('')+'</div>';
+        '<div class="wk" id="mwheel"></div>';
       $('mnote').remove(); mb.insertAdjacentHTML('beforeend',h); paintSoon(mb);
+      /* the cards ride the wheel (wheel.js); a flipped card asks for its creature's moves and parts */
+      if(window.CDWHEEL) window.CDWHEEL.mount($('mwheel'),m.list||[],{design:function(id){
+        return fetch(DB+'creations?select=abilities:design->abilities,parts:design->parts&id=eq.'+(+id)+'&type=eq.enemy&limit=1',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}})
+          .then(function(r){ return r.json(); }).then(function(r){ return r&&r[0]||{}; }); }});
     },function(){ $('mcrumb').textContent='…'; $('mnote').innerHTML='This maker could not be loaded. Try again in a moment.'; });
   }
 })();

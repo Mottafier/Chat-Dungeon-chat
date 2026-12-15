@@ -5,7 +5,8 @@
      engine (custom.js, window.CDBOX) so the site and the game draw the same card (the game: ChatBoxArt.cs). A look with
      no colour is the classic purple card. Up to two badges float beside it, left and right, at the frame's pixel size.
      paint(root) draws every card put in the page since.
-   - stars(danger, z): power stars, dull metal at 1, gold at 3, burning at 5 (players see stars, never tier words).
+   - stars(danger, z, lime): the danger rating in oranges, 1 to 5, all the same plain orange (limes for friendly ones);
+     only the ones it has, so a row ends at its last orange (on a tile: the top right corner).
    - badge(id, z): the big ornate medal (badge lists, enemy and maker pages); mini(id): the small one beside a card.
    Needs custom.js loaded first (for window.CDBOX). */
 (function(root){
@@ -16,15 +17,21 @@
   function svg(w,h,z,rects,style){ return '<svg class="pi" aria-hidden="true" style="display:inline-block;vertical-align:middle;shape-rendering:crispEdges;flex:none'+(style?';'+style:'')+'" width="'+w*z+'" height="'+h*z+'" viewBox="0 0 '+w+' '+h+'">'+rects+'</svg>'; }
   function R(x,y,c){ return '<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+c+'"/>'; }
 
-  /* ---- power stars: the whole row heats up with the rating ---- */
+  /* ---- danger in ORANGES (Mott 2026-12-14, in place of stars): 1 orange the weakest ... 5 oranges legendary. Oranges
+     because sending costs orange juice: the same row can stand for what a send costs. Every orange is the same plain
+     orange, no glow and no tier colours; only the ones it has are drawn. lime: true draws limes (a friendly creature's,
+     once something says which are friendly). Players never see tier words. ---- */
   var STARS={harmless:0,weak:1,minor:1,normal:2,tough:3,deadly:4,god:5,legendary:5};
   function starN(d){ var k=STARS[String(d||'').toLowerCase()]; return k==null?2:k; }
-  var STAR=['....y....','....y....','...yhy...','yyyyhhyyy','.yyhhhyy.','..yhhhy..','..yyyyy..','.yyy.yyy.','.y.....y.'];
-  var SPAL=[null,{y:'#7d6f62',h:'#7d6f62'},{y:'#c2a765',h:'#c2a765'},{y:'#ffcf3f',h:'#ffe58a'},{y:'#ffb21f',h:'#fff3b0'},{y:'#ff8a1f',h:'#ffffff'}];
-  var OFF={y:'#2a2236',h:'#2a2236'};
-  function star(p,z){ var s='',x,y; for(y=0;y<9;y++) for(x=0;x<9;x++){ var c=STAR[y][x]; if(c!=='.') s+=R(x,y,p[c]); } return svg(9,9,z,s); }
-  function stars(d,z){ var k=typeof d==='number'?d:starN(d), h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 stars">', i; z=z||2;
-    for(i=0;i<5;i++) h+=star(i<k?SPAL[k]:OFF,z); return h+'</span>'; }
+  var ORANGE=['.....gg....','....og.....','..ooyyyoo..','.oyhhyyyyo.','oyhhyyyyyyo','oyhyyyyyydo','oyyyyyyyydo','oyyyyyyyddo','.oyyyyyddo.','..ooyddoo..','....ooo....'];
+  var OPAL={orange:{o:'#4a1f00',y:'#ff8a1f',h:'#ffc878',d:'#d9620f',g:'#4fae3a'},lime:{o:'#0f2e0a',y:'#7ed13a',h:'#d8f7a0',d:'#4c9a22',g:'#2f7a2a'}};
+  var orangeMemo={};
+  function orange(z,lime){ var id=z+(lime?'l':'o'); if(orangeMemo[id]) return orangeMemo[id];
+    var p=OPAL[lime?'lime':'orange'], s='', x, y; for(y=0;y<11;y++) for(x=0;x<11;x++){ var c=ORANGE[y][x]; if(c!=='.') s+=R(x,y,p[c]); }
+    return (orangeMemo[id]=svg(11,11,z,s)); }
+  function stars(d,z,lime){ var k=typeof d==='number'?d:starN(d), h, i; k=Math.max(0,Math.min(5,k|0)); z=z||2;
+    h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 '+(lime?'limes':'oranges')+'">';
+    for(i=0;i<k;i++) h+=orange(z,lime); return h+'</span>'; }
 
   /* ---- badges (the same list as creations.sql private.prompt_badge_list) ---- */
   var BADGES=[
@@ -82,16 +89,69 @@
     if(!b[0]&&!b[1]) return h;
     return '<span class="pseal">'+(b[0]?'<i class="fl l">'+mini(b[0])+'</i>':'')+h+(b[1]?'<i class="fl r">'+mini(b[1])+'</i>':'')+'</span>'; }
   /* draws the cards (a card measured while hidden is drawn the next time paint finds it shown) */
-  function paint(rootEl){ var E=root.CDBOX; if(!E) return; [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
+  /* a card's creature fills the room it has: its picture is cut down to the creature itself (the empty margin round it goes) */
+  function trim(rootEl){ [].forEach.call((rootEl||document).querySelectorAll('.pq-tsp img.psp:not([data-tr]),.wk-dance img.psp:not([data-tr])'),function(im){ im.setAttribute('data-tr','1');
+    function cut(){ try{ var w=im.naturalWidth, h=im.naturalHeight; if(!w||!h||w>512||h>512) return; var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); x.drawImage(im,0,0);
+        var d=x.getImageData(0,0,w,h).data, x0=w, y0=h, x1=-1, y1=-1, i, j; for(j=0;j<h;j++) for(i=0;i<w;i++) if(d[(j*w+i)*4+3]>8){ if(i<x0) x0=i; if(i>x1) x1=i; if(j<y0) y0=j; if(j>y1) y1=j; }
+        if(x1<x0||(x0===0&&y0===0&&x1===w-1&&y1===h-1)) return; var o=document.createElement('canvas'); o.width=x1-x0+1; o.height=y1-y0+1; o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+        im.removeAttribute('width'); im.removeAttribute('height'); im.src=o.toDataURL('image/png'); }catch(e){} }
+    if(im.complete&&im.naturalWidth) cut(); else im.addEventListener('load',cut,{once:true}); }); }
+  function paint(rootEl){ var E=root.CDBOX; if(!E) return; trim(rootEl); balance(rootEl); [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic)'),function(b){
     var L=JSON.parse(b.getAttribute('data-look')||'{}'), key=b.getAttribute('data-look')+'|'+b.offsetWidth+'x'+b.offsetHeight; if(b._k===key||!b.offsetWidth) return; b._k=key;
     [].forEach.call(b.querySelectorAll('canvas'),function(c){ c.remove(); });
-    var M=E.M, w=Math.ceil(b.offsetWidth/2), h=Math.ceil(b.offsetHeight/2), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
+    /* (a tile is drawn at 3 screen pixels per art pixel, not 2: a thicker frame and a bigger background pattern. Mott 2026-12-14) */
+    var Z=+b.getAttribute('data-z')||b.classList.contains('pq-tF')?(+b.getAttribute('data-z')||0)||Math.max(3,Math.round(b.offsetWidth/52)):b.classList.contains('bd-r')?3:2,   /* (a card's zoom follows its width, so a big PC card has the same frame and pattern proportions as a small phone card: Mott 2026-12-14) */
+         M=E.M, w=Math.ceil(b.offsetWidth/Z), h=Math.ceil(b.offsetHeight/Z), G={x:M,y:M,w:w,h:h}, T=E.tones(E.rgb(L.color||'#9a4dff')), nm=b.querySelector('b');
     if(nm) nm.style.color=E.hex(T.name);
-    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){} var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*2+'px'; c.style.height=B.h*2+'px'; c.style.left=(-2*M)+'px'; c.style.top=(-2*M)+'px';
+    function layer(cls,fn){ var B=new E.Buf(w+2*M,h+2*M); try{ fn(B); }catch(e){ if(root.console) console.warn('card paint', e); } var c=document.createElement('canvas'); c.className=cls; c.width=B.w; c.height=B.h; c.style.width=B.w*Z+'px'; c.style.height=B.h*Z+'px'; c.style.left=(-Z*M)+'px'; c.style.top=(-Z*M)+'px';
       var cx=c.getContext('2d'), im=cx.createImageData(B.w,B.h); im.data.set(B.d); cx.putImageData(im,0,0); b.insertBefore(c,cls==='fx'?null:b.firstChild); return c; }
-    var back=layer('bk',function(B){ E.paint(B,G,{frame:L.frame,bg:L.bg},T); });
+    /* (text laid straight on a painted background sits on a plate of that background's own darkest colour, so it reads
+       as part of the background: Mott 2026-12-14. --pk is that colour; the page's CSS draws the plates) */
+    var back=layer('bk',function(B){ E.paint(B,G,{frame:L.frame,bg:L.bg},T);
+      var in0=8, x, y, i, lum, best=1e9, dk=null;
+      for(y=M+in0;y<M+h-in0;y++) for(x=M+in0;x<M+w-in0;x++){ i=(y*B.w+x)*4; if(B.d[i+3]<200) continue;   /* (a background is painted at 95%) */
+        lum=B.d[i]*0.3+B.d[i+1]*0.59+B.d[i+2]*0.11; if(lum<best){ best=lum; dk=[B.d[i],B.d[i+1],B.d[i+2]]; } }
+      if(dk) b.style.setProperty('--pk','rgb('+dk.join(',')+')'); else b.style.removeProperty('--pk'); });
     back.style.filter='drop-shadow(0 0 8px rgba('+T.c.map(Math.round).join(',')+',.5))';
-    if(L.effect&&L.effect!=='none'&&E.FX[L.effect]) layer('fx',function(B){ E.FX[L.effect].draw(B,G,T,2.3); }); }); }
+    if(L.effect&&L.effect!=='none'&&E.FX[L.effect]) layer('fx',function(B){ E.FX[L.effect].draw(B,G,T,2.3); }); }); plates(rootEl); }
+
+  /* Text plates (Mott 2026-12-14): words laid on a painted card background sit on a plate of the background's darkest
+     colour (--pk), and the plate ends exactly where the letters' ink ends: not a pixel past the top, bottom, left or
+     right of the text itself. An inline background can't do that (it covers the font's whole line box), so every line
+     of an i.pk is measured (canvas measureText gives the ink box) and gets its own plate, hung from the baseline. */
+  var pkCx=null;
+  function plates(rootEl){ if(!pkCx) pkCx=document.createElement('canvas').getContext('2d');
+    [].forEach.call((rootEl||document).querySelectorAll('.pcard:not(.classic) .pk,.pcard .pq-tpl b .pk'),function(el){
+      var par=el.parentNode; if(!par||!par.offsetWidth) return;
+      if(el._t==null) el._t=el.textContent.replace(/\s+/g,' ').trim();
+      var cs=getComputedStyle(el), font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily, key=el._t+'|'+par.clientWidth+'|'+font+'|'+cs.whiteSpace+'|'+(document.fonts?document.fonts.status:'');
+      if(el._pk===key) return; el._pk=key;
+      /* (a name's badges hang left and right of its first line: they are parked back beside the name while it is re-measured) */
+      [].slice.call(el.querySelectorAll('.pq-nb')).forEach(function(n){ par.appendChild(n); });
+      var words=el._t.split(' ').filter(Boolean); if(!words.length){ el.textContent=''; return; }
+      /* where the browser breaks the lines */
+      el.innerHTML=words.map(function(w){ return '<span>'+esc(w)+'</span>'; }).join(' ');
+      var lines=[], top=null; [].forEach.call(el.children,function(sp,i){ var t=sp.offsetTop; if(top===null||Math.abs(t-top)>2){ lines.push([]); top=t; } lines[lines.length-1].push(words[i]); });
+      var clampEl=par, clamp=0; while(clampEl&&clampEl!==document.body&&!clamp){ clamp=parseInt(getComputedStyle(clampEl).webkitLineClamp,10)||0; if(clampEl.classList&&clampEl.classList.contains('pcard')) break; clampEl=clampEl.parentNode; }
+      if(clamp&&lines.length>clamp){ lines=lines.slice(0,clamp); var last=lines[clamp-1]; if(last.length>1) last.pop(); last[last.length-1]=last[last.length-1].replace(/[.,;:!?”"']+$/,'')+'…'; }
+      pkCx.font=font; try{ pkCx.letterSpacing=cs.letterSpacing==='normal'?'0px':cs.letterSpacing; }catch(e){}
+      var tt=cs.textTransform;
+      el.innerHTML=lines.map(function(l){ var s=l.join(' '), ms=tt==='uppercase'?s.toUpperCase():tt==='lowercase'?s.toLowerCase():s, m=pkCx.measureText(ms);
+        var a=m.actualBoundingBoxAscent, de=m.actualBoundingBoxDescent, x0=-m.actualBoundingBoxLeft, x1=m.actualBoundingBoxRight;
+        return '<span class="pkl"><i class="pkb"><i style="left:'+x0.toFixed(2)+'px;top:'+(-a).toFixed(2)+'px;width:'+(x1-x0).toFixed(2)+'px;height:'+(a+de).toFixed(2)+'px"></i></i>'+esc(s)+'</span>'; }).join('<br>');
+      var l1=el.querySelector('.pkl'); if(l1) [].slice.call(par.children).forEach(function(n){ if(n.classList.contains('pq-nb')) l1.appendChild(n); }); }); }
+  if(root.document&&document.fonts){ if(document.fonts.ready) document.fonts.ready.then(function(){ plates(document); }); if(document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',function(){ plates(document); }); }
+  var pkT=0; if(root.addEventListener) root.addEventListener('resize',function(){ clearTimeout(pkT); pkT=setTimeout(function(){ balance(document); plates(document); },120); });
+
+  /* Balanced rows (Mott 2026-12-14): a page of cards is always centred and its rows are evened out: one card sits in
+     the middle, two sit side by side in the middle, five go 3 then 2 (never 4 then 1). The grid is a centred wrapping
+     flex row; this narrows it (side padding) to the number of cards per row that keeps the rows even. */
+  function balance(rootEl){ var r=rootEl||document, gs=[].slice.call(r.querySelectorAll('.pq-gF,.bd-cards')); if(r.matches&&r.matches('.pq-gF,.bd-cards')) gs.push(r);
+    gs.forEach(function(g){ var n=0, first=null; [].forEach.call(g.children,function(c){ if(c.classList.contains('pq-tF')){ n++; first=first||c; } });
+      g.style.paddingLeft=''; g.style.paddingRight=''; if(!first||!first.offsetWidth) return;
+      var cs=getComputedStyle(g), pl=parseFloat(cs.paddingLeft)||0, pr=parseFloat(cs.paddingRight)||0, gap=parseFloat(cs.columnGap)||0, cw=first.offsetWidth, W=g.clientWidth-pl-pr;
+      var max=Math.max(1,Math.floor((W+gap+0.5)/(cw+gap))), per=Math.ceil(n/Math.ceil(n/max)), extra=Math.floor((W-(per*cw+(per-1)*gap))/2)-1;
+      if(extra>0){ g.style.paddingLeft=(pl+extra)+'px'; g.style.paddingRight=(pr+extra)+'px'; } }); }
 
   function spriteOk(s){ return typeof s==='string'&&s.length<60000&&/^[A-Za-z0-9+\/]+=*$/.test(s); }
   function sprite(s,size,alt){ return spriteOk(s)?'<img class="psp" width="'+size+'" height="'+size+'" alt="'+esc(alt||'')+'" src="data:image/png;base64,'+s+'">':'<span class="psp none" style="width:'+size+'px;height:'+size+'px">?</span>'; }
@@ -103,5 +163,5 @@
   /* a link to one prompt's page */
   function href(p){ return '/enemy.html?'+(p&&p.id?'id='+(+p.id):'p='+encodeURIComponent(p&&p.text||'')); }
 
-  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
+  root.CDCARDS={esc:esc,N:N,stars:stars,starN:starN,badge:badge,mini:mini,BADGES:BADGES,card:card,paint:paint,plates:plates,balance:balance,lookOf:lookOf,sprite:sprite,ago:ago,key:key,href:href,SHARE:SHARE,COPY:COPY};
 })(window);
