@@ -234,3 +234,31 @@ html.pq-open{overflow:hidden}
 /* (so a resting quick prompt still shows all its words, its timer sits on the card's top left corner instead of over the words) */
 .pq-qk{gap:20px}
 .pq-qk .pq-it>.pq-rest{top:-11px;transform:none;right:auto;left:78px;height:20px;font-size:15px;padding:0 5px}
+
+/* Prompts tab = the four quick prompts only, side by side from left to right, like the Pets tab's spots were (Mott
+   2026-12-14: no Recent list). Each one is the prompt's own card (the standard card), and tapping it enters the roulette.
+   A prompt nobody has made yet shows a blank, unmade card; an empty slot is a card-shaped "add". Phones: two by two. */
+.pq-grid{display:block;padding:0 12px 6px}
+.pq-qk{display:grid;grid-template-columns:repeat(4,minmax(0,180px));justify-content:center;gap:16px 40px;padding:16px 0 56px;align-items:start}
+.pq-qk>.pq-it{display:block;position:relative;min-height:0;min-width:0}
+.pq-qk>.pq-it>.pcard.pq-tF,.pq-qk .pq-slot0,.pq-qk>form.pq-edit{width:100%;height:auto;aspect-ratio:7/9;box-sizing:border-box}
+.pq-qk>.pq-it>.pcard.pq-tF{padding:13px 10px 13px} .pq-qk .pq-tsp{padding:6px 10px 8px} .pq-qk .pq-tF .ps svg{width:22px;height:22px}
+.pq-qk .pq-tpl b{font-size:19px} .pq-qk .pq-tq{font-size:12px}
+.pq-qk .pq-tq{-webkit-line-clamp:unset;display:block;overflow:visible}
+.pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:44px;right:-12px;bottom:-40px} .pq-qk .pq-th small{font-size:14px}
+.pq-qk>.pq-it>.pq-key{position:absolute;z-index:6;left:-9px;top:-11px;width:30px;height:30px;font-size:24px}
+.pq-qk>.pq-it>.pq-pin.x{position:absolute;z-index:6;right:-8px;top:-10px;margin:0;opacity:.85}
+.pq-qk>.pq-it>.pq-by{position:absolute;z-index:6;left:0;top:calc(100% + 8px);right:auto;border:0;background:none;padding:0;font-size:12px}
+.pq-qk>.pq-it>.pq-rest{position:absolute;z-index:6;left:50%;top:44%;right:auto;transform:translate(-50%,-50%);height:30px;font-size:22px;padding:0 9px}
+.pq-qk>.pq-it.rest>.pcard{opacity:.4;filter:grayscale(.7);cursor:default}
+.pq-qk>.pq-it.sent>.pcard{outline:2px solid var(--pq-gd);outline-offset:8px}
+/* the unmade card: a dashed blank with a question mark where the creature will be */
+.pcard.pq-tF.pq-un::before{background:#0d0a12;box-shadow:none;border:3px dashed #3d3350;border-radius:9px}
+.pq-unl{font:600 12px var(--pq-disp);font-style:normal;color:#6b5d7c;letter-spacing:.08em;text-transform:uppercase}
+.pq-unq{font:400 76px/1 var(--pq-num);color:#3d3350}
+.pq-un .pq-tsp{background:none} .pq-un .pq-tq{color:#cbbfd8}
+.pq-qk>.pq-it>.pq-key.off{left:-9px;top:-11px}
+.pq-qk .pq-slot0{flex:none;flex-direction:column;border-width:3px;border-radius:9px;font-size:15px}
+.pq-qk>form.pq-edit{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:14px;border:3px dashed var(--pq-fl);border-radius:9px}
+.pq-qk>form.pq-edit input{flex:none;width:100%;box-sizing:border-box}
+@media (max-width:760px){ .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px} .pq-qk .pq-tpl b{font-size:17px} .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .pq-unq{font-size:56px} }
