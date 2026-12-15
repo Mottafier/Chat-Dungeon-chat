@@ -3803,7 +3803,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
        chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
        or false (no way to chat here yet) */
-    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100); if(!t) return false;
+    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500);   /* (a whole prompt: Twitch's own limit for a chat line) */ if(!t) return false;
       var inp=$('otext'), f=$('osend');
       if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
       if(!code||!me) return false;
@@ -4296,7 +4296,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/nav.js?v=1"></script>
 <script defer src="/custom.js?v=26"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=33"></script>
+<script defer src="/prompts.js?v=34"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=4"></script>
