@@ -18,7 +18,7 @@
   CD.game = function(u){ game = u; };
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
+  var gs = { open: false, gate: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
@@ -234,6 +234,7 @@
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
+    gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
     if((r.questEvents && r.questEvents.length) || killsLeft.length || guardsLeft.length) killNote(r.questEvents);
@@ -878,7 +879,7 @@
   }
   function pollLoop(){
     if(!on) return;
-    ask({ type: 'poll', nextSpawn: next, twitch: 1, label: channel }, 3000).then(function(r){
+    ask({ type: 'poll', nextSpawn: next, twitch: 1, live: live ? 1 : -1, label: channel }, 3000).then(function(r){
       misses = r ? 0 : misses + 1;
       if(r) gs.open = true; else if(misses >= 4){ if(gs.open && readLock().tab === TAB) report('game_quiet', 'the game stopped answering the page (frozen, crashed, reloading or a tab in the background)'); gs.open = false; }
       if(readLock().tab === TAB) reportFlush();
@@ -952,7 +953,9 @@
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+      /* (while the first door waits for chat's "!open", every 15 s: it opens only while the channel is live, the same
+         answer as the room's, so a stream that just went live isn't kept waiting a minute; Mott 2026-12-15) */
+      if(want && Date.now() - liveAt > (gs.gate && !live ? 15000 : 60000)){ liveAt = Date.now(); var was = live, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
         /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
            because "can't ask Twitch" and the ChatDungeonio bot's own lines counted as live). Once open, one bad answer
            can't close it (2026-12-08 Helix said "not live" mid-stream for licky_t): it stays while Twitch said live in
