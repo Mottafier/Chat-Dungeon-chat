@@ -45,12 +45,16 @@
     return '';
   }
 
-  var page=pageKey(), q={}, n=0, shownAt=document.hidden?0:Date.now(), secs=0;
+  /* time counts only while the page can be seen: a tab in front, and not a frame squeezed to 0x0 (the homepage keeps its
+     closed Shop popup and its sign-in frame loaded at 0 size) */
+  function seen(){ return !document.hidden&&window.innerWidth>0&&window.innerHeight>0; }
+  var page=pageKey(), q={}, n=0, shownAt=seen()?Date.now():0, secs=0;
+  function tick(){ var now=Date.now(); if(shownAt) secs+=(now-shownAt)/1000; shownAt=seen()?now:0; }
   function count(name){ name=clean(name); if(!name) return; if(!q[name]){ if(n>=40) return; q[name]=0; n++; } if(q[name]<50) q[name]++; }
   window.cdTrack=count;
 
   function flush(){
-    if(shownAt){ var now=Date.now(); secs+=(now-shownAt)/1000; shownAt=document.hidden?0:now; }
+    tick();
     var s=Math.min(3600,Math.round(secs));
     if(!n&&s<1) return;
     var body=JSON.stringify({q_page:page,q_uses:q,q_secs:s});
@@ -65,9 +69,9 @@
     var k=keyOf(el); if(k) count(k);
   },true);
   document.addEventListener('submit',function(ev){ var f=ev.target; if(f&&f.tagName==='FORM'){ var k=keyOf(f); if(k) count('submit:'+k); } },true);
-  document.addEventListener('visibilitychange',function(){
-    if(document.hidden) flush(); else shownAt=Date.now();
-  });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) flush(); else tick(); });
+  window.addEventListener('resize',tick);
+  setInterval(function(){ if(!shownAt!==!seen()) tick(); },5000);   /* (in case a frame is hidden or shrunk with no resize event) */
   window.addEventListener('pagehide',flush);
   setInterval(function(){ if(!document.hidden) flush(); },300000);
 })();

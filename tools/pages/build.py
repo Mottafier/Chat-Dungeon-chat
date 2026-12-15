@@ -53,7 +53,7 @@ FOOT = """</main>
   <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/news.html">Patch notes</a></div>
   <div><b>SITE</b><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
 </div></footer>
-{script}<script src="/track.js?v=1" defer></script>
+{script}<script src="/track.js?v=2" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){{ try{{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={{'Content-Type':'application/json','apikey':k}}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{{method:'POST',keepalive:true,headers:h,body:JSON.stringify({{q_path:location.pathname}})}}).catch(function(){{}}); }}catch(e){{}} }})();
