@@ -967,6 +967,7 @@
       var k = await streamKey(false);
       if(!k) continue;
       noteFlush(k);
+      boxTick(k);
       if(Date.now() - roomAt > 30000){
         var c = await rpc('browser_room', { stream_key: k, q_open: true });
         if(typeof c === 'string' && c){ if(room !== c) log('room ' + c + ' is open: #' + channel + ' shows in Fill the Dungeon and the website can send to this game'); room = c; roomAt = Date.now(); }
@@ -994,6 +995,32 @@
     if(!name) return;
     spawnsMade.push({ name: name, creator: String(creator || '').replace(/[^\w]/g, '').slice(0, 40) });
     if(spawnsMade.length > 20) spawnsMade.splice(0, spawnsMade.length - 20);
+  }
+  /* ---- item boxes (Mott 2026-12-14): while the stream is live, every few minutes ONE chatter who talked in the last
+     ten minutes gets an item box, however many are watching. Only names are kept (who talked, when, their chat colour);
+     nothing is read. The database keeps it to one box per stream every 100 s (box_drop) and holds the box under that
+     Twitch name until they sign in on the site. The game is told so it can show "<name> just got x1 item box!". ---- */
+  var boxHeard = {}, boxAt = 0, boxOff = 0;
+  function boxNote(login, tags){
+    if(tags && tags['cd-test'] === '1') return;   /* (test chat is made-up people: never a real box) */
+    if(!/^[a-z0-9_]{3,25}$/.test(login) || login === channel) return;
+    if(!(login in boxHeard) && Object.keys(boxHeard).length >= 2000) return;
+    boxHeard[login] = { at: Date.now(), name: String((tags && tags['display-name']) || login).slice(0, 25), color: String((tags && tags.color) || '') };
+  }
+  function boxTick(k){
+    var now = Date.now(), who = [], n;
+    if(!boxAt){ boxAt = now + 180000 + Math.random() * 120000; return; }
+    if(!k || now < boxAt || now < boxOff) return;
+    boxAt = now + 180000 + Math.random() * 120000;   /* (the next one in 3 to 5 minutes) */
+    for(n in boxHeard){ if(now - boxHeard[n].at > 600000) delete boxHeard[n]; else who.push(n); }
+    if(!who.length) return;
+    var pick = who[Math.floor(Math.random() * who.length)], h = boxHeard[pick];
+    rpc('box_drop', { stream_key: k, q_who: pick }).then(function(ok){
+      if(ok === null){ boxOff = Date.now() + 1800000; return; }   /* (a database without item boxes yet: ask again in half an hour) */
+      if(ok !== true) return;
+      log('item box: ' + h.name + ' got one');
+      askOnce({ type: 'item_box', user: h.name, color: h.color, count: 1 }, 4000);
+    });
   }
   function noteFlush(k){
     if(!k || Date.now() - noteAt < 10000) return;
@@ -1076,6 +1103,16 @@
             g.kind = ig[0]; g[ig[1]] = ig[2]; g.site = 'random_item'; name = String(row.name || name || 'an item').slice(0, 60); g.text = name + ' from ' + user;
           } else log('website gift: saved item #' + pick.item_creation + ' is gone');
         }
+        else if(act === 'drop_item' && pick.hazard_creation){
+          /* a hazard card from the viewer's inventory (inv_send): a harmful item chat once printed, saved as a creation
+             of type hazard. It goes off in the room at once, as it did when it was printed (itemGrant's curse). */
+          var hz = await rpc('creation_by_id', { q_id: +pick.hazard_creation }), hrow = Array.isArray(hz) ? hz[0] : null;
+          if(hrow && hrow.design && typeof hrow.design === 'object'){
+            var hd = hrow.design; hd.harmful = true; if(!hd.name) hd.name = hrow.name || name; if(!hd.madeBy) hd.madeBy = hrow.creator || '';
+            var hg = itemGrant(hd);
+            g.kind = hg[0]; g[hg[1]] = hg[2]; g.site = 'random_event'; name = String(hrow.name || name || 'a hazard').slice(0, 60); g.text = name + ' from ' + user;
+          } else log('website hazard: saved hazard #' + pick.hazard_creation + ' is gone');
+        }
         else if(act === 'drop_gun' && cat === 'weapon' && preset){ g.kind = 'weapon'; g.weapon = { name: name, preset: preset, look: '' }; g.site = 'random_gun'; }
         else if(act === 'drop_event' && cat === 'curse' && preset){ g.kind = 'curse'; g.curse = { name: name, preset: preset }; g.site = 'random_event'; }
         if(!g.kind) log('website ' + act + ': nothing to send for a "' + cat + '" card');
@@ -1112,6 +1149,7 @@
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     noteChatter(login, 'twitch');
     tags = tags || {};
+    boxNote(login, tags);
     var shared = tags['source-room-id'] && tags['source-room-id'] !== tags['room-id'];   /* (Shared Chat: the sender's own channel badges) */
     var who = tags['display-name'] || login, said = String(text || '').trim();
     emoteLearn(text, tags.emotes); if(/^\d+$/.test(tags['room-id'] || '')) emoteLoad(tags['room-id']);
