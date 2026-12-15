@@ -27,10 +27,8 @@
   var OPAL={orange:{o:'#4a1f00',y:'#ff8a1f',h:'#ffc878',d:'#d9620f',g:'#4fae3a'},lime:{o:'#0f2e0a',y:'#7ed13a',h:'#d8f7a0',d:'#4c9a22',g:'#2f7a2a'}};
   var orangeMemo={};
   function orange(z,lime){ var id=z+(lime?'l':'o'); if(orangeMemo[id]) return orangeMemo[id];
-    /* (a black outline round the whole fruit, leaf included, so it stands out on any card background: Mott 2026-12-14, a test) */
-    var p=OPAL[lime?'lime':'orange'], s='', x, y, at=function(i,j){ return j>=0&&j<11&&i>=0&&i<11&&ORANGE[j][i]!=='.'; };
-    for(y=-1;y<12;y++) for(x=-1;x<12;x++){ if(at(x,y)) s+=R(x+1,y+1,p[ORANGE[y][x]]); else if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)) s+=R(x+1,y+1,'#000'); }
-    return (orangeMemo[id]=svg(13,13,z,s)); }
+    var p=OPAL[lime?'lime':'orange'], s='', x, y; for(y=0;y<11;y++) for(x=0;x<11;x++){ var c=ORANGE[y][x]; if(c!=='.') s+=R(x,y,p[c]); }
+    return (orangeMemo[id]=svg(11,11,z,s)); }
   function stars(d,z,lime){ var k=typeof d==='number'?d:starN(d), h, i; k=Math.max(0,Math.min(5,k|0)); z=z||2;
     h='<span class="ps k'+k+'" role="img" aria-label="'+k+' of 5 '+(lime?'limes':'oranges')+'">';
     for(i=0;i<k;i++) h+=orange(z,lime); return h+'</span>'; }

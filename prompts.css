@@ -144,7 +144,8 @@ html.pq-open{overflow:hidden}
 .pq-th small{font:500 17px var(--pq-disp);margin-left:8px;color:#fff}
 .pq-tu{font:400 22px/1 var(--pq-num);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000}
 .pq-tu small{font:500 11px var(--pq-disp);margin-left:5px;opacity:.85}
-.pq-tF .ps{filter:drop-shadow(0 2px 0 #000)}
+/* (the oranges cast a real drop shadow on the card, down and to the right, so they lift off any background: Mott 2026-12-14, a test) */
+.pq-tF .ps{filter:drop-shadow(3px 5px 0 rgba(0,0,0,.8)) drop-shadow(0 2px 6px rgba(0,0,0,.55))}
 .pq-tsp{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:radial-gradient(closest-side,rgba(0,0,0,.35),transparent)}
 .pq-tsp>*{filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
 /* (the creature shrinks to the room the card has left for it, never over the oranges or the name) */
