@@ -1002,6 +1002,7 @@
      Twitch name until they sign in on the site. The game is told so it can show "<name> just got x1 item box!". ---- */
   var boxHeard = {}, boxAt = 0, boxOff = 0;
   function boxNote(login, tags){
+    if(tags && tags['cd-test'] === '1') return;   /* (test chat is made-up people: never a real box) */
     if(!/^[a-z0-9_]{3,25}$/.test(login) || login === channel) return;
     if(!(login in boxHeard) && Object.keys(boxHeard).length >= 2000) return;
     boxHeard[login] = { at: Date.now(), name: String((tags && tags['display-name']) || login).slice(0, 25), color: String((tags && tags.color) || '') };
