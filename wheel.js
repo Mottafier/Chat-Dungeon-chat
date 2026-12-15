@@ -26,7 +26,7 @@
   /* three.js and the creature builder, fetched once, the first time a card is turned over */
   var libs=null;
   function script(src){ return new Promise(function(ok,no){ var s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
-  function need3d(){ if(!libs) libs=script('/three.min.js').then(function(){ return script('/creature3d.js?v=15'); }).then(function(){ if(!root.THREE||!root.CDMODEL) throw new Error('no 3d'); });
+  function need3d(){ if(!libs) libs=(root.CDMODEL?Promise.resolve():script('/creature3d.js?v=16')).then(function(){ return root.CDMODEL.ready(); });
     return libs; }
   function moves(a){ var seen={}; return (Array.isArray(a)?a:[]).filter(function(m){
       if(!m||typeof m.name!=='string'||typeof m.description!=='string'||!m.description.trim()) return false;
@@ -98,21 +98,25 @@
     var fl=null;
     function design(p){ if(!p._d) p._d=(p.id>0&&opt.design?opt.design(+p.id):Promise.reject()).then(function(d){ return d||{}; },function(){ return {}; }); return p._d; }
     function flip(i){ if(fl) return; var p=loop[i], src=slots[i].querySelector('.pcard'), L=K.lookOf(p.look), cw=src.offsetWidth, ch=src.offsetHeight;
-      var vw=root.innerWidth, vh=root.innerHeight, wide=vw>=760, W=Math.min(vw-24,430), H, x, y, dz, dx, dy;
+      var vw=root.innerWidth, vh=root.innerHeight, wide=vw>=760, W=Math.min(vw-(wide?24:52),430), H, x, y, dz, dx, dy;
       /* the back sits to the right and the creature dances on the left (on a phone: the back above, the creature below) */
-      if(wide){ H=Math.min(vh-24,Math.max(W*9/7,520)); x=(vw-W)/2+Math.min(200,(vw-W)/2-20); y=(vh-H)/2; dz=Math.min(320,x-40,vh*0.45); dx=Math.max(x/2,x-dz*0.5-50)-dz/2; dy=vh/2-dz/2+10; }
+      if(wide){ H=Math.min(vh-24,640); x=(vw-W)/2+Math.min(200,(vw-W)/2-20); y=(vh-H)/2; dz=Math.min(320,x-40,vh*0.45); dx=Math.max(x/2,x-dz*0.5-50)-dz/2; dy=vh/2-dz/2+10; }
       else { dz=Math.min(150,vh*0.18); H=Math.min(vh-dz-50,640); x=(vw-W)/2; y=12+Math.max(0,(vh-dz-50-H)/2); dx=vw/2-dz/2; dy=y+H+22; }
-      var pk=getComputedStyle(src).getPropertyValue('--pk').trim(), col=L.color||'#9a6bff', bd=p.badges||[];
+      var col=L.color||'#9a6bff', bd=p.badges||[], classic=src.classList.contains('classic'), Zb=Math.max(3,Math.round(W/52));
       var st=[['uses',p.uses],['people',p.people],['dungeons',p.dungeons]]; if(p.kills!=null) st.push(['kills',p.kills]);
       var w=document.createElement('div'); w.className='wk-flip';
+      /* the back is the same card turned over: its own frame, background and effect, with each thing on its own dark plate
+         (who it is, its numbers, its moves, its badges) */
       w.innerHTML='<div class="wk-fl" style="width:'+W+'px;height:'+H+'px"><div class="wk-ff">'+tile(p)+'</div>'+
-        '<div class="wk-fb" style="--bk:'+esc(pk||'#1b1230')+';--cl:'+esc(col)+';--gl:'+esc(col)+'88"><button class="wk-x" type="button" aria-label="Flip back">×</button>'+
-        '<h2>'+esc(name(p))+' '+K.stars(p.danger,2)+'</h2><div class="q">“'+esc(p.text)+'”</div><div class="by">made by <b>'+esc(p.owner||'')+'</b>'+(p.made_at?' · first seen '+new Date(p.made_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'')+'</div>'+
+        '<div class="wk-fb" style="--cl:'+esc(col)+';--pad:'+(classic?18:Zb*4+6)+'px"><div class="pcard wk-bk'+(classic?' classic':'')+'" data-z="'+Zb+'" data-look="'+esc(src.getAttribute('data-look')||'{}')+'"></div>'+
+        '<button class="wk-x" type="button" aria-label="Flip back">×</button><div class="wk-bc">'+
+        '<div class="wk-sec wk-id"><span class="wk-or">'+K.stars(p.danger,3)+'</span><b class="wk-nm">'+esc(name(p))+'</b><span class="wk-q">“'+esc(p.text)+'”</span>'+
+          '<span class="wk-by">by <i>'+esc(p.owner||'')+'</i>'+(p.made_at?' · '+new Date(p.made_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'')+'</span></div>'+
         '<div class="wk-st">'+st.map(function(s){ return '<div><b>'+N(s[1]||0)+'</b><span>'+s[0]+'</span></div>'; }).join('')+'</div>'+
-        '<div class="wk-h" data-mh hidden>Moves</div><div class="wk-mv" data-mv></div>'+
-        (bd.length?'<div class="wk-h">Badges</div><div class="wk-bd">'+bd.map(function(id){ var b=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span>'+K.badge(id,2)+esc(b?b.name:id)+'</span>'; }).join('')+'</div>':'')+
+        '<div class="wk-sec" data-mh hidden><h3>Moves</h3><div class="wk-mv" data-mv></div></div>'+
+        (bd.length?'<div class="wk-sec"><h3>Badges</h3><div class="wk-bd">'+bd.map(function(id){ var b=K.BADGES.filter(function(q){ return q.id===id; })[0]; return '<span>'+K.badge(id,3)+'<i>'+esc(b?b.name:id)+'</i></span>'; }).join('')+'</div></div>':'')+
         '<div class="wk-btns"><button class="wk-btn" type="button" data-copy="'+esc(p.text)+'">'+K.COPY+'Copy</button><button class="wk-btn alt" type="button" data-share="'+esc(p.text)+'" data-id="'+(p.id|0)+'">'+K.SHARE+'Share</button>'+
-        '<a class="wk-btn alt" href="'+K.href(p)+'">Page</a></div></div></div>'+
+        '<a class="wk-btn alt" href="'+K.href(p)+'">Page</a></div></div></div></div>'+
         '<div class="wk-dance" style="left:'+dx+'px;top:'+dy+'px;width:'+dz+'px;height:'+dz+'px;--gl:'+esc(col)+'66"><i></i>'+K.sprite(p.sprite,dz,'')+'</div>';
       document.body.appendChild(w); var box=w.firstChild, ff=box.querySelector('.wk-ff>.pcard'), dn=w.lastChild, me={w:w,box:box,src:src,stop:null};
       ff.style.width=cw+'px'; ff.style.height=ch+'px'; ff.style.transform='scale('+(W/cw)+','+(H/ch)+')'; K.paint(w);
@@ -122,7 +126,7 @@
       requestAnimationFrame(function(){ w.classList.add('open'); box.style.transform='translate('+x+'px,'+y+'px) rotateY(180deg)'; });
       document.body.classList.add('wk-flipped'); fl=me;
       design(p).then(function(d){ if(fl!==me) return; var mv=moves(d.abilities);
-        if(mv.length){ w.querySelector('[data-mh]').hidden=false; w.querySelector('[data-mv]').innerHTML=mv.map(function(m){ return '<div><b>'+esc(m.name)+'</b><span>'+esc(m.description)+'</span></div>'; }).join(''); }
+        if(mv.length){ w.querySelector('[data-mh]').hidden=false; w.querySelector('[data-mv]').innerHTML=mv.slice(0,3).map(function(m){ return '<div><b>'+esc(m.name)+'</b><span>'+esc(m.description)+'</span></div>'; }).join(''); }
         if(!okParts(d.parts)) return;
         need3d().then(function(){ if(fl!==me) return; var cv=document.createElement('canvas'), stop=null; try{ stop=dance(cv,d.parts,dz); }catch(e){ stop=null; }
           if(!stop) return; var im=dn.querySelector('.psp'); if(im) im.remove(); dn.appendChild(cv); me.stop=stop; },function(){}); });

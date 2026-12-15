@@ -62,25 +62,32 @@ body.wk-flipped .wk-floor .wk-plate{pointer-events:none}
 .wk-fl{position:absolute;left:0;top:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.9,.3,1);cursor:pointer}
 .wk-ff,.wk-fb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .wk-ff>.pcard{transform-origin:0 0}
-.wk-fb{transform:rotateY(180deg);box-sizing:border-box;display:flex;flex-direction:column;gap:9px;padding:16px 16px 14px;background:var(--bk,#14101b);border:4px solid var(--cl,#9a6bff);box-shadow:0 0 0 2px #000,0 0 34px var(--gl,rgba(154,107,255,.5));overflow:auto;cursor:default}
-.wk-fb h2{margin:0;font:700 26px/1.05 'Pixelify Sans',monospace;color:var(--cl,#d9b8ff);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.wk-fb .q{font:italic 15px/1.35 Inter,sans-serif;color:#fff}
-.wk-fb .by{font:500 12px 'Pixelify Sans',monospace;color:#cbbfd8}
-.wk-fb .by b{color:#c9a4ff;font-weight:600}
-.wk-st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-.wk-st div{background:rgba(0,0,0,.38);border:2px solid rgba(0,0,0,.6);padding:6px 4px 5px;text-align:center}
-.wk-st b{display:block;font:400 24px/1 'Jersey 15',monospace;color:#ffb23a}
-.wk-st span{font:500 10.5px 'Pixelify Sans',monospace;color:#cbbfd8}
-.wk-h{font:600 12px 'Pixelify Sans',monospace;color:#cbbfd8;text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
-.wk-mv{display:flex;flex-direction:column;gap:5px}
-.wk-mv div{background:rgba(0,0,0,.3);border-left:4px solid var(--cl,#9a6bff);padding:5px 8px}
-.wk-mv b{font:600 14px 'Pixelify Sans',monospace;color:#fff}
-.wk-mv span{display:block;font:13px/1.3 Inter,sans-serif;color:#d8cde6}
-.wk-bd{display:flex;gap:10px;flex-wrap:wrap}
-.wk-bd span{display:flex;align-items:center;gap:6px;font:500 12px 'Pixelify Sans',monospace;color:#ead9ae}
-.wk-bd svg{width:30px;height:auto}
-.wk-fb .wk-btns{margin-top:auto;padding-top:6px;justify-content:center}
-.wk-x{position:absolute;right:8px;top:8px;width:30px;height:30px;font:400 24px/1 'Jersey 15',monospace;color:#ead9ae;background:rgba(0,0,0,.5);border:2px solid #000;cursor:pointer;padding:0}
+/* the back: the same card turned over (its frame, background and effect, painted by cards.js), each thing on its own dark plate */
+.wk-fb{transform:rotateY(180deg);cursor:default;--pkb:color-mix(in srgb,var(--pk,#14101b) 90%,transparent)}
+.wk-bk{position:absolute;inset:0;display:block;padding:0;min-height:0;max-width:none}
+.wk-bc{position:absolute;inset:0;z-index:3;box-sizing:border-box;padding:var(--pad,30px);display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:none;text-align:center}
+.wk-bc::-webkit-scrollbar{display:none}
+.wk-sec,.wk-st div{background:var(--pkb);border:2px solid #000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.wk-sec{position:relative;padding:10px 12px}
+.wk-sec h3{margin:-10px -12px 8px;padding:4px 10px 3px;font:700 13px/1 'Pixelify Sans',monospace;letter-spacing:.1em;text-transform:uppercase;text-align:left;color:#120c06;background:var(--cl,#9a6bff)}
+.wk-id{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 34px 9px}
+.wk-or{display:flex;justify-content:center} .wk-or svg{width:24px;height:24px}
+.wk-nm{font:700 28px/1.05 'Pixelify Sans',monospace;color:var(--cl,#d9b8ff);text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 0 #000}
+.wk-q{font:italic 15px/1.3 Inter,sans-serif;color:#fff}
+.wk-by{font:500 12px 'Pixelify Sans',monospace;color:#b9aec6} .wk-by i{font-style:normal;color:#fff}
+.wk-st{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.wk-st div{padding:7px 4px 6px}
+.wk-st b{display:block;font:400 34px/.9 'Jersey 15',monospace;color:#ffb23a;text-shadow:0 2px 0 #000}
+.wk-st span{font:600 11px 'Pixelify Sans',monospace;color:#d8cde6;text-transform:uppercase;letter-spacing:.08em}
+.wk-mv{display:flex;flex-direction:column;gap:7px;text-align:left}
+.wk-mv b{display:block;font:700 15px/1.15 'Pixelify Sans',monospace;color:#fff}
+.wk-mv span{font:13px/1.3 Inter,sans-serif;color:#d8cde6;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.wk-bd{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center}
+.wk-bd span{display:flex;flex-direction:column;align-items:center;gap:3px;width:74px}
+.wk-bd svg{width:50px;height:auto}
+.wk-bd i{font:600 11px/1.1 'Pixelify Sans',monospace;font-style:normal;color:#ead9ae}
+.wk-fb .wk-btns{margin-top:auto;padding-top:2px;justify-content:center}
+.wk-x{position:absolute;z-index:5;right:calc(var(--pad,30px) + 4px);top:calc(var(--pad,30px) + 4px);width:30px;height:30px;font:400 24px/1 'Jersey 15',monospace;color:#ead9ae;background:rgba(0,0,0,.5);border:2px solid #000;cursor:pointer;padding:0}
 /* the creature dances beside the flipped card (a stand-in for the dance it does when it kills you) */
 .wk-dance{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s .1s}
 .wk-flip.open .wk-dance{opacity:1;transition:opacity .35s .45s}
@@ -106,3 +113,4 @@ body.wk-flipped .wk-floor .wk-plate{pointer-events:none}
 @media (max-width:760px){ #maker{padding-top:12px} #maker .bd-mh{flex-wrap:wrap;gap:10px} #maker .av.big{width:46px;height:46px;font-size:26px} #maker .bd-mn h1{font-size:24px} #maker .bd-medals svg{width:24px}
   #maker .bd-mh .bd-tiles{gap:6px} #maker .bd-tiles div{padding:3px 8px;display:flex;align-items:baseline;gap:6px} #maker .bd-tiles b{font-size:20px} #maker .bd-tiles span{font-size:11px}
   .wk{margin-top:6px} .wk-stage{height:clamp(470px,calc(100vh - 270px),640px)} .wk-hint{display:none} }
+@media (max-width:760px){ .wk-nm{font-size:24px} .wk-st b{font-size:30px} .wk-bd svg{width:44px} .wk-bc{gap:8px} }

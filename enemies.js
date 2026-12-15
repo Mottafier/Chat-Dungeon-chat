@@ -65,7 +65,7 @@
       return;
     }
     if(!(id>0)){ fail('There is no enemy here.'); return; }
-    var F='id,name,request,creator,streamer,danger,danger_reason,sprite,created_at,abilities:design->abilities,canon:design->>canon';
+    var F='id,name,request,creator,streamer,danger,danger_reason,sprite,created_at,abilities:design->abilities,canon:design->>canon,parts:design->parts';
     get('creations?select='+F+'&id=eq.'+id+'&type=eq.enemy&limit=1').then(function(r){
       var e=r&&r[0]; if(!e){ fail('This enemy is gone, or it never existed.'); return; }
       document.title=e.name+' · Chat Dungeon enemy';
@@ -86,6 +86,10 @@
         '<h2 style="margin-top:40px" id="mhead" hidden>More from this stream</h2><div class="rowgal" id="mgal"></div>';
       box.insertAdjacentHTML('beforeend',h); $('enote').remove();
       document.dispatchEvent(new CustomEvent('cd-enemy',{detail:e}));
+      /* the creature itself where its picture was: built from its design's parts, breathing and slowly turning (creature3d.js).
+         The picture stays wherever that can't run */
+      var M=window.CDMODEL, bigEl=box.querySelector('.big');
+      if(M&&bigEl&&M.ok(e.parts)) M.ready().then(function(){ var pic=bigEl.firstChild, stop=null; try{ stop=M.stand(bigEl,e.parts); }catch(x){ stop=null; } if(stop&&pic) pic.remove(); },function(){});
       var same=e.streamer?'&streamer=eq.'+encodeURIComponent(e.streamer):'';
       rows('creations?select='+CARD+'&'+BASE+same+'&id=neq.'+(+e.id)+'&order=created_at.desc&limit=4').then(function(m){
         if(!m.length) return; $('mhead').textContent=e.streamer?'More from this stream':'More enemies'; $('mhead').hidden=false;
