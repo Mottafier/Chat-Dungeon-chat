@@ -153,9 +153,44 @@
   /* the tab's dot: the roulette is open while you're on another tab (the room's phase, read cheaply) */
   var phaseAt=0;
   function dot(){ var p=phase(); bP.querySelector('.pq-dot').hidden=!(p.phase==='open'||p.phase==='warn')||S.shown; }
-  function peek(){ if(document.hidden||S.shown||!X.room||(!signedIn()&&!DEMO)||Date.now()-phaseAt<6000) return; phaseAt=Date.now();
-    if(DEMO) return; X.rpc('roulette_state',{q_code:X.room}).then(function(r){ if(r&&typeof r==='object'){ S.roulette=r; S.at=Date.now(); dot(); } },function(){}); }
-  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else draw(); } else peek(); dot(); },1000);
+  function peek(now){ if(document.hidden||S.shown||!X.room||(!signedIn()&&!DEMO)||(!now&&Date.now()-phaseAt<4000)||Date.now()-phaseAt<900) return; phaseAt=Date.now();
+    if(DEMO) return; X.rpc('roulette_state',{q_code:X.room}).then(function(r){ if(r&&typeof r==='object'){ S.roulette=r; S.at=Date.now(); dot(); trayTick(); } },function(){}); }
+  setInterval(function(){ if(S.shown){ if(Date.now()-S.at>3000) poll(); else draw(); } else peek(); dot(); trayTick(); },1000);
+
+  /* ---------------------------------------------------------------- the quick-pick tray
+     (Mott 2026-12-15: "when a roulette starts (when the bot sends the roulette incoming message) maybe your 4 quick
+     options can like slide up from the bottom of the screen, covering the bottom of the stream a bit? and it says
+     'Pick one!'"; then: smaller, a little more room between the cards, no 1 2 3 labels, and "make them go away
+     instantly once clicked, dont wait for the roulette to start".)
+     When the roulette's warning starts, the quick prompts that are not resting slide up over the bottom of the stream.
+     One click picks: the tray is gone at once, and the prompt is sent as the viewer's own chat line the moment the
+     roulette opens (at once, if it is open already). No click: the tray stays through the open window and drops away
+     when the roulette closes. The phase is the room's (roulette_state, asked every 4 s); a chat line from the bot asks
+     at once, so the tray is up within a second of the warning. The line's words are never read. */
+  var T={el:null,pick:'',gone:false,fresh:false,boot:false};
+  function trayHost(){ var s=$('stream'); return s&&!s.hidden&&s.offsetParent&&s.offsetHeight>120?s:null; }
+  function trayCard(x){ var i=infoOf(x), t=x.text, L=K.lookOf(i.look), made=!!(i&&i.owner), classic=!made||!L.color||(L.frame==='default'&&L.bg==='plain'&&L.effect==='none');
+    return '<button type="button" class="pcard pq-tF'+(classic?' classic':'')+(made?'':' pq-un')+'" data-pick="'+esc(t)+'" title="'+esc(t)+'"'+(made?' data-look="'+esc(JSON.stringify({color:L.color,frame:L.frame,bg:L.bg,effect:L.effect}))+'"':'')+'>'+
+      (made?'<span class="pq-tp">'+K.stars(i.danger,2)+'</span><span class="pq-tsp">'+K.sprite(i.sprite,60,'')+'</span><span class="pq-tpl"><b><i class="pk">'+esc(i.name||'')+'</i></b></span>'
+           :'<span class="pq-tsp"><span class="pq-unq">?</span></span><span class="pq-tpl"><span class="pq-tq">“'+esc(t)+'”</span></span>')+'</button>'; }
+  function trayDown(now){ var e=T.el; if(!e) return; T.el=null; if(now){ e.remove(); return; } e.classList.remove('up'); setTimeout(function(){ e.remove(); },360); }
+  function trayUp(h,list){ var e=document.createElement('div'); e.className='pq-tray'; e.setAttribute('role','group'); e.setAttribute('aria-label','Pick a quick prompt for the roulette');
+    e.innerHTML='<div class="pq-trh"><b>Pick one!</b><span class="n"></span></div><div class="pq-trc">'+list.map(trayCard).join('')+'</div>'; h.appendChild(e); T.el=e; K.paint(e);
+    e.addEventListener('click',function(ev){ var b=ev.target.closest('[data-pick]'); if(!b) return; T.pick=b.getAttribute('data-pick'); T.gone=true; trayDown(true); trayTick(); });
+    void e.offsetWidth; e.classList.add('up'); }
+  function trayTick(){ if(X.lobby) return; var p=phase(), live=p.phase==='warn'||p.phase==='open';
+    /* (the quick prompts are read once when the page knows who is signed in, and again as each roulette's warning starts) */
+    if(!T.boot&&signedIn()&&X.room){ T.boot=true; poll(true); }
+    if(!live){ trayDown(); T.pick=''; T.gone=false; T.fresh=false; return; }
+    if(!T.fresh){ T.fresh=true; if(!S.shown) poll(true); }
+    if(T.pick&&p.phase==='open'){ var t=T.pick; T.pick=''; enter(t); return; }
+    if(T.gone||T.pick) return;
+    var list=signedIn()&&!(S.sent&&Date.now()-S.sentAt<30000)?S.quick.filter(function(x){ return x&&x.text&&!restLeft(x); }).slice(0,4):[], h=list.length?trayHost():null;
+    if(!h){ trayDown(); return; }
+    if(T.el&&T.el.parentNode!==h) trayDown(true);
+    if(!T.el) trayUp(h,list);
+    var n=T.el.querySelector('.n'); if(n) n.textContent=p.left; }
+  X.onChatLine=function(who){ if(String(who||'').toLowerCase()==='chatdungeonio') peek(true); };
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&S.shown) poll(true); });
 
   /* ---------------------------------------------------------------- Originals */

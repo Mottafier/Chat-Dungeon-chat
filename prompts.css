@@ -389,3 +389,23 @@ html.lobby .pq-hd>.pq-x{display:none}
 .pq-lv a i{width:8px;height:8px;border-radius:50%;background:#ff3b3b}
 @media (max-width:760px){ .pq-mine .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 8px 56px} .pq-mine .pq-panel{padding:14px 8px} }
 .pq-mine .twbtn{padding:10px 16px}
+
+/* ---- the quick-pick tray (2026-12-15): the quick prompts slide up over the bottom of the stream when a roulette is coming ---- */
+.pq-tray{position:absolute;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:26px;padding:26px 16px 12px;
+  --pq-disp:'Pixelify Sans','Courier New',monospace;--pq-num:'Jersey 15','Pixelify Sans',monospace;
+  background:linear-gradient(rgba(12,9,17,0),rgba(12,9,17,.86) 30%,rgba(12,9,17,.96));transform:translateY(105%);transition:transform .42s cubic-bezier(.2,.9,.3,1.12);pointer-events:none}
+.pq-tray.up{transform:none}
+.pq-trh{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.pq-trh b{font:700 24px var(--pq-disp);color:#ffe9a6;text-shadow:0 3px 0 #000;white-space:nowrap}
+.pq-trh .n{font:400 32px/1 var(--pq-num);color:#fff;text-shadow:0 3px 0 #000;min-height:32px}
+.pq-trc{display:flex;gap:24px;pointer-events:auto}
+.pq-tray .pcard.pq-tF{--cw:84px;padding:6px 5px 7px;transition:transform .16s cubic-bezier(.3,1.5,.5,1),filter .12s}
+.pq-tray .pcard.pq-tF:hover,.pq-tray .pcard.pq-tF:focus-visible{transform:translateY(-6px) scale(1.05);filter:brightness(1.15)}
+.pq-tray .pcard.pq-tF .pq-tsp{padding:3px 6px 4px}
+.pq-tray .pcard.pq-tF .pq-tpl{padding:0 1px}
+.pq-tray .pcard.pq-tF .pq-tpl b{font-size:10.5px;line-height:1.1}
+.pq-tray .pcard.pq-tF .pq-tq{font-size:9px;line-height:1.2;min-height:0;-webkit-line-clamp:4}
+.pq-tray .pcard.pq-tF .ps svg{width:12px;height:12px}
+.pq-tray .pq-unq{font-size:34px}
+@media (max-width:760px){ .pq-tray{gap:10px;padding:16px 8px 8px} .pq-trc{gap:12px} .pq-trh b{font-size:15px} .pq-trh .n{font-size:22px;min-height:22px} .pq-tray .pcard.pq-tF{--cw:58px;padding:4px 3px 5px} .pq-tray .pcard.pq-tF .pq-tpl b{font-size:8.5px} .pq-tray .pcard.pq-tF .pq-tq{font-size:7.5px} .pq-tray .pq-unq{font-size:24px} }
+@media (prefers-reduced-motion:reduce){ .pq-tray,.pq-tray .pcard.pq-tF{transition:none} }

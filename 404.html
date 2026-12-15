@@ -3072,7 +3072,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       /* Twitch answers each line we send with a USERSTATE carrying its id: our own line can then be replied to and deleted like anyone's */
       if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(!mine.querySelector('.orp')) mine.insertAdjacentHTML('afterbegin','<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'); } }
       return; }
-    if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old) ocKeep(l); ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
+    if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old){ ocKeep(l); /* (prompts.js: a line from the bot may mean the roulette's phase changed; only who wrote it is passed on) */ try{ if(window.CDX&&window.CDX.onChatLine) window.CDX.onChatLine((m.pre.split('!')[0]||'').toLowerCase()); }catch(e){} } ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
     if(c==='USERNOTICE'){ if(!old) ocKeep(l); ocNotice(t,a[1]||''); return; }
     if(c==='CLEARCHAT'||c==='CLEARMSG') ocForget(c==='CLEARMSG'?function(x){ return t['target-msg-id']&&ircParse(x).tags.id===t['target-msg-id']; }
       :a[1]?function(x){ return ircParse(x).pre.split('!')[0].toLowerCase()===a[1].toLowerCase(); }:function(){ return true; });
@@ -3784,7 +3784,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     /* for drops.js (the Drops tab's own jars) */
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
     spent:function(id,text,act){ spends.push({id:id,text:text,act:act||'drop',last:''}); spends=spends.slice(-5); },
-    onTab:null,onSide:null,
+    onTab:null,onSide:null,onChatLine:null,
     /* for prompts.js in the Shop popup (?lobby): Originals fills the popup there; closing it closes the popup, and its
        links to Quests and the Shop are the popup's own tabs */
     lobby:LOBBY,lobbyTab:lobbyTab,lobbyClose:function(){ if(window.parent===window){ lobbyTab('shop'); return; } try{ window.parent.postMessage({cd:'close'},location.origin); }catch(e){} },
@@ -4275,7 +4275,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/nav.js?v=1"></script>
 <script defer src="/custom.js?v=26"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=28"></script>
+<script defer src="/prompts.js?v=29"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=24"></script>
 <script defer src="/inv.js?v=1"></script>
