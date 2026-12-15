@@ -14,6 +14,8 @@
 (function(){
   'use strict';
   var CD = window.CDChat = {};
+  var game = null;        /* the game, handed over by the page (CD.game): on the live site the page keeps it off window */
+  CD.game = function(u){ game = u; };
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
@@ -211,7 +213,7 @@
   window.addEventListener('cdbridge', function(e){ var d = e.detail || {}, w = waits[d.id]; if(!w) return; delete waits[d.id];
     var r = null; try{ r = d.reply ? JSON.parse(d.reply) : null; }catch(x){ r = null; } w(r); });
   function askOnce(msg, ms){
-    var u = window.unityInstance; if(!u || !bridgeUp) return Promise.resolve(null);
+    var u = game || window.unityInstance; if(!u || !bridgeUp) return Promise.resolve(null);
     var id = ++seq;
     return new Promise(function(res){
       var t = setTimeout(function(){ if(waits[id]){ delete waits[id]; res(null); } }, ms || 6000);
@@ -1099,7 +1101,7 @@
   CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
   CD.line = function(tags, login, text){
-    if(!on || !window.unityInstance || !bridgeUp) return;
+    if(!on || !(game || window.unityInstance) || !bridgeUp) return;
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
