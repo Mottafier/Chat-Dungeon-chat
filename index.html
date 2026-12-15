@@ -618,7 +618,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     var d=document.createElement('div'); d.className='dbotnote'; d.id='dbotnote'; d.setAttribute('role','status');
     d.innerHTML='<b>The Chat Dungeon bot can’t post in your chat,</b> so chat won’t see when to send enemies. Type <code>/mod chatdungeonio</code> in your Twitch chat'+
       (kind==='grant'?', or let the bot in with your Twitch sign-in.<button type="button">Allow the bot</button>':'.');
-    var b=d.querySelector('button'); if(b) b.onclick=function(){ if(window.__shop) window.__shop('account','bot'); };
+    var b=d.querySelector('button'); if(b) b.onclick=function(){ if(window.__twSignIn) window.__twSignIn(); else if(window.__shop) window.__shop('account','bot'); };   /* (the small Twitch window: a new sign-in grants the bot's app, and the run keeps going) */
     at.appendChild(d); };
   var $=function(id){ return document.getElementById(id); };
   var PAL={k:'#0b0706',w:'#f4ecd8',s:'#b9ad94',r:'#e8324a',R:'#b3122d',d:'#6e0a1f',p:'#ff8a9c',P:'#ffd6dc',y:'#ffc93a',Y:'#f08a12',o:'#ffe9a6',

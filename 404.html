@@ -3150,7 +3150,12 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
      channel:bot (2026-11-30) lets the Chat Dungeon bot post the roulette's lines in your own channel if you stream the game,
      without being a mod (Online/supabase/functions/twitch-bot); for a viewer it does nothing. */
-  function twConnect(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+  /* Inside the homepage's Shop frame, a click on Sign in uses the homepage's small Twitch window (index.html
+     __twSignIn): the page and a run in it keep going (2026-12-15; this page's own way below sends the whole homepage
+     to Twitch and back, which reset the run). Only on a click (ev): the window needs one, and the homepage falls back
+     to this frame's &connect when a window is refused, which comes back here with no click. */
+  function twConnect(ev){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(); return; } }catch(e){}
+    var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
     (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
@@ -3609,7 +3614,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   /* the bridge for the side files (prompts.js, quests.js, custom.js...): the page's own helpers, nothing more. onTab(t) is
      called after every store tab change, onSide(t) after every side tab change, if one sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
-    needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
+    needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(true); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
     get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,
     /* for drops.js (the Drops tab's own jars) */
