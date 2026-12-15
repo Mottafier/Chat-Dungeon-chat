@@ -14,6 +14,8 @@
 (function(){
   'use strict';
   var CD = window.CDChat = {};
+  var game = null;        /* the game, handed over by the page (CD.game): on the live site the page keeps it off window */
+  CD.game = function(u){ game = u; };
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
@@ -211,7 +213,7 @@
   window.addEventListener('cdbridge', function(e){ var d = e.detail || {}, w = waits[d.id]; if(!w) return; delete waits[d.id];
     var r = null; try{ r = d.reply ? JSON.parse(d.reply) : null; }catch(x){ r = null; } w(r); });
   function askOnce(msg, ms){
-    var u = window.unityInstance; if(!u || !bridgeUp) return Promise.resolve(null);
+    var u = game || window.unityInstance; if(!u || !bridgeUp) return Promise.resolve(null);
     var id = ++seq;
     return new Promise(function(res){
       var t = setTimeout(function(){ if(waits[id]){ delete waits[id]; res(null); } }, ms || 6000);
@@ -721,11 +723,13 @@
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
        is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
        the friend note, never saved) */
-    var r = await keyed('design-enemy', { action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test, friend: !!pick.friendly }, 150000);
+    /* (the body as the designer gets it, emote names out: prompt_won is told those same words, below) */
+    var body = designBody({ action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test, friend: !!pick.friendly });
+    var r = await keyed('design-enemy', body, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
     if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
-      var won = pick.test ? null : await promptWon(pick, r.creation_id);
+      var won = pick.test ? null : await promptWon(pick, r.creation_id, body.text);
       if(stale(pick.id) || gs.run !== run) return;
       /* (own: the winner owns it. The game knows display names only, so it's told here, and a winner's own card never
          says "made by" themselves) */
@@ -737,10 +741,12 @@
     await ask(g, 10000);
   }
   /* a roulette winner spawned: one use of its prompt (creations.sql prompt_won; the first win of new words makes the
-     winner its owner). -> {owner, uses, look, new} for the winner card, or null (no key, the database didn't answer) */
-  function promptWon(pick, creation){
+     winner its owner). -> {owner, uses, look, new} for the winner card, or null (no key, the database didn't answer).
+     designed: the words as the designer was sent them (the server counts a win only against a design it answered,
+     found by those words; the prompt itself stays under the words as typed) */
+  function promptWon(pick, creation, designed){
     var k = load(keyName()); if(!k) return Promise.resolve(null);
-    var row = { user: pick.login || pick.user, text: pick.words }; if(+creation > 0) row.creation = +creation;
+    var row = { user: pick.login || pick.user, text: pick.words }; if(+creation > 0) row.creation = +creation; if(designed && designed !== row.text) row.designed = String(designed).slice(0, 500);
     return Promise.race([rpc('prompt_won', { stream_key: k, rows: [row] }).then(function(a){ return Array.isArray(a) ? a[0] : null; }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]);
   }
   /* a roulette enemy killed the streamer (the game's questEvents "kill_streamer" carries the grant's words when the
@@ -1099,7 +1105,7 @@
   CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
   CD.line = function(tags, login, text){
-    if(!on || !window.unityInstance || !bridgeUp) return;
+    if(!on || !(game || window.unityInstance) || !bridgeUp) return;
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(BOTS[login]) return;
