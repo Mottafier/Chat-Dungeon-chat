@@ -871,7 +871,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
   .pline:not(:has(> .pmsg:not(:empty):not([hidden]), > form:not([hidden]), > .gbox:not([hidden]))){display:none}
 }
 /* phones: the reward buttons live in a Drops tab beside Chat (they're moved there by placeStore) */
-.stabs [data-side=rewards]{display:none}
+html.lobby .stabs [data-side=rewards]{display:none}
 .sview.rewv{padding:10px;overflow-y:auto}
 .sview.rewv .pacts{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:66px;gap:8px 6px}
 .sview.rewv .pacts{grid-auto-rows:66px;gap:8px 6px}
@@ -1373,7 +1373,7 @@ button.item:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #e0a030,
 .m1 h4 label{font:inherit;color:inherit;cursor:text}
 .ptabs [hidden],.stabs [hidden]{display:none!important}
 /* phones: Drops (the instant buttons) and Prompts (prompts.js) are two side tabs of their own; the little tab row inside the store is not needed there */
-.stabs [data-side=prompts]{display:none}
+html.lobby .stabs [data-side=prompts]{display:none}
 @media (max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse){ .stabs [data-side=prompts]{display:flex} }
 .sview.rewv .ptabs{display:none!important}
 .tb-ico{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto;display:block}
@@ -1508,6 +1508,12 @@ html.lobby.lob-orig .app,html.lobby.lob-pq .app{visibility:hidden}
 html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin:0 auto;box-sizing:border-box;padding-top:22px}
 /* the stream page's side panel keeps only what needs a stream: Chat, and on phones Drops and Prompts. Quests and
    Settings are in the name menu (their panels still open here); the Avatar placeholder is out. (Mott 2026-12-15) */
+/* stream page (Mott 2026-12-15): Drops and Prompts are side tabs beside Chat at every size, so the panel under the stream is only the
+   Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
+@media (min-width:1000px){
+  html:not(.lobby) .app.inroom .room.online,html:not(.lobby) .app.inroom .room.online.cardsok{--store:64px}
+  html:not(.lobby) .room.online .points{flex:0 0 auto;min-height:0;container-type:inline-size}
+}
 html:not(.lobby) .stabs [data-side=quests],html:not(.lobby) .stabs [data-side=avatar],html:not(.lobby) .stabs [data-side=account]{display:none!important}
 .tbb.gear[hidden]{display:none}
 .room.online .topbar .gnav.cdn{margin-left:6px}
@@ -3772,7 +3778,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(LOBBY||!/^(shop|deck|make|team|prompts|rewards|account|avatar|instants)$/.test(want)) return; var n=0;
     var iv=setInterval(function(){ if(++n>50){ clearInterval(iv); return; } if(!app.classList.contains('inroom')) return;
       if(want==='make'||want==='team'||want==='deck') want='prompts'; var store=want==='prompts'||want==='instants'||want==='rewards';
-      if(store){ if(phoneMq.matches) sideTab('rewards',true); if(want==='prompts'){ if(!window.CDPROMPTS) return; window.CDPROMPTS.open(); } else if(want==='instants') pTab('spawn'); }
+      if(store){ if(sideStore()) sideTab('rewards',true); if(want==='prompts'){ if(!window.CDPROMPTS) return; window.CDPROMPTS.open(); } else if(want==='instants') pTab('spawn'); }
       else { var sb=document.querySelector('.stabs [data-side="'+want+'"]'); if(sb&&!sb.hidden) sideTab(want,true); }
       clearInterval(iv); },300); })();
   /* the bridge for the side files (prompts.js, quests.js, custom.js...): the page's own helpers, nothing more. onTab(t) is
@@ -3873,26 +3879,28 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('cvlist').addEventListener('click',function(ev){ var b=ev.target.closest&&ev.target.closest('button[data-card]'); if(!b||b.disabled) return; b.disabled=true;
     rpc('deck_set',withTok({q_name:me,q_card:+b.getAttribute('data-card'),q_in:b.getAttribute('data-in')==='1'})).then(function(j){ cardsIn(j); })
     .catch(function(err){ b.disabled=false; $('cvnote').textContent=SPEND_ERR[String(err&&err.message||'')]||srvErr(err); myCards(); }); });
-  $('cvback').addEventListener('click',function(){ sideTab(cards.from==='cards'||(cards.from==='rewards'&&!phoneMq.matches)?'chat':cards.from||'chat'); });
+  $('cvback').addEventListener('click',function(){ sideTab(cards.from==='cards'||(cards.from==='rewards'&&!sideStore())?'chat':cards.from||'chat'); });
   /* ---- the side panel's tabs: Chat, Shop, Avatar, Account. The Twitch chat stays loaded behind the other tabs. ---- */
   var sideNow='chat';
   /* on a phone the reward buttons sit in their own tab, so the stream and the chat fit on one screen; anywhere else they're under the stream */
   var phoneMq=window.matchMedia('(max-width:640px) and (min-height:560px), (max-width:640px) and (pointer:coarse)');
-  function placeStore(){ var ph=phoneMq.matches&&app.classList.contains('inroom'), home=$('points'), tab=$('rewv'), pa=$('pstore');
+  /* the store (Drops, Prompts) lives in the side panel beside Chat on every stream page, at every size (Mott 2026-12-15); the popup has no store */
+  function sideStore(){ return !LOBBY; }
+  function placeStore(){ var ph=sideStore()&&app.classList.contains('inroom'), home=$('points'), tab=$('rewv'), pa=$('pstore');
     if(ph&&pa.parentNode!==tab) tab.appendChild(pa);
     else if(!ph&&pa.parentNode!==home){ home.insertBefore(pa,home.querySelector('.pline')); if(sideNow==='rewards') sideTab('chat'); } }
   if(phoneMq.addEventListener) phoneMq.addEventListener('change',placeStore); else if(phoneMq.addListener) phoneMq.addListener(placeStore);
   /* phones: which of the two store tabs (Drops, Prompts) is lit, and the Prompts tab's dot (the roulette is open) */
   function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=prompts]'), tp=document.querySelector('#ptabs [data-pt=prompts]'); if(!bR||!bP||!phoneMq) return;
     bP.hidden=!tp; if(!tp) return;
-    var on=phoneMq.matches&&sideNow==='rewards'&&ptNow==='prompts', pd=tp.querySelector('.pq-dot');
-    if(phoneMq.matches&&sideNow==='rewards') bR.setAttribute('aria-selected',on?'false':'true'); bP.setAttribute('aria-selected',on?'true':'false');
+    var on=sideStore()&&sideNow==='rewards'&&ptNow==='prompts', pd=tp.querySelector('.pq-dot');
+    if(sideStore()&&sideNow==='rewards') bR.setAttribute('aria-selected',on?'false':'true'); bP.setAttribute('aria-selected',on?'true':'false');
     var dot=bP.querySelector('.dot'), want=!on&&!!pd&&!pd.hidden;
     if(!want&&dot) dot.remove(); else if(want&&!dot){ dot=document.createElement('i'); dot.className='dot'; bP.appendChild(dot); } }
   if(window.MutationObserver) new MutationObserver(phoneTabs).observe($('ptabs'),{subtree:true,attributes:true,childList:true});
   function sideTab(t,scroll){ if(LOBBY&&/^(chat|rewards|prompts|avatar)$/.test(t)) t='shop';   /* (the popup has none of those) */
     if(!LOBBY&&t==='shop'){ shopOpen(); return; }   /* (on a stream page the Shop is a popout, not a side tab) */
-    var pq=t==='prompts'; if(pq) t=phoneMq.matches?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
+    var pq=t==='prompts'; if(pq) t=sideStore()?'rewards':'chat'; sideNow=t; placeStore(); if(window.CDX&&typeof window.CDX.onSide==='function'){ try{ window.CDX.onSide(t); }catch(e){} } if(t==='rewards'&&!meters.none) setTimeout(meterPoll,0);
     [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.setAttribute('aria-selected',b.getAttribute('data-side')===t?'true':'false'); });
     [].forEach.call(document.querySelectorAll('.sview'),function(p){ if(!LOBBY&&p.classList.contains('shopv')) return; p.hidden=p.getAttribute('data-view')!==t; });
     if(t==='shop'){ smsg(''); myPoints(); dealsLoad(); sfDraw(); }
@@ -3900,9 +3908,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(t==='account'){ $('setstream').checked=!$('stream').hidden; drawTop(); }
     if(t==='cards'){ drawAll(); myCards(); }
     if(scroll&&window.innerWidth<1000) $('side').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});
-    if(pq&&phoneMq.matches&&ptNow!=='prompts'&&window.CDPROMPTS) window.CDPROMPTS.open(); phoneTabs();
+    if(pq&&sideStore()&&ptNow!=='prompts'&&window.CDPROMPTS) window.CDPROMPTS.open(); phoneTabs();
   }
-  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&phoneMq.matches&&ptNow==='prompts') pTab('spawn'); }); });
+  [].forEach.call(document.querySelectorAll('.stabs [data-side]'),function(b){ b.addEventListener('click',function(){ var sd=b.getAttribute('data-side'); sideTab(sd); if(sd==='rewards'&&sideStore()&&ptNow==='prompts') pTab('spawn'); }); });
   /* the streamer's name and LIVE sit in the top bar, centred over the stream (never under the logo or the buttons) */
   function placeRoom(){ var tr=document.querySelector('.tb-room'), tb=$('topbar'), st=$('stream'); if(!tr||!tb||!tb.offsetWidth) return;
     var el=st&&!st.hidden&&st.offsetWidth?st:(st&&st.parentNode&&st.parentNode.offsetWidth?st.parentNode:tb), r=el.getBoundingClientRect(), b=tb.getBoundingClientRect(), half=tr.offsetWidth/2,
@@ -4125,7 +4133,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
   $('msettings').addEventListener('click',function(){ closeMenu(); sideTab('account',true); });
   /* (2026-12-15, the navigation pass: what is yours is in the name menu; the side panel keeps only what needs a stream) */
-  $('mprompts').addEventListener('click',function(){ closeMenu(); if(phoneMq.matches) sideTab('rewards',true); if(window.CDPROMPTS&&window.CDPROMPTS.open) window.CDPROMPTS.open(); });
+  $('mprompts').addEventListener('click',function(){ closeMenu(); if(sideStore()) sideTab('rewards',true); if(window.CDPROMPTS&&window.CDPROMPTS.open) window.CDPROMPTS.open(); });
   $('mquests').addEventListener('click',function(){ closeMenu(); sideTab('quests',true); });
   $('setstream').addEventListener('change',function(){ showStream(this.checked); layout(); });
   /* signing out starts the page over (Mott 2026-12-01: "ive never seen a site that doesnt have a refresh on signout"):

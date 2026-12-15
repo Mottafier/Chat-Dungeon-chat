@@ -409,3 +409,6 @@ html.lobby .pq-hd>.pq-x{display:none}
 .pq-tray .pq-unq{font-size:34px}
 @media (max-width:760px){ .pq-tray{gap:10px;padding:16px 8px 8px} .pq-trc{gap:12px} .pq-trh b{font-size:15px} .pq-trh .n{font-size:22px;min-height:22px} .pq-tray .pcard.pq-tF{--cw:58px;padding:4px 3px 5px} .pq-tray .pcard.pq-tF .pq-tpl b{font-size:8.5px} .pq-tray .pcard.pq-tF .pq-tq{font-size:7.5px} .pq-tray .pq-unq{font-size:24px} }
 @media (prefers-reduced-motion:reduce){ .pq-tray,.pq-tray .pcard.pq-tF{transition:none} }
+/* the Prompts tab in the side panel beside Chat (stream page, every size): two by two, like phones */
+.sview.rewv .pq-qk{grid-template-columns:repeat(2,minmax(0,1fr));gap:52px 26px;padding:18px 8px 56px}
+.sview.rewv .pq-qk .pq-tpl b{font-size:17px} .sview.rewv .pq-qk>.pq-it>.pcard.pq-tF>.pq-th{font-size:36px;bottom:-34px;right:-8px} .sview.rewv .pq-unq{font-size:56px}
