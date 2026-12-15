@@ -1,10 +1,11 @@
 /* The Daily Dungeon on the page (2026-12-11, Mott: one dungeon a day for everyone, share your score; since 2026-12-15
-   every run has LIVES lives, every run counts (Mott 2026-12-15: a game over starts a fresh run, a later win wins the day).
+   every run has LIVES lives, and every run is the next of the day's dungeons (Mott 2026-12-15: a set of lives won or lost
+   moves you on to dungeon 2, 3..., the same line for everyone; the score is the first dungeon beaten and the tally).
    Contract: project file daily-dungeon/CONTRACT.md. The server is creations.sql "DAILY DUNGEON":
      get_daily()                        today's {day, seed, guardians, weapons, seconds_left...}, the same for everyone
      daily_start_run / daily_life / daily_death / daily_win (stream_key, q_day)   one run of the signed-in streamer
                                         (daily_life: a life lost mid-run, counted, the run stays open; daily_death: its last)
-     my_daily(stream_key, q_day)        their {deaths, lives_left, won, won_on_death, first_try, out, escaped_anyway}
+     my_daily(stream_key, q_day)        their {deaths, won, won_on_death, first_try, run_open, results ('W'/'L' a dungeon), dungeon, won_dungeon}
    Who: the streamer's stream key (browser-chat.js CDChat.streamKey, made from their Twitch sign-in): never a name sent bare.
    The game (TerminalModelSpawner BridgeIn, as browser-chat.js) gets {"t":"daily",...} before its floor builds and again
    after every answer; it tells this page daily_run_start / daily_death / daily_win / copy_share (WebPage.Tell: a
@@ -92,7 +93,7 @@
     var m = me[d] || {}, old = d !== today.day;
     return { t: 'daily', day: d, seed: old ? runSeed : today.seed, guardians: old ? runGuardians : today.guardians,
              secondsLeft: old ? 0 : D.secondsLeft(), deaths: m.deaths | 0, won: !!m.won, wonOnDeath: m.won_on_death == null ? null : m.won_on_death | 0,
-             firstTry: !!m.first_try };
+             firstTry: !!m.first_try, results: String(m.results || '') };
   }
   function tell(){
     var u = game || window.unityInstance, m = msg(); if(!u || !bridgeUp || !m) return;
@@ -118,22 +119,23 @@
     if(t === 'copy_share'){ D.copy(day); return; }
   });
 
-  /* ---- the share text (Mott's W1, 2026-12-15; the game's DailyState.ShareText says the same) ----
-       Chat Dungeon #12
-       💀❤️❤️🏆                             a win: the winning run's lives, skulls lost, hearts kept, the cup
-       4 deaths today                       only if an earlier run failed today
+  /* ---- the share text (Mott, 2026-12-15: the day's score, the streamer vs THE DUNGEON; the game's DailyState.ShareText
+       says the same; tally-mockups BUILD_SPEC "Copied score")
+       Chat Dungeon · Dec 15
+       mottafier 2, The Dungeon 1     a dungeon beaten is the streamer's point, a dungeon lost The Dungeon's
+       💀🏆🏆                         a mark per dungeon today, in order ("🏆 DUNGEY ONE-GEY! 🏆" after it for dungeon 1 on the first lives)
        https://chatdungeon.io
-     First try with no deaths: "🏆 DUNGEY ONE-GEY! 🏆". A game over: three skulls, "N deaths today" if more than three.
-     EVERY RUN COUNTS (Mott 2026-12-15): each run has LIVES lives, a game over starts a fresh run on the same day, a later
-     win wins the day; won_on_death is the deaths before the win plus one. */
+       (results: creations.sql daily_runs.results, 'W' / 'L' a dungeon) */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   D.shareText = function(day){
-    day = day || playDay(); var m = me[day] || {}, deaths = m.deaths | 0, won = !!m.won, before, lost, row = '', i;
-    if(won){ before = Math.max(0, (m.won_on_death | 0) - 1); if(m.first_try || before === 0) return 'Chat Dungeon #' + day + '\n🏆 DUNGEY ONE-GEY! 🏆\nhttps://chatdungeon.io';
-      lost = before % LIVES; deaths = before; }
-    else lost = deaths > 0 && deaths % LIVES === 0 ? LIVES : deaths % LIVES;
-    for(i = 0; i < LIVES; i++) row += i < lost ? '💀' : '❤️';
-    if(won) row += '🏆';
-    return 'Chat Dungeon #' + day + '\n' + row + (deaths > lost ? '\n' + deaths + ' deaths today' : '') + '\nhttps://chatdungeon.io';
+    day = day || playDay(); var m = me[day] || {}, r = String(m.results || '').replace(/[^WL]/g, ''), row = '', w = 0, l = 0, i, date = '';
+    for(i = 0; i < r.length; i++){ if(r.charAt(i) === 'W'){ row += '🏆'; w++; } else { row += '💀'; l++; } }
+    var d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((today && today.day === day && today.date_et) || ''));
+    if(d) date = MONTHS[(+d[2]) - 1] + ' ' + (+d[3]);
+    else { try{ date = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }); }catch(e){ date = '#' + day; } }
+    var who = login() || 'The streamer';
+    return 'Chat Dungeon · ' + date + '\n' + who + ' ' + w + ', The Dungeon ' + l + '\n' + row +
+      (r.charAt(0) === 'W' && m.first_try ? '\n🏆 DUNGEY ONE-GEY! 🏆' : '') + '\nhttps://chatdungeon.io';
   };
   /* to the clipboard (the game's Copy button, or the page's own): the page hears a "cddaily" event {what:'copied', ok} */
   D.copy = function(day){
