@@ -37,7 +37,7 @@
 
   /* ---------- the site's pixel icons (the same art and outline as the homepage's) ---------- */
   var PAL={k:'#0b0706',w:'#f4ecd8',r:'#e8324a',y:'#ffc93a',Y:'#f08a12',b:'#5a2e08',B:'#b9a67c',g:'#6f6a66',G:'#47423e',l:'#a8a29a',
-    u:'#4aa3ff',v:'#8f6bd8',e:'#5fcf4a',t:'#f1c27d',T:'#c98f52',a:'#ead9ae',A:'#c9a9a0',n:'#8a5a2b',N:'#6b4220',m:'#c9962e'};
+    u:'#4aa3ff',v:'#8f6bd8',e:'#5fcf4a',t:'#f1c27d',T:'#c98f52',a:'#ead9ae',A:'#c9a9a0'};
   var ART={
     scroll:['','.BBBBBBBBBB','.aaaaaaaaaa','..aaaaaaaa','..abbbbbba','..aaaaaaaa','..abbbbaaa','..aaaaaaaa','..abbbbbba','.aaaaaaaaaa','.BBBBBBBBBB'],
     cart:['','','.ww','..wwwwwwwww','...wywywyw','...wwwwwww','....wywyw','....wwwww','...w','...wwwwwww','....ll..ll'],
@@ -45,10 +45,8 @@
     gear:['','.....ll','..l.llll.l','..llllllll','...llGGll','.lllG..Glll','.lllG..Glll','...llGGll','..llllllgg','..l.llgg.g','.....gg'],
     lock:['','','....gggg','...gg..gg','...g....g','..yyyyyyyy','..yyykkyyY','..yyykkyyY','..yyyykyYY','..yYYYYYYY'],
     quill:['','','........ww','......wwvw','.....wvvw','....wvvw','...wwvw','...w.w','..w'],
-    /* (the stream page's own chest, 20 px art) */
-    chest:[20,'','','','...nnnnnnnnnnnnnn','..nnnnnnnnnnnnnnnn','..nnmnnnnnnnnnnmnN','..nnmnnnnnnnnnnmnN','..mmmmmmmggmmmmmmm','..nnmnnnggggnnnmnN','..nnmnnngkkgnnnmnN','..nnmnnnggggnnnmNN','..nnmnnnnnnnnnnmNN','..nnmnnnnnnnnnnmNN','..mmmmmmmmmmmmmmmm','..NNNNNNNNNNNNNNNN'],
     user:['','','....aaaa','...aaaaaa','...aaaaaA','...aaaaAA','....aAAA','..aaaaaaaa','.aaaaaaaaaA','.aaaaaaaAAA']};
-  function pix(name,size){ var a=ART[name], n=12, g=[], x, y, s, body=''; if(typeof a[0]==='number'){ n=a[0]; a=a.slice(1); }
+  function pix(name,size){ var a=ART[name], n=12, g=[], x, y, s, body='';
     for(y=0;y<n;y++){ s=a[y]||''; while(s.length<n) s+='.'; g.push(s.slice(0,n).split('')); }
     var out=g.map(function(r){ return r.slice(); });
     for(y=0;y<n;y++) for(x=0;x<n;x++) if(g[y][x]==='.'){
@@ -56,11 +54,13 @@
     for(y=0;y<n;y++){ x=0; while(x<n){ var c=out[y][x]; if(c==='.'){ x++; continue; } var x0=x; while(x<n&&out[y][x]===c) x++;
       body+='<rect x="'+x0+'" y="'+y+'" width="'+(x-x0)+'" height="1" fill="'+(PAL[c]||'#f0f')+'"/>'; } }
     return '<svg class="px" width="'+size+'" height="'+size+'" viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges" aria-hidden="true">'+body+'</svg>'; }
+  /* the item box: the Drops tab's own picture (inv.js ART.daily), so the welcome box is the box the site already has (Mott 2026-12-15) */
+  function boxImg(n){ return '<img class="gbox" alt="" width="'+n+'" height="'+n+'" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACQElEQVR4AexVzyulURh+59b8aKZmpjsLi2mahRozs5qmzHqQsmDjH7CxkJJiR2IhlNgId2EhSYlkISn5UURdEhbkV1FuEm6R3xs8x3d4z/nOcb97dbG4t57vfZ/3fd5znvud+o6PnvmXMJB4A4k38PLewIe3b67iCf2zo7wBbDxal00clbXtJMHrD+VSj6jrsAc3oRhAY31tiwZH5u8wG5yi/t5Oamutv6vxvim3zTR1TWELBS4DSvcJSMwGqjpriCNWrzEboM0O2h4qERioy6dYfy4DgaENGl0K32O4j1ZX5ikc3r2v3fSx4c+8fQQBLzNbB+dCyx+KgZOLy1dzoVMqyEqm9N/+W2Tm0o+UP+T3J91yp15eNkzFGVfU2rFH04sXSi/dMPP9yzvC2tjDaoA3IuWvfd+II5Le1vfZGhu7pwTwPrgXmGZ4jedWA8lJ7wngYvCi0h16CNDoM3qN960GuIjnC5OH1B0IGlFd0cylnvKoDchVG8b+iVSPohjFw2pAnjVfCzXJS9OCItUj10AADiA3wWoA5wbwIZ3znsx1DTgg+3q0GtCFkgd6iml8ucWI0NGMlHmOURvISZ2g/78K6evHVEKuw/POjtBqAOcGODoRwIG10Ax9+lwtvhPgOoTYecieQ13BagDnBvAJcOBvSqP4RiA3wTTDazy3GuCieOZGA8qNaLkNldvv5nZUuGHGdBPij7kM4LbCrSVxdrxPErIWKUo9ItdibWzK4TKAJoTxANbWYTSgix7DI81eAwAA//9jDx73AAAABklEQVQDAIscMl+PohhUAAAAAElFTkSuQmCC">'; }
   var TWG='<svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>';
 
   /* ---------- the buttons ---------- */
   host.innerHTML=
-    '<a class="pill gift" id="gpill" hidden title="A free look is waiting" href="/#shop" data-shop="gift">'+pix('chest',22)+'<span class="lbl">Free look</span><i class="dot"></i></a>'+
+    '<a class="ib gift" id="gpill" hidden title="A free box is waiting" aria-label="A free box is waiting" href="/#shop" data-shop="gift">'+boxImg(32)+'<i class="dot"></i></a>'+
     '<a class="pill shopb" id="shpill" title="Open the Shop" href="/#shop" data-shop="shop">'+pix('cart',18)+'<span class="lbl">Shop</span><span class="rb" id="rpill" hidden><img class="pom" id="rpom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="rnum">0</span></span></a>'+
     '<div class="am" id="am" hidden>'+
       '<button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account">'+pix('user',18)+'<span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span><i class="dot" id="qdot" hidden></i></button>'+
@@ -79,17 +79,16 @@
       '<button type="button" role="tab" data-tab="shop">'+pix('cart',18)+'<span>Shop</span></button>'+
       '<button type="button" role="tab" data-tab="prompts" hidden>'+pix('quill',18)+'<span>My prompts</span></button>'+
       '<button type="button" role="tab" data-tab="quests" hidden>'+pix('scroll',18)+'<span>Quests</span><i class="dot" id="tqdot" hidden></i></button>'+
-      '<button type="button" role="tab" data-tab="gift" hidden>'+pix('chest',20)+'<span>Free look</span></button>'+
-      '<button type="button" role="tab" data-tab="account">'+pix('gear',18)+'<span>Settings</span></button></div>'+
+            '<button type="button" role="tab" data-tab="account">'+pix('gear',18)+'<span>Settings</span></button></div>'+
     '<span class="sp"></span><span class="pill ruby" id="srub" hidden><img class="pom" src="/berry/whole.png" width="22" height="22" alt=""><span class="num" id="srnum">0</span></span><button type="button" class="sx" id="sx" aria-label="Close">&times;</button></div>'+
     '<div class="sw" aria-hidden="true"><i></i><i></i><i></i></div></div>';
   document.body.appendChild(box);
 
   /* ---------- who is signed in, their Bloobs, their quests ---------- */
-  var lastPoms=null, nameNow=null, questsOn=false, giftOn=false, tabNow='shop';
+  var lastPoms=null, nameNow=null, questsOn=false, giftOn=false, giftLock=false, giftAsked=false, tabNow='shop';
   /* the popup's tabs: My prompts for someone signed in, Quests once they're on; the lit one is the panel showing */
   function tabsDraw(){ var n=name(); [].forEach.call(document.querySelectorAll('#stb [data-tab]'),function(b){ var k=b.getAttribute('data-tab');
-      if(k==='prompts') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); if(k==='gift') b.hidden=!giftOn; b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
+      if(k==='prompts') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
   function name(){ var n=load('cdTokName'); return n&&load('cdTok')&&!load('cdGuest')?n:''; }
   function pomAnim(c){ var e=$('rpom'); e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
@@ -101,12 +100,14 @@
     tabsDraw();
     if(n!==nameNow){ var first=nameNow===null; nameNow=n; if(!first) tell('cd-account'); } }
   /* The welcome box (Mott 2026-12-15: "when you navigate to the site, you automatically have a free item box waiting
-     to be claimed, but it requires you to sign up with twitch to claim"): a free look, pick one of three. The button
+     to be claimed, but it requires you to sign up with twitch to claim"): a free look, pick one of three. The box
      shows to a visitor who is signed out and to an account that has not opened its box, and only once the database
      has the box (welcome_box_state; until then the call fails and nothing shows). It opens the popup's Free look page. */
   function gift(){ var n=name();
     rpc('welcome_box_state',{q_name:n,q_token:n?load('cdTok'):''}).then(function(j){ if(name()!==n) return; giftOn=!!(j&&j.on&&!j.claimed); },function(){ giftOn=false; })
-      .then(function(){ $('gpill').hidden=!giftOn; tabsDraw(); }); }
+      .then(function(){ $('gpill').hidden=!giftOn;
+        /* signed in with the box unopened: it comes up by itself, once a visit (never over a game being played) */
+        if(giftOn&&n&&!giftAsked&&box.hidden&&!document.pointerLockElement){ giftAsked=true; var seen=''; try{ seen=sessionStorage.getItem('cdGiftSeen')||''; }catch(e){} if(seen!==n){ try{ sessionStorage.setItem('cdGiftSeen',n); }catch(e){} open('gift'); } } }); }
   function refresh(){ draw(); gift(); var n=name(), t=load('cdTok'); if(!n) return;
     rpc('my_points',{q_name:n,q_token:t,q_code:''}).then(function(r){ var x=r&&r[0]; if(!x||!x.account||name()!==n) return;
       setPoms(x.rubies); $('rpill').hidden=false; }).catch(function(){});
@@ -140,7 +141,8 @@
   /* ---------- the popup ---------- */
   var TABS=/^(shop|collection|prompts|quests|account|originals|gift)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
   /* (one size for every tab, so the box never jumps as you move between them; only the Customize card grows it) */
-  function size(tab){ box.classList.toggle('big',tab==='originals'); tabsDraw(); }
+  /* (the welcome box is no tab: the popup goes bare for it, a see-through page with only the box, in the middle of the screen) */
+  function size(tab){ box.classList.toggle('big',tab==='originals'); box.classList.toggle('bare',tab==='gift'); if(tab!=='gift') giftLock=false; tabsDraw(); }
   /* a fresh frame on a tab. card: the prompt Originals should open on its Customize card (tab 'originals') */
   function frame(tab,card,connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
     fr.src='/404.html?lobby&tab='+tab+(card?'&card='+encodeURIComponent(card):'')+(connect?'&connect':'')+(connect==='bot'?'&allowbot':'');
@@ -154,7 +156,7 @@
     if(!box.hidden&&box.classList.contains('on')) return;   /* (a tab picked inside the open popup) */
     box.hidden=false; void box.offsetWidth; box.classList.add('on'); document.documentElement.style.overflow='hidden';
     setTimeout(function(){ try{ fr.focus(); }catch(e){} },60); }
-  function close(){ if(box.hidden) return; box.classList.remove('on'); document.documentElement.style.overflow='';
+  function close(){ if(box.hidden||giftLock) return; box.classList.remove('on'); document.documentElement.style.overflow='';
     setTimeout(function(){ if(!box.classList.contains('on')) box.hidden=true; },170); refresh(); tell('cd-shop-close');
     try{ if(lastFocus&&lastFocus.focus) lastFocus.focus(); }catch(e){} }
   $('sx').addEventListener('click',close);
@@ -162,7 +164,8 @@
   box.addEventListener('mousedown',function(e){ if(e.target===box) close(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!box.hidden) close(); });
   root.addEventListener('message',function(e){ if(e.origin!==location.origin||!fr||e.source!==fr.contentWindow) return; var d=e.data||{};
-    if(d.cd==='close'){ close(); return; }
+    if(d.cd==='giftlock'){ giftLock=!!d.on&&tabNow==='gift'; return; }   /* (the box is open: nothing closes it until a look is picked) */
+    if(d.cd==='close'){ giftLock=false; close(); return; }
     /* Originals opened or closed inside the popup: the box grows for it, and goes back */
     if(d.cd==='big'){ box.classList.toggle('big',!!d.on); return; }
     /* the frame moved to another panel by itself (a link inside it) */
