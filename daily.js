@@ -119,21 +119,23 @@
     if(t === 'copy_share'){ D.copy(day); return; }
   });
 
-  /* ---- the share text (Mott, 2026-12-15: a new dungeon for every set of lives; the game's DailyState.ShareText says the same) ----
-       Chat Dungeon #12
-       💀💀💀🏆                 a skull for each of today's dungeons lost, a cup for each beaten, in order
-       Beat dungeon 4!          the first dungeon beaten; "🏆 DUNGEY ONE-GEY! 🏆" for dungeon 1 with no life lost;
-                                none beaten yet: "No dungeon beaten yet"
-                                (results: creations.sql daily_runs.results, 'W' / 'L' a dungeon; the streamer vs the
-                                dungeon tally is not in it until Mott picks how it's shown)
-       https://chatdungeon.io */
+  /* ---- the share text (Mott, 2026-12-15: the day's score, the streamer vs THE DUNGEON; the game's DailyState.ShareText
+       says the same; tally-mockups BUILD_SPEC "Copied score")
+       Chat Dungeon · Dec 15
+       mottafier 2, The Dungeon 1     a dungeon beaten is the streamer's point, a dungeon lost The Dungeon's
+       💀🏆🏆                         a mark per dungeon today, in order ("🏆 DUNGEY ONE-GEY! 🏆" after it for dungeon 1 on the first lives)
+       https://chatdungeon.io
+       (results: creations.sql daily_runs.results, 'W' / 'L' a dungeon) */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   D.shareText = function(day){
-    day = day || playDay(); var m = me[day] || {}, r = String(m.results || '').replace(/[^WL]/g, ''), row = '', w = 0, l = 0, i, won;
+    day = day || playDay(); var m = me[day] || {}, r = String(m.results || '').replace(/[^WL]/g, ''), row = '', w = 0, l = 0, i, date = '';
     for(i = 0; i < r.length; i++){ if(r.charAt(i) === 'W'){ row += '🏆'; w++; } else { row += '💀'; l++; } }
-    won = r.indexOf('W') + 1;
-    return 'Chat Dungeon #' + day + '\n' + row + '\n' +
-      (won === 1 && m.first_try ? '🏆 DUNGEY ONE-GEY! 🏆' : won > 0 ? 'Beat dungeon ' + won + '!' : 'No dungeon beaten yet') +
-      '\nhttps://chatdungeon.io';
+    var d = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((today && today.day === day && today.date_et) || ''));
+    if(d) date = MONTHS[(+d[2]) - 1] + ' ' + (+d[3]);
+    else { try{ date = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }); }catch(e){ date = '#' + day; } }
+    var who = login() || 'The streamer';
+    return 'Chat Dungeon · ' + date + '\n' + who + ' ' + w + ', The Dungeon ' + l + '\n' + row +
+      (r.charAt(0) === 'W' && m.first_try ? '\n🏆 DUNGEY ONE-GEY! 🏆' : '') + '\nhttps://chatdungeon.io';
   };
   /* to the clipboard (the game's Copy button, or the page's own): the page hears a "cddaily" event {what:'copied', ok} */
   D.copy = function(day){
