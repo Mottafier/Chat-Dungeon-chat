@@ -1,0 +1,99 @@
+/* Chat Dungeon: the Enemies pages' prompt side (board.js): leaderboard, an enemy's prompt, a maker's page. 2026-12-13. */
+.bd{margin:0 0 34px}
+.bd-head{display:flex;align-items:center;gap:8px;margin:6px 0 14px;flex-wrap:wrap}
+.bd-head .bd-chips{margin-left:0}
+.bd-mk{margin-left:auto}
+.bd-h{font:700 20px var(--display);color:var(--sign);margin:0 0 10px}
+.bd-list0{display:flex;flex-direction:column;gap:8px}
+.bd-r{display:grid;grid-template-columns:52px 64px minmax(150px,210px) minmax(0,1fr) 92px 104px auto;align-items:center;gap:14px;min-height:76px;padding:6px 14px 6px 0;background:var(--slab);border:2px solid #000;box-shadow:0 0 0 1px #2c2438;text-decoration:none;color:var(--parch);box-sizing:border-box}
+.bd-r .rk{font:400 38px/1 var(--digits);color:#6b5d7c;text-align:center}
+.bd-r.r1 .rk{color:#ffd24a}.bd-r.r2 .rk{color:#c9d2e0}.bd-r.r3 .rk{color:#d18a55}
+.bd-m.r1{box-shadow:0 0 0 1px #6b5210,inset 4px 0 0 #ffd24a}
+.bd-r .pic{display:block;width:60px;height:60px;border:2px solid #000;background:#0d0a12}
+.bd-r .pic img,.bd-r .pic .psp{width:60px;height:60px}
+.bd-r .nm{display:flex;flex-direction:column;gap:3px;text-decoration:none;min-width:0;color:#fff}
+.bd-r .nm .n1{display:flex;align-items:center;gap:8px;min-width:0}
+.bd-r .nm b{font:700 18px/1.15 var(--display);color:var(--sign);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 0 #000,0 0 8px #000}
+.bd-r .nm .q{font:italic 14px/1.3 Inter,system-ui,sans-serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-r .nm .by .mu{display:none;font-style:normal}
+.bd-r .nm .by{font:500 11.5px var(--display);color:#fff;opacity:.75;text-shadow:0 1px 0 #000}
+/* a prompt's row wears its card look: the whole row is the box (cards.js paints it) */
+.bd-r.pcard{display:grid;grid-template-columns:52px 64px minmax(0,1fr) 92px 104px auto;min-height:84px;padding:8px 16px 8px 4px;background:none;border:0;box-shadow:none;max-width:none;font:inherit}
+.bd-r.pcard>:not(canvas){position:relative;z-index:1}
+.bd-r.pcard.classic::before{border-radius:10px;box-shadow:0 0 0 4px rgba(191,140,255,.6)}
+.bd-r.pcard.classic .nm b{color:#d9b8ff}
+.bd-r.pcard .rk{text-shadow:0 2px 0 #000,0 0 8px #000;color:#fff;opacity:.8}
+.bd-r.pcard.r1 .rk,.bd-r.pcard.r2 .rk,.bd-r.pcard.r3 .rk{opacity:1}
+.bd-r.pcard .ppl,.bd-r.pcard .us{color:#fff;text-shadow:0 1px 0 #000,0 0 6px #000}
+.bd-r.pcard .ppl b{color:#fff}
+.bd-r.pcard .us b{text-shadow:0 2px 0 #000,0 0 8px #000}
+.bd-list0:has(.bd-r.pcard){gap:40px;padding:14px 6px 20px}   /* (Mott 2026-12-14: space between them, so each box floats on its own rather than sitting in a list) */
+.bd-r .ppl{font:500 12px var(--display);color:var(--parch-dim);text-align:right;white-space:nowrap}
+.bd-r .ppl b{font:400 19px var(--digits);color:#c9b8dc;margin-right:3px}
+.bd-r .us{font:500 12px var(--display);color:var(--parch-dim);text-align:right;white-space:nowrap}
+.bd-r .us b{font:400 28px/1 var(--digits);color:var(--flame);display:block}
+.bd-m{grid-template-columns:52px 64px minmax(0,1fr) 120px 120px}
+.bd-m:hover,.bd-r .nm:hover{color:#fff}
+.av{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border:2px solid #000;box-shadow:0 0 0 2px #9147ff;background:#3a2a5c;font:700 32px var(--display);color:#fff;box-sizing:border-box}
+.av.big{width:96px;height:96px;font-size:54px;flex:none}
+.bd-toast{position:fixed;z-index:10060;padding:6px 12px;font:500 14px var(--display);color:#241300;background:var(--flame);border:2px solid #000;box-shadow:0 3px 0 #000;pointer-events:none;max-width:90vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pq-slots .bd-p{font:14px/1.45 var(--body);color:var(--parch)}
+.pq-slots a.pq-btn{align-self:flex-start;text-decoration:none}
+/* one enemy */
+.bd-card{margin:6px 0 10px;padding:10px 12px;display:flex}
+.bd-card .pcard,.bd-card .pseal{max-width:560px}
+.bd-pr{display:flex;flex-direction:column;gap:14px;margin:4px 0 18px}
+.bd-pr[hidden]{display:none}
+.bd-by{margin:0;font:500 14px var(--display);color:var(--parch-dim)}
+.bd-by a{text-decoration:none}
+.bd-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bd-tiles.t3{grid-template-columns:repeat(3,minmax(0,150px))}
+.bd-tiles div{background:var(--slab);border:2px solid #000;box-shadow:inset 0 0 0 1px #2c2438;padding:8px 12px}
+.bd-tiles b{display:block;font:400 30px/1.1 var(--digits);color:var(--flame)}
+.bd-tiles span{font:500 12px var(--display);color:var(--parch-dim)}
+.bd-medals{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bd-acts{display:flex;gap:10px;flex-wrap:wrap}
+.bd-two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.bd-list{display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.bd-list div{display:flex;gap:10px;align-items:baseline;min-width:0}
+.bd-list .who{color:var(--link);font-weight:600}
+.bd-list a{color:var(--parch);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bd-list a:hover{color:#fff}
+.bd-list i{font-style:normal;margin-left:auto;font:400 18px var(--digits);color:var(--flame)}
+.bd-list .dim{margin:0;font-size:14px}
+/* one maker */
+.bd-mh{display:flex;align-items:center;gap:22px;margin:4px 0 22px;flex-wrap:wrap}
+.bd-mn{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bd-mn h1{margin:0;overflow-wrap:anywhere}
+.bd-mh .bd-tiles{margin-left:auto}
+/* a maker's originals: the Originals tiles (prompts.css .pq-tF), each one a link to its enemy (Copy is on that page, not on the card: Mott 2026-12-14) */
+.bd-r .nm .ps{flex:none}
+@media (max-width:900px){
+  .bd-r{grid-template-columns:40px 56px minmax(0,1fr) auto;gap:10px;padding:8px 10px 8px 0}
+  .bd-r .pic,.bd-r .pic img,.bd-r .pic .psp{width:52px;height:52px}
+  .bd-r.pcard{grid-template-columns:36px 56px minmax(0,1fr) auto;padding:8px 10px 8px 2px}
+  .bd-r .nm .by .mu{display:inline}
+  .bd-r.pcard .nm .q{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .bd-r .ppl{display:none}
+  .bd-r .pq-btn{grid-column:4;grid-row:1}
+  .bd-r .us{grid-column:3;grid-row:1;justify-self:end}
+  .bd-r .nm{grid-column:3;grid-row:1}
+  .bd-r>.us{display:none}
+  .bd-m{grid-template-columns:40px 56px minmax(0,1fr) auto}
+  .bd-m .ppl{display:none}.bd-m>.us{display:block;grid-column:4}
+  .bd-two{grid-template-columns:1fr}
+  .bd-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bd-mh .bd-tiles{margin-left:0;width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+.en .nm .ps{margin-left:auto;flex:none}
+
+/* The leaderboard is cards (Mott 2026-12-14: an enemy is always shown in card form): the standard card (prompts.css
+   .pq-tF) in balanced, centred rows, its rank on the top left corner and its maker's name under it. Top makers stay rows. */
+.bd-list0.bd-cards{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-start;--cw:min(230px,calc((100vw - 64px)/2));gap:92px 58px;padding:30px 6px 70px}
+.pcard.pq-tF.bd-c{cursor:pointer;text-decoration:none;color:#fff}
+.bd-c>:not(canvas){position:relative;z-index:1}
+.bd-c>.bd-rank{position:absolute;z-index:6;left:-13px;top:-15px;min-width:38px;height:38px;padding:0 5px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font:400 30px/1 var(--digits);color:#ead9ae;background:#231c30;border:2px solid #000;box-shadow:0 3px 0 #000}
+.bd-c.r1>.bd-rank{background:#ffd24a;color:#241300}.bd-c.r2>.bd-rank{background:#c9d2e0;color:#1a1d24}.bd-c.r3>.bd-rank{background:#d18a55;color:#241300}
+.bd-c>.bd-cby{position:absolute;z-index:5;left:0;top:calc(100% + 18px);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px var(--display);color:var(--parch-dim)}
+@media (max-width:760px){ .bd-list0.bd-cards{--cw:calc((100vw - 84px)/2);gap:66px 30px;padding:24px 0 56px} .bd-c>.bd-rank{min-width:30px;height:30px;font-size:24px;left:-9px;top:-11px} .bd-c>.bd-cby{font-size:11px;top:calc(100% + 14px);max-width:48%} }

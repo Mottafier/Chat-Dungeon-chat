@@ -1,0 +1,152 @@
+/* Chat Dungeon: the Drops tab as an inventory of item cards (inv.js). Every name starts with iv. */
+html.invon #pacts,html.invon #drops{display:none!important}
+html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:not(.invon) .iv-box,html:not(.invon) .iv-dot{display:none!important}
+#pacts[hidden]~#cdinv{display:none!important}
+.iv{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,34%,360px);gap:10px;flex:0 0 auto;min-height:0;min-width:0;--iz:1;--iv-ink:#f1e9ff;--iv-dim:#a493cf;font-family:var(--display);color:var(--iv-ink);-webkit-tap-highlight-color:transparent}
+.iv[hidden]{display:none}
+.iv-num{font-family:'Jersey 15',var(--display);font-weight:400;letter-spacing:.5px;font-style:normal}
+.iv-px{image-rendering:pixelated;display:block;pointer-events:none}
+.iv-ju{display:inline-flex;line-height:0}
+
+/* ---- the tray: one row of cards, more to the right ---- */
+.iv-tray{min-width:0;min-height:0;background:#0c0916;border:3px solid #000;box-shadow:inset 0 6px 0 rgba(0,0,0,.5),inset 0 0 0 2px #241c3f;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;padding:calc(12px*var(--iz)) calc(12px*var(--iz));scrollbar-width:thin;scrollbar-color:#3a2d63 #0c0916}
+.iv-grid{display:flex;gap:calc(12px*var(--iz));margin:0 auto}
+.iv-c{position:relative;width:120px;height:156px;flex:none;box-sizing:border-box;margin:0;border:3px solid #000;border-radius:0;box-shadow:inset 0 0 0 4px var(--rc),inset 0 0 0 7px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;padding:8px 6px 0;cursor:pointer;color:#f1e9ff;font-family:var(--display);font-weight:500;text-align:center;line-height:1.2;appearance:none;-webkit-appearance:none;
+  background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(255,255,255,.07) 10px 20px),linear-gradient(color-mix(in srgb,var(--rc) 45%,#1b1530),color-mix(in srgb,var(--rc) 14%,#120e1c))}
+.iv-grid .iv-c,.iv-grid .iv-emp{zoom:var(--iz)}
+.iv-gr{font-size:11px;line-height:13px;letter-spacing:1px;text-transform:uppercase;color:var(--rc);background:#0b0810;padding:0 5px;margin-bottom:2px;white-space:nowrap}
+.iv-nm{flex:none;height:22px;white-space:nowrap;font-size:15px;font-weight:700;line-height:20px}.iv-nm span{background:#0b0810;padding:0 4px}
+.iv-nm.iv-sm{font-size:13px}.iv-nm.iv-xs{font-size:11px;letter-spacing:-.2px}
+.iv-art{flex:none;height:70px;display:flex;align-items:center;justify-content:center;line-height:0}
+.iv-art img,.iv-art .px{width:64px;height:64px;image-rendering:pixelated}
+.iv-x{position:absolute;left:-10px;top:-10px;font-size:22px;line-height:20px;color:#000;background:#fff;border:3px solid #000;border-radius:10px;padding:0 6px;z-index:2}
+.iv-new{position:absolute;right:-8px;top:-10px;font:700 13px/17px var(--display);font-style:normal;color:#000;background:#ffc93a;border:3px solid #000;padding:0 5px;z-index:2}
+.iv-oc{position:absolute;left:4px;right:4px;bottom:4px;height:24px;background:#0b0810;display:flex;align-items:center;justify-content:center;gap:3px}
+.iv-oc .iv-ju{margin:-14px 0 -2px -4px;position:relative;top:-4px}.iv-oc .iv-ju .px{width:34px;height:34px}
+.iv-oc .iv-num{font-size:26px;line-height:1;color:#ffab3d}
+.iv-grid .iv-c{transition:box-shadow .2s,filter .25s,transform .15s}
+@media (hover:hover){ .iv-grid .iv-c:hover{transform:translateY(-3px)} }
+.iv-grid .iv-c.iv-gone{opacity:0;transform:scale(.86);transition:opacity .24s ease-out,transform .24s ease-out;pointer-events:none}
+.iv-c.iv-sel{box-shadow:inset 0 0 0 4px var(--rc),0 0 0 4px #fff,0 0 26px 4px var(--rc);z-index:3}
+.iv-c.iv-no{filter:saturate(.35) brightness(.62)}.iv-c.iv-no .iv-oc .iv-num{color:#ff5b6b}
+.iv-emp{display:block;flex:none;width:120px;height:156px;box-sizing:border-box;border:3px dashed #2f2552;background:#0f0b1c}
+.iv-grid .iv-c.iv-born{animation:iv-born .38s cubic-bezier(.3,1.6,.5,1) both}@keyframes iv-born{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+.iv-x.iv-pop{animation:iv-xpop .4s cubic-bezier(.3,1.6,.5,1)}@keyframes iv-xpop{35%{transform:scale(1.6)}}
+.iv-dot{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#e8324a;border:2px solid #000}
+#ptabs [data-pt="spawn"]{position:relative}
+
+/* ---- the picked card, big, and its Send ---- */
+.iv-dp{position:relative;min-width:0;min-height:0;background:#1b1530;border:3px solid #000;box-shadow:inset 0 0 0 2px #3a2d63;padding:0 14px;display:flex;align-items:center;gap:16px;--rc:#9aa39a}
+.iv-big{flex:none;position:relative;width:calc(120px*1.2*var(--iz));height:calc(156px*1.2*var(--iz))}
+.iv-big .iv-c{position:absolute;left:0;top:0;zoom:calc(1.2*var(--iz));cursor:default;transform-origin:50% 100%;box-shadow:inset 0 0 0 4px var(--rc),inset 0 0 0 7px rgba(0,0,0,.4),0 6px 0 rgba(0,0,0,.5)}
+.iv-big .iv-c.iv-in{animation:iv-swin .34s cubic-bezier(.2,.8,.3,1) both}.iv-big .iv-c.iv-out{animation:iv-swout .18s ease-in both}
+@keyframes iv-swin{0%{transform:translateX(-80px) rotate(-12deg) scale(.8);opacity:0}65%{transform:translateX(5px) rotate(2deg) scale(1.02);opacity:1}100%{transform:none;opacity:1}}
+@keyframes iv-swout{to{transform:translateX(46px) rotate(9deg) scale(.88);opacity:0}}
+.iv-big .iv-c.iv-charge{animation:iv-chg .5s ease-out both}
+@keyframes iv-chg{0%{filter:none;transform:scale(1,.94)}35%{filter:brightness(1.4) drop-shadow(0 0 14px #ffab3d);transform:scale(1.1,1.12)}60%{transform:scale(.98,.97)}100%{filter:drop-shadow(0 0 6px #ffab3d);transform:none}}
+.iv-inf{flex:1 1 0;min-width:0;align-self:stretch;padding:calc(12px*var(--iz)) 0;box-sizing:border-box;display:flex;flex-direction:column;transition:opacity .2s}
+.iv-inf>*{transition:opacity .14s,transform .14s}.iv-inf.iv-fade>*{opacity:0;transform:translateY(7px)}
+.iv-empty .iv-inf{opacity:0;pointer-events:none}
+.iv-none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 18px;margin:0;border:0;background:none;font:500 18px/1.3 var(--display);color:var(--iv-dim);opacity:0;transition:opacity .2s;pointer-events:none}
+.iv-empty .iv-none{opacity:1}.iv-empty .iv-none.iv-go{pointer-events:auto;cursor:pointer;color:#d9c8ff}
+.iv-g{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--rc)}
+.iv-n{font-size:26px;font-weight:700;line-height:1.05;margin:2px 0 6px;overflow-wrap:anywhere}
+.iv-d{font-family:var(--body);font-size:14px;line-height:1.35;color:#cbbdf0;flex:1 1 0;min-height:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.iv-left{font-family:var(--body);font-size:13px;color:var(--iv-dim);margin:6px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iv-left .iv-num{font-size:22px;color:#fff;margin-right:2px;vertical-align:-1px;transition:color .2s}
+.iv-left.iv-bad,.iv-left.iv-bad .iv-num{color:#ff5b6b}
+.iv-send,.iv-btn{font-family:var(--display);font-weight:700;font-size:24px;line-height:1;color:#1b0d00;background:linear-gradient(#ffc56a,#f58a12);border:3px solid #000;border-radius:0;box-shadow:inset 0 -4px 0 #b3560a,inset 0 2px 0 #ffe2a8;padding:7px 10px 10px;margin:0;display:flex;align-items:center;gap:8px;justify-content:center;cursor:pointer;width:100%;flex:none;transition:background .2s,color .2s,box-shadow .2s,filter .15s}
+.iv-send .iv-ju .px{width:30px;height:30px}.iv-send .iv-num{font-size:30px;line-height:.9}
+@media (hover:hover){ .iv-send:hover,.iv-btn:hover{filter:brightness(1.08)} }
+.iv-send:active,.iv-send.iv-press,.iv-btn.iv-press{transform:translateY(3px);filter:brightness(.85)}
+.iv-send.iv-off,.iv-btn.iv-off{background:#3a3350;color:#8d82ad;box-shadow:inset 0 -4px 0 #26203a,inset 0 2px 0 #50476e;cursor:default;filter:none;transform:none}
+.iv-send.iv-off .iv-ju{filter:grayscale(1) brightness(.7)}
+
+/* ---- the Juice bar: the slice a send will take ---- */
+.iv-sl{position:absolute;top:0;bottom:0;z-index:3;background:repeating-linear-gradient(135deg,#fff 0 5px,#ffd68a 5px 10px);box-shadow:0 0 0 2px #fff,0 0 14px 3px #ffab3d;transition:left .4s cubic-bezier(.2,.8,.2,1),width .4s cubic-bezier(.2,.8,.2,1),opacity .25s;pointer-events:none}
+.iv-sl.iv-bad{background:repeating-linear-gradient(135deg,#ff5b6b 0 5px,#5a0f1c 5px 10px);box-shadow:0 0 0 2px #ff5b6b}
+.iv-sl.iv-hid,.iv-tag.iv-hid{opacity:0}
+.iv-sl.iv-hot{filter:brightness(1.6);transform:scaleY(1.7);transition:transform .14s cubic-bezier(.3,1.8,.5,1),filter .14s}
+.iv-tag{position:absolute;top:calc(50% + 21px);z-index:8;transform:translateX(-50%);font-size:20px;line-height:1;color:#fff;background:#0b0810;border:3px solid #000;box-shadow:inset 0 0 0 2px #ffab3d;border-radius:8px;padding:1px 7px 3px;white-space:nowrap;pointer-events:none;transition:left .4s cubic-bezier(.2,.8,.2,1),opacity .25s,color .25s,box-shadow .25s}
+.iv-tag::before{content:"";position:absolute;left:50%;top:-10px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:8px solid #ffab3d}
+.iv-tag.iv-bad{box-shadow:inset 0 0 0 2px #ff5b6b;color:#ff8a95}.iv-tag.iv-bad::before{border-bottom-color:#ff5b6b}
+
+/* ---- the juice in a card ---- */
+.iv-liq{position:absolute;inset:0;overflow:hidden;z-index:1;pointer-events:none}
+.iv-lv{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(rgba(255,180,69,.65),rgba(245,138,18,.69) 60%,rgba(201,100,10,.74))}
+.iv-lv::before,.iv-lv::after{content:"";position:absolute;left:-48px;right:-48px;top:-9px;height:10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='10' shape-rendering='crispEdges'%3E%3Cpath d='M0 10V6H6V4H12V2H24V4H30V6H36V8H48V10Z' fill='%23ffb445'/%3E%3Cpath d='M0 6H6V4H12V2H24V4H30V6H36V8H48' fill='none' stroke='%23ffe2a8' stroke-width='2'/%3E%3C/svg%3E") repeat-x;animation:iv-wv 1.1s linear infinite}
+.iv-lv::after{top:-6px;opacity:.55;animation:iv-wv2 1.7s linear infinite}
+@keyframes iv-wv{to{transform:translateX(48px)}}@keyframes iv-wv2{from{transform:translateX(48px)}to{transform:none}}
+.iv-bb{position:absolute;bottom:-8px;width:6px;height:6px;background:#ffe2a8;border:1px solid #c9640a;opacity:0;animation:iv-bb 1.3s linear infinite}
+@keyframes iv-bb{0%{transform:none;opacity:0}15%{opacity:.9}100%{transform:translateY(-150px) translateX(6px);opacity:0}}
+.iv-liq.iv-full .iv-lv{height:100%}
+
+/* ---- over the page: sparks, the crate, a card in flight, a box that fell in ---- */
+.iv-fx{position:fixed;left:0;top:0;z-index:530;pointer-events:none}
+.iv-ship{position:fixed;z-index:500;pointer-events:none}
+.iv-ship img{position:absolute;left:0;top:0}.iv-ship .iv-bk{z-index:0}.iv-ship .iv-fr{z-index:2}.iv-ship .iv-lid{z-index:3;opacity:0}
+.iv-ship .iv-lab{position:absolute;z-index:4;background:#f4ead2;color:#2a1a0c;border:3px solid #000;padding:1px 8px 3px;font:700 20px/1.2 var(--display);display:flex;align-items:center;gap:5px;transform:rotate(-5deg) scale(2.4);opacity:0;white-space:nowrap;max-width:none}
+.iv-ship .iv-lab i{width:.6em;height:.6em;background:var(--rc);border:2px solid #000;display:block;flex:none}
+.iv-ship.iv-shake{animation:iv-shk .18s steps(3)}@keyframes iv-shk{33%{margin-top:5px}66%{margin-top:-2px}}
+.iv-fly{position:fixed;z-index:501;pointer-events:none;transform-origin:0 0;font-family:var(--display)}
+.iv-fly .iv-c{cursor:default}
+.iv-fly.iv-glow .iv-c{box-shadow:inset 0 0 0 4px var(--rc),inset 0 0 0 7px rgba(0,0,0,.4),0 0 30px 6px var(--rc)}
+.iv-fall{position:fixed;z-index:490;text-align:center;font-family:var(--display)}
+.iv-fall button{display:block;margin:0;padding:0;border:0;background:none;cursor:pointer;line-height:0}
+.iv-fall .iv-hint{display:inline-block;margin-top:4px;font-size:18px;line-height:1.2;color:#fff;background:#0b0810;border:3px solid #000;padding:1px 8px 3px;white-space:nowrap;opacity:0;transition:opacity .2s;position:relative;left:50%;transform:translateX(-50%)}
+.iv-fall.iv-down .iv-hint{opacity:1}
+.iv-fall.iv-down img{animation:iv-land .3s cubic-bezier(.3,1.6,.5,1),iv-bob 1s ease-in-out .3s infinite;filter:drop-shadow(0 0 14px #ffc93a)}
+.iv-fall.iv-open img{animation:iv-land .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 0 22px #fff)}
+@keyframes iv-land{0%{transform:scale(1.25,.7)}}@keyframes iv-bob{50%{transform:translateY(-4px)}}
+.iv-shk img{animation:iv-rattle .5s linear}
+@keyframes iv-rattle{0%,100%{transform:none}12%{transform:translateX(-2px) rotate(-3deg)}25%{transform:translateX(3px) rotate(4deg)}38%{transform:translateX(-4px) rotate(-6deg)}50%{transform:translateX(5px) rotate(7deg)}62%{transform:translateX(-6px) rotate(-9deg)}75%{transform:translateX(6px) rotate(9deg)}88%{transform:translateY(-5px) scale(1.12,.9)}}
+
+/* ---- the box in the top bar and the chain behind it ---- */
+.iv-box{padding:0 6px}
+.iv-box.iv-rdy img{animation:iv-bob 1.2s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffc93a)}
+.iv-ct{position:absolute;right:-6px;top:-6px;background:#e8324a;color:#fff;border:2px solid #000;border-radius:10px;font-size:16px;line-height:14px;padding:0 4px 1px}
+.iv-pop{position:fixed;z-index:480;box-sizing:border-box;border:4px solid #000;background:#1b1530;box-shadow:inset 0 0 0 3px #3a2d63,0 10px 0 rgba(0,0,0,.5);padding:14px 14px 16px;text-align:center;font-family:var(--display);color:#f1e9ff;transform-origin:var(--ax,80%) 0}
+.iv-pop[hidden]{display:none}
+.iv-pop.iv-on{animation:iv-mpop .24s cubic-bezier(.3,1.5,.5,1)}@keyframes iv-mpop{0%{transform:scale(.85);opacity:0}}
+.iv-pop::before{content:"";position:absolute;left:var(--ax,80%);top:-14px;margin-left:-10px;border:10px solid transparent;border-top:0;border-bottom:10px solid #000}
+.iv-pop.iv-far::before{display:none}
+.iv-pop h3{margin:0 0 12px;font:700 24px/1 var(--display);color:#fff}
+.iv-chain{display:flex;align-items:flex-end;justify-content:center;margin-bottom:14px}
+.iv-d{flex:0 0 52px;display:flex;flex-direction:column;align-items:center;position:relative}
+.iv-d small{font:600 11px/1.2 var(--body);color:#a493cf;margin-top:4px}
+.iv-d.iv-done img{filter:brightness(.55) saturate(.6)}
+.iv-d.iv-done::after{content:"";position:absolute;left:50%;top:8px;width:9px;height:18px;margin-left:-6px;border:solid #7dff8a;border-width:0 5px 5px 0;transform:rotate(40deg);filter:drop-shadow(2px 2px 0 #000)}
+.iv-d.iv-today small{color:#fff}.iv-d.iv-today img{filter:drop-shadow(0 0 10px #ffc93a)}
+.iv-d.iv-gold{flex-basis:76px}.iv-d.iv-gold img{filter:drop-shadow(0 0 12px #ffc93a)}.iv-d.iv-gold.iv-done img{filter:brightness(.6) saturate(.7)}
+.iv-d.iv-burst img{animation:iv-land .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 0 22px #fff) brightness(1.2)}
+.iv-lk{flex:1 1 12px;max-width:22px;height:10px;margin-bottom:36px;box-sizing:border-box;background:repeating-linear-gradient(90deg,#3a3350 0 6px,#211b33 6px 9px);border:2px solid #000;transition:background .3s,box-shadow .3s}
+.iv-lk.iv-f{background:repeating-linear-gradient(90deg,#ffc93a 0 6px,#b3860a 6px 9px);box-shadow:0 0 10px rgba(255,201,58,.55)}
+.iv-pop .iv-btn{width:min(100%,260px);margin:0 auto}
+
+.iv-tight .iv-dp{gap:10px;padding:0 10px}.iv-tight .iv-send{font-size:18px;gap:4px;padding:5px 4px 8px}.iv-tight .iv-send .iv-num{font-size:24px}.iv-tight .iv-send .iv-ju .px{width:24px;height:24px}.iv-tight .iv-n{font-size:20px}.iv-tight .iv-d{font-size:12px;-webkit-line-clamp:2}.iv-tight .iv-left{margin:3px 0 5px;font-size:12px}.iv-tight .iv-left .iv-num{font-size:18px}
+/* ---- a PC: the tray and the picked card share the row under the stream ---- */
+@media (min-width:1000px){
+  html.invon .room.online .points:has(#cdinv.iv-fixed:not([hidden])) .pline{position:absolute;left:230px;right:12px;top:53px;height:26px;z-index:6;min-height:0;justify-content:flex-end;pointer-events:none}
+  html.invon .room.online .points:has(#cdinv.iv-fixed:not([hidden])) .pline>*{pointer-events:auto}
+}
+/* ---- narrow pages and phones: the picked card goes under the tray ---- */
+@media (max-width:999px){
+  .iv{grid-template-columns:minmax(0,1fr);--iz:.9}
+  .iv-dp{min-height:calc(156px*1.2*var(--iz) + 24px)}
+}
+.sview.rewv .iv{grid-template-columns:minmax(0,1fr);--iz:.9}
+.sview.rewv .iv-dp{min-height:calc(156px*1.2*var(--iz) + 24px)}
+@media (max-width:420px){ .iv-n{font-size:21px}.iv-dp{gap:12px;padding-left:10px;padding-right:10px} }
+@media (prefers-reduced-motion:reduce){ .iv *,.iv-fall *,.iv-pop,.iv-pop *,.iv-sl,.iv-tag{animation:none!important;transition:none!important} }
+/* ---- the Drops tab beside Chat (stream page side panel, every size): the cards wrap three across and scroll down, the picked card under them ---- */
+.sview.rewv .iv{--iz:.78}
+.sview.rewv .iv-tray{align-items:flex-start;overflow-x:hidden;overflow-y:auto;max-height:46vh}
+.sview.rewv .iv-grid{flex-wrap:wrap;justify-content:center}
+.sview.rewv .iv-grid .iv-c,.sview.rewv .iv-grid .iv-emp{zoom:.74}
+.sview.rewv .iv-grid{gap:9px}
+.sview.rewv .iv-dp{gap:10px;padding-left:10px;padding-right:10px}
+.sview.rewv .iv-send{font-size:18px;gap:4px;padding:5px 4px 8px}.sview.rewv .iv-send .iv-num{font-size:24px}.sview.rewv .iv-send .iv-ju .px{width:24px;height:24px}.sview.rewv .iv-n{font-size:20px}
+.sview.rewv .iv-dp{order:-1}   /* (Mott 2026-12-15: the picked card sits above the small cards in the side panel) */
+/* (the Juice bar at the top of the side panel sits right above the tabs: the cost tag rides on the bar itself there, not under it) */
+.side>.points .iv-tag{top:50%;transform:translate(10px,-50%);font-size:16px;padding:0 6px 2px}
+.side>.points .iv-tag::before{display:none}

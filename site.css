@@ -25,10 +25,17 @@ img{max-width:100%}
 .gnav a:hover{color:var(--parch)}
 .gnav a.on{color:var(--sign);background:var(--slab-hi);box-shadow:inset 0 -2px 0 var(--flame)}
 .tb .sp{flex:1}
-.pill{display:inline-flex;align-items:center;height:32px;padding:0 11px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;font-family:var(--display);font-size:15px;color:var(--parch);white-space:nowrap;text-decoration:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.05),0 2px 0 #000}
-.pill:hover{border-color:var(--flame);color:var(--sign)}
-.pill.go{background:#9147ff;border-color:#000;color:#fff;font-weight:700}
-.pill.go:hover{filter:brightness(1.12);color:#fff}
+/* (the right side: Quests, Shop, Bloobs and the name menu are written by topbar.js and styled by topbar.css, the same as
+   on the home page; these are the pill's base, as the home page has it, and this page's own Play button) */
+.tb-ico{flex:0 0 auto}
+.pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;font-family:var(--display);font-size:15px;color:var(--parch);white-space:nowrap;text-decoration:none}
+.pill.ruby{border-color:#2b3f8f;background:#0e1430}
+a.pill{cursor:pointer;box-shadow:inset 0 2px 0 rgba(255,255,255,.05),0 2px 0 #000}
+a.pill:hover{border-color:var(--flame);color:var(--sign)}
+.pill .lbl{font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.num{font-variant-numeric:tabular-nums}
+.pill.go{padding:0 11px;background:#9147ff;border-color:#000;color:#fff;font-weight:700}
+.tb .pill.go:hover{filter:brightness(1.12);border-color:#000;color:#fff}
 
 /* ---------- page body ---------- */
 .dw{max-width:1080px;margin:0 auto;padding:36px 24px 20px}
@@ -82,7 +89,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp
 .en{display:flex;flex-direction:column;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;overflow:hidden;text-decoration:none;color:var(--parch);transition:border-color .12s}
 .en:hover{border-color:var(--edge);color:var(--parch)}
 .pic{display:flex;align-items:center;justify-content:center;height:150px;background:radial-gradient(ellipse at 50% 100%,#2a1d33 0,#130e1b 70%)}
-.pic img,.big img{image-rendering:pixelated;display:block}
+.pic img,.big img{image-rendering:pixelated;display:block;object-fit:contain}
 .en .tx{padding:12px 14px 13px;display:flex;flex-direction:column;gap:7px;border-top:2px solid var(--mortar);flex:1}
 .en .nm{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:18px;line-height:1.2;color:var(--sign)}
 .en .nm span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -135,8 +142,10 @@ kbd{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp
 }
 /* phones: the four guide links move to the footer (Mott 2026-12-08) */
 @media (max-width:760px){
-  .gnav,.pill.shop{display:none}
-  .tb{height:48px}
+  .gnav{display:none}
+  .tb{height:48px;gap:6px}
+  .pill{height:30px;font-size:13px;padding:0 7px}
+  .pill.go{padding:0 9px}
   .dw{padding:26px 16px 10px}
   .dw h1{font-size:30px}
   .lede{font-size:17px}
@@ -152,3 +161,6 @@ kbd{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp
   .ft .in>div:first-child{grid-column:1/-1}
   .chips{margin-left:0}
 }
+/* narrow phones: the logo is its picture alone; signed out, the Twitch button takes Play's room (the logo goes home) */
+@media (max-width:480px){ .tb .logo .nm{display:none} .tb{padding:0 10px} }
+@media (max-width:400px){ .tb:has(#twin:not([hidden])) .pill.go{display:none} }

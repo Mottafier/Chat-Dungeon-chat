@@ -1,0 +1,96 @@
+/* chatdungeon.io: the top bar's right side and the Shop popup, the same on the homepage and every text page
+   (topbar.js writes and runs them; this used to live inside index.html). Colours come from the page's own
+   variables (--slab, --mortar, --edge, --flame, --sign, --parch, --parch-dim, --slab-hi, --display, --body). */
+/* ---------- the Shop popup (2026-12-06, Mott: stream pages only while someone streams). The top bar's rubies and account
+   open the site's own Shop / Customize / Bag / Quests / Account panels here, in a frame of the stream page in its
+   ?lobby mode (404.html), so there is one shop, the same everywhere. Phones: the whole screen. ---------- */
+.shop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,10,.72);opacity:0;transition:opacity .16s ease-out}
+.shop.on{opacity:1}
+.shop .sc{position:relative;display:flex;flex-direction:column;width:min(1040px,100%);height:min(720px,100%);background:#120d17;border:2px solid #000;border-radius:4px;
+  box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
+.shop.on .sc{transform:none}
+/* Originals and its Customize card want the room (the card is huge) */
+.shop.big .sc{width:min(1280px,100%);height:min(860px,100%)}
+.shop .sh{flex:0 0 auto;display:flex;align-items:stretch;gap:8px;height:48px;padding:0 6px 0 8px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
+.shop .sh>.pill,.shop .sh>.sx{align-self:center}
+/* the popup's tabs (2026-12-15): the lit one is a raised plate with the torch-orange line under it */
+.shop .stb{display:flex;align-items:flex-end;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.shop .stb::-webkit-scrollbar{display:none}
+.shop .stb button{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;background:none;border:2px solid transparent;border-bottom:0;border-radius:4px 4px 0 0;font-family:var(--display);font-size:16px;color:var(--parch-dim);white-space:nowrap;cursor:pointer}
+.shop .stb button[hidden]{display:none}
+.shop .stb button .px{opacity:.7}
+.shop .stb button:hover{color:var(--parch);background:var(--slab)}
+.shop .stb button[aria-selected=true]{color:var(--sign);background:var(--slab-hi);border-color:#000;box-shadow:inset 0 3px 0 var(--flame)}
+.shop .stb button[aria-selected=true] .px{opacity:1}
+.shop .stb .dot{position:static;width:9px;height:9px;background:var(--live,#ff3b3b);border:2px solid #000;border-radius:50%}
+.shop .stb .dot[hidden]{display:none}
+.shop .sh .pill{height:30px}
+.shop .sh .sp{flex:1}
+.shop .sx{width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:3px;color:var(--parch-dim);font-size:26px;line-height:1;cursor:pointer}
+.shop .sx:hover{color:var(--sign);background:var(--slab-hi)}
+.shop iframe{flex:1 1 auto;width:100%;min-height:0;border:0;display:block;background:#15100b}
+.shop .sw{position:absolute;inset:48px 0 0;display:flex;align-items:center;justify-content:center;background:#15100b;pointer-events:none;transition:opacity .2s}
+.shop .sw i{width:8px;height:8px;margin:0 4px;background:var(--flame);animation:swd 1s steps(2) infinite}
+.shop .sw i:nth-child(2){animation-delay:.33s}.shop .sw i:nth-child(3){animation-delay:.66s}
+@keyframes swd{50%{opacity:.25}}
+.shop.ready .sw{opacity:0}
+@media (max-width:640px){ .shop{padding:0} .shop .sc{width:100%;height:100%;border:0;border-radius:0;box-shadow:none} .shop .stb button{padding:0 10px;font-size:15px;gap:6px} }
+@media (max-width:460px){ .shop .stb button:not([aria-selected=true]) span{display:none} }
+@media (prefers-reduced-motion:reduce){ .shop,.shop .sc{transition:none} .shop .sw i{animation:none} }
+
+/* the top right (2026-12-06, Mott): quests, Shop, blueberries, then the name with its menu; signed out, one Twitch button */
+.tb .ib{position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;background:var(--slab);border:2px solid var(--mortar);border-radius:3px;text-decoration:none}
+.tb .dot{position:absolute;right:-4px;top:-4px;width:9px;height:9px;background:var(--live,#ff3b3b);border:2px solid #000;border-radius:50%}
+.tb .pill,.tb .ib{cursor:pointer;transition:filter .12s,border-color .12s}
+.tb .pill:hover,.tb .ib:hover,.am.open .acct{filter:brightness(1.25);border-color:var(--edge)}
+.pill .num{font-family:'Jersey 15',var(--display);font-weight:400;font-size:19px;line-height:1;letter-spacing:.02em}
+.pill.ruby{overflow:visible;padding-left:4px}
+.pill .pom{display:block;width:36px;height:36px;margin:-12px -5px -8px -7px;transform-origin:50% 100%;position:relative;z-index:1}
+.pill.ruby:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
+/* (own class names: the page already has a .nudge class, the Play nudge card, whose padding and dark background turned the
+   blueberry into an empty dark square the first time it stirred; Mott 2026-12-08) */
+.pill .pom.pom-nudge{animation:pomnudge .7s ease-in-out}
+.pill .pom.pom-got{animation:pomgot .22s ease-out}
+@keyframes pomhop{0%{transform:none}20%{transform:scale(1.2,.8)}55%{transform:translateY(-7px) scale(.9,1.14) rotate(-7deg)}80%{transform:scale(1.14,.86) rotate(4deg)}100%{transform:none}}
+@keyframes pomnudge{0%,100%{transform:none}30%{transform:scale(1.06,.94)}65%{transform:translateY(-1px) scale(.97,1.04)}}
+@keyframes pomgot{0%{transform:none}50%{transform:scale(1.22,.8)}100%{transform:none}}
+/* Shop and your Bloobs are one button (2026-12-15): the count sits in it behind a notch */
+.pill.shopb{overflow:visible}
+.pill.shopb .rb{display:inline-flex;align-items:center;margin-left:6px;padding-left:9px;border-left:2px solid var(--mortar);align-self:stretch}
+.pill.shopb .rb[hidden]{display:none}
+.pill.shopb .rb .num{color:#fff}
+.pill.shopb:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
+.pill.acct{position:relative}
+/* (the buttons are written by topbar.js into #tbr, which is no box of its own: they sit in the bar's row) */
+.tbr{display:contents}
+.am{position:relative;display:flex}
+.pill.acct{font:inherit;font-family:var(--display);font-size:15px}
+.pill .car{font-size:10px;color:var(--parch-dim);margin-left:1px}
+.amenu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;min-width:190px;display:flex;flex-direction:column;padding:5px;background:#17121f;border:2px solid #000;border-radius:4px;box-shadow:0 0 0 2px var(--mortar),0 10px 24px rgba(0,0,0,.6)}
+.amenu[hidden]{display:none}
+.amenu a,.amenu button{position:relative;display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;background:none;border:0;border-radius:3px;font-family:var(--display);font-size:16px;color:var(--parch);text-decoration:none;text-align:left;cursor:pointer}
+.amenu a[hidden]{display:none}
+.amenu a:hover,.amenu button:hover,.amenu a:focus-visible,.amenu button:focus-visible{background:var(--slab-hi);color:#fff;outline:0}
+.amenu .dot{position:static;margin-left:auto}
+.amenu #mout{margin-top:4px;border-top:2px solid var(--mortar);border-radius:0 0 3px 3px;padding-top:2px;color:var(--parch-dim)}
+.pill.twin{gap:8px;padding:0 12px;font-family:var(--body);font-weight:600;font-size:14px;color:#fff;background:#17121f}
+.pill.twin .twg{width:17px;height:17px;color:#a970ff;display:block}
+.pill.twin .lbl{font-size:14px;max-width:none}
+.pill.twin[hidden],.am[hidden]{display:none}
+@media (max-width:1100px){ .pill.acct .lbl{display:none} }
+@media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }
+@media (max-width:420px){ .pill.twin .lbl{font-size:13px} }
+@media (prefers-reduced-motion:reduce){ .pill .pom{animation:none!important} }
+
+/* the welcome box (2026-12-15): the site's item box waits in the bar until it is opened. No words beside it. */
+.tb .ib.gift{width:40px;overflow:visible}
+.ib.gift[hidden]{display:none}
+.gbox{display:block;image-rendering:pixelated}
+.ib.gift .gbox{width:40px;height:40px;margin:-6px 0 -2px;animation:giftrattle 4.5s steps(1) infinite;transform-origin:50% 90%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+/* the welcome box takes the whole screen: no window, no tabs, only the popup's dark veil behind a see-through page */
+.shop.bare{padding:0;background:rgba(6,4,10,.82)}
+.shop.bare .sc{width:100%;height:100%;background:none;border:0;border-radius:0;box-shadow:none;transform:none}
+.shop.bare .sh,.shop.bare .sw{display:none}
+.shop.bare iframe{background:none;color-scheme:normal}
+@keyframes giftrattle{0%,86%,100%{transform:none}88%{transform:rotate(-9deg)}91%{transform:rotate(8deg)}94%{transform:rotate(-5deg)}97%{transform:rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){ .ib.gift .gbox{animation:none} }
