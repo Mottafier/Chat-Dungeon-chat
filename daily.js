@@ -12,6 +12,10 @@
    "cdgame" event whose what is that JSON line, or the bare name). The page owns the share text and the clipboard.
    Midnight mid-run (Mott): the run going on finishes for the old day; the game hears the new day only once it ends.
    Quitting mid-run costs a life: the server counts a run left open as a death when the next one starts.
+   RELOADED MID-RUN (2026-12-16, Mott: "resume same dungeon, keep hearts"; "just if you lost life 3, it needs to go next
+   dungeon"): when the game first asks, an open run of today is resumed (daily_resume: one life for leaving; the last one
+   ends the run, lost). Until that answer the game hears nothing, so it can't build its floor from the old numbers; then it
+   hears runOpen/runLost and builds the same dungeon with those hearts (DailyState.ChooseFloor).
    For the home/title screen: CDDaily.get() (the state below), CDDaily.on(fn) (called on every change),
    CDDaily.secondsLeft(), CDDaily.shareText(), CDDaily.copy(). Nothing here reads chat. */
 (function(){
@@ -28,6 +32,8 @@
   var runDay = 0;          /* the day of the run going on (0: none): the game stays on it past midnight until it ends */
   var runSeed = 0, runGuardians = null;   /* (that run's day's seed and guardians, kept past midnight) */
   var queue = [], busy = false, fns = [], bridgeUp = false, seq = 1e9, lastKiller = null;
+  var meTried = {};        /* day -> my_daily has answered (or failed) at least once */
+  var gameAsked = false, resumeDone = false, resuming = false;   /* the reload resume: once a page, when the game first asks */
 
   function log(t){ try{ console.log('[daily] ' + t); }catch(e){} }
   function rpc(name, args){
@@ -62,7 +68,24 @@
   function newDay(){ log('midnight: a new dungeon'); loadDay(); }
   function loadMe(day){
     if(!day || !login()) return Promise.resolve();
-    return keyed('my_daily', { q_day: day }).then(function(j){ if(j && j.day) me[j.day] = j; }).catch(function(e){ log('my_daily: ' + e.message); });
+    return keyed('my_daily', { q_day: day }).then(function(j){ if(j && j.day) me[j.day] = j; }).catch(function(e){ log('my_daily: ' + e.message); })
+      .then(function(){ meTried[day] = true; resume(); });
+  }
+
+  /* ---- reloaded mid-run: the same dungeon again with the hearts left, minus one (daily_resume) ---- */
+  function resume(){
+    if(!gameAsked || resumeDone || resuming) return;
+    if(!login()){ resumeDone = true; changed(); return; }
+    if(!today || !meTried[today.day]) return;   /* (loadDay / loadMe call again when they answer) */
+    var d = today.day, m = me[d];
+    if(!m || !m.run_open){ resumeDone = true; changed(); return; }
+    resuming = true;
+    keyed('daily_resume', { q_day: d }).then(function(j){
+      if(j && j.day) me[j.day] = j;
+      if(j && j.run_open){ runDay = d; runSeed = today.seed; runGuardians = today.guardians; runLost = j.run_lost | 0;
+        log('run of day #' + d + ' resumed: ' + runLost + ' lives lost'); }
+      else log('run of day #' + d + ' was on its last life: lost');
+    }, function(e){ log('daily_resume: ' + e.message); }).then(function(){ resuming = false; resumeDone = true; changed(); });
   }
 
   /* ---- the game's run: its calls go one at a time, in order; a failed one is tried again until it goes through or is refused ---- */
@@ -91,10 +114,11 @@
   function playDay(){ return runDay || (today && today.day) || 0; }
   function msg(){
     var d = playDay(); if(!d || !today) return null;
+    if(gameAsked && !resumeDone && login()) return null;   /* (the reload resume is being asked: the game waits for it) */
     var m = me[d] || {}, old = d !== today.day;
     return { t: 'daily', day: d, seed: old ? runSeed : today.seed, guardians: old ? runGuardians : today.guardians,
              secondsLeft: old ? 0 : D.secondsLeft(), deaths: m.deaths | 0, won: !!m.won, wonOnDeath: m.won_on_death == null ? null : m.won_on_death | 0,
-             firstTry: !!m.first_try, results: String(m.results || '') };
+             firstTry: !!m.first_try, results: String(m.results || ''), runOpen: !!m.run_open, runLost: m.run_lost | 0 };
   }
   function tell(){
     var u = game || window.unityInstance, m = msg(); if(!u || !bridgeUp || !m) return;
@@ -103,11 +127,11 @@
 
   window.addEventListener('cdgame', function(e){
     var w = e.detail && e.detail.what, j = null;
-    if(w === 'bridge'){ bridgeUp = true; tell(); return; }
+    if(w === 'bridge'){ bridgeUp = true; gameAsked = true; resume(); tell(); return; }
     if(typeof w !== 'string') return;
     if(w.charAt(0) === '{'){ try{ j = JSON.parse(w); }catch(x){ return; } } else j = { t: w };
     var t = j.t || j.what, day = (j.day | 0) || playDay();
-    if(t === 'daily_ask'){ bridgeUp = true; tell(); return; }
+    if(t === 'daily_ask'){ bridgeUp = true; gameAsked = true; resume(); tell(); return; }
     if(t === 'daily_run_start'){
       if(today && day !== today.day && !runDay){ log('a run began on day #' + day + ', which is over: day #' + today.day + ' sent'); tell(); return; }
       runSeed = today ? today.seed : 0; runGuardians = today ? today.guardians : [];
