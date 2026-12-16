@@ -997,10 +997,13 @@
      "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
   var room = '', roomAt = 0, liveAt = 0, live = false, liveNow = false, doorWas = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
   /* Chat is read only while the channel is LIVE on Twitch (Mott 2026-12-15: "just don't read their chat at all if not
-     currently live. they can continue playing game tho"): Twitch's last answer, or the open room's grace (one bad
-     answer mid-stream never cuts chat off). Not live: no line goes into the game, the bot posts nothing, and the
-     roulette's windows run empty with "Must be live to read chat" in the box. */
-  function liveOk(){ return liveNow || live; }
+     currently live. they can continue playing game tho"): chatLive is Twitch's OWN answer (or the owner's channel),
+     never the room's grace, which only keeps the room listed. It turns on with one "live" answer and off only after
+     two answers in a row that aren't "live" (Helix has called a live stream offline before, licky_t 2026-12-08: one
+     bad answer mustn't kill a live roulette; while in doubt Twitch is asked again after 15 s). Not live: no line goes
+     into the game, the bot posts nothing, and the roulette's windows run empty with "Must be live to read chat". */
+  var chatLive = false, offRow = 0;
+  function liveOk(){ return chatLive; }
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
@@ -1048,8 +1051,10 @@
       var door = gs.open && gs.gate;
       if(door && !doorWas) liveAt = 0;   /* (a door that just locked, a new run's: asks at once, never on an old answer) */
       doorWas = door;
-      if((want || door) && Date.now() - liveAt > (!liveOk() ? 15000 : 60000)){ liveAt = Date.now(); var was = live, wasNow = liveNow, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+      if(gs.open && Date.now() - liveAt > (!chatLive || offRow ? 15000 : 60000)){ liveAt = Date.now(); var was = live, wasNow = liveNow, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
         liveNow = got === true || ownerDoor();
+        if(liveNow){ offRow = 0; if(!chatLive) log('#' + channel + ' is live: chat is read'); chatLive = true; }
+        else if(++offRow >= 2){ if(chatLive) log('#' + channel + ' is not live (two answers in a row): chat is not read'); chatLive = false; }
         if(!want){ if(liveNow !== wasNow) log(liveNow ? '#' + channel + (got === true ? ' is live on Twitch' : ' is the owner\'s') + ': the first door listens for !open' : 'Twitch says #' + channel + ' is not live (or could not be asked): the first door waits'); }
         else {
         /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
@@ -1075,7 +1080,7 @@
       if(room){ await takeSends(k); }
     }
     closeRoom();
-    liveNow = false; doorWas = false;
+    liveNow = false; doorWas = false; chatLive = false; offRow = 0;
     looping2 = false;
   }
   /* ---- who chatted and what spawned, for the owner's dashboard (chat.py note_chatter / chatters_flush and feed_note /
@@ -1232,6 +1237,7 @@
     if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return;
     if(on && channel === ch) return;
     ghost = false; ghostSeq++;
+    if(channel !== ch){ chatLive = false; offRow = 0; liveAt = 0; }
     channel = ch; on = true; misses = 0; gs.open = false;
     badgePrefetch(ch);
     grantCheck(ch);
