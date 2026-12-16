@@ -71,6 +71,22 @@
   }
   function load(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
   function store(k, v){ try{ if(v) localStorage.setItem(k, v); else localStorage.removeItem(k); }catch(e){} }
+  /* ---- chat code link (2026-12-16, Mott: link chat with no Twitch sign-in). The page's link popup (index.html) keeps
+     {login, key} in this tab's sessionStorage (cdCodeLink) once the server heard "!chatdungeon 1234" from the channel's
+     owner (creations.sql "Chat code link", twitch-bot link_wait). Such a link has no Twitch token, so its live check and
+     badges come from the twitch-bot function (the app's own token), and its stream key is the link's own (no access_key).
+     It ends when its key is refused (12 h, or unlinked elsewhere) or the owner or a mod types "!chatdungeon off". ---- */
+  function codeLink(ch){
+    try{ var j = JSON.parse(sessionStorage.getItem('cdCodeLink') || 'null');
+      if(j && /^[a-z0-9_]{3,25}$/.test(j.login || '') && /^cd_[0-9a-f]{20,80}$/.test(j.key || '') && (!ch || j.login === ch)) return j; }catch(e){}
+    return null;
+  }
+  function codeLinkEnd(why){
+    var had = codeLink(); try{ sessionStorage.removeItem('cdCodeLink'); }catch(e){}
+    if(!had) return; log('chat code link for #' + had.login + ' ended (' + why + ')');
+    if(typeof CD.onLinkEnd === 'function') try{ CD.onLinkEnd(why, had.login); }catch(e){ log('onLinkEnd: ' + e); }
+  }
+  CD.codeLink = function(){ return codeLink(); };
 
   function chatterOnly(text, replyTo){
     var s = String(text || '').trim();
@@ -196,6 +212,13 @@
   }
   /* this channel's and everyone's badges before the first line comes in (so it already has its pictures) */
   function badgePrefetch(ch){
+    if(codeLink(ch)){ emoteLoad('');   /* (a code link has no token: the function asks Twitch for the badges) */
+      keyed('twitch-bot', { action: 'badges' }, 15000).then(function(r){ if(!r || !r.ok) return;
+        var ok = function(u){ return /^https:\/\/static-cdn\.jtvnw\.net\/badges\/v1\/[0-9a-fA-F-]{8,64}\/[1-3]$/.test(u); }, pick = function(m){ var o = {}; Object.keys(m || {}).forEach(function(k){ if(ok(m[k])) o[k] = m[k]; }); return o; };
+        badgeSets.global = pick(r.global); badgeAsked.global = 1;
+        if(/^\d+$/.test(r.room_id || '')){ badgeSets[r.room_id] = pick(r.channel); badgeAsked[r.room_id] = 1; emoteLoad(r.room_id); }
+        log('badges for this channel (code link): ' + Object.keys(badgeSets[r.room_id] || {}).length); });
+      return; }
     badgeLoad('global'); emoteLoad('');
     var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
     clientId(tok).then(function(cid){ if(!cid) return;
@@ -482,6 +505,8 @@
   }
   function keyName(ch){ return 'cdStreamKey:' + (ch || channel); }
   function streamKey(fresh, ch){
+    var cl = codeLink(ch || channel);
+    if(cl){ if(!fresh) return Promise.resolve(cl.key); codeLinkEnd('key refused'); return Promise.resolve(''); }   /* (a code link's key can't be made again here) */
     var k = load(keyName(ch)); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
     if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
@@ -529,14 +554,14 @@
           ' (made for app ' + j.client_id + ', scopes ' + (j.scopes || []).join(' ') + '): it can still post if it is a mod there');
     });
   }
-  function botRefused(r){ return r && (r.error === 'not allowed' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
+  function botRefused(r){ return r && (r.error === 'not allowed' || r.error === 'refused' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds.
        Never while the channel is not live (Mott 2026-12-15: "the chatbot doesnt work unless live"). */
     if(!liveOk()) return Promise.resolve(false);
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
       if(r.ok){ log('bot posted "' + line + '" in #' + channel); botTell('ok'); return true; }
-      if(botRefused(r)) botTell(grantOk === false ? 'grant' : 'refused');
+      if(botRefused(r)) botTell(codeLink(channel) ? 'vip' : grantOk === false ? 'grant' : 'refused');   /* (a code link: only VIP gets the bot past chat modes) */
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
       report(botRefused(r) ? 'bot_refused' : 'bot_failed', 'bot line "' + line + '": ' + (r.error || (r.wait > 0 ? 'no free slot (Twitch\'s shared limit)' : 'status ' + r.status)) +
              (r.reason ? ' (' + r.reason + ')' : '') + (botRefused(r) ? (grantOk === false ? '; this sign-in lacks channel:bot, sign in again' : '; not allowed in this channel') : ''));
@@ -1022,6 +1047,8 @@
         log('Twitch sign-in token was refused (sign in with Twitch again)'); return ''; }, function(){ return ''; });
   }
   function isLive(){
+    if(codeLink(channel)) return keyed('twitch-bot', { action: 'live' }, 10000).then(function(r){   /* (no token: the app's own) */
+      if(r && r.ok) return !!r.live; log('Twitch live check failed: ' + ((r && (r.error || r.status)) || 'no answer')); return null; });
     var tok = load('cdTwTok');
     if(!/^[A-Za-z0-9]+$/.test(tok)) return Promise.resolve(null);   /* (can't ask Twitch: null = unknown) */
     return clientId(tok).then(function(cid){
@@ -1249,7 +1276,16 @@
   CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
   CD.line = function(tags, login, text){
-    if(!on || !(game || window.unityInstance) || !bridgeUp) return;
+    if(!on) return;
+    /* "!chatdungeon off" from the channel's owner (user-id = room-id) or one of its mods, not a Shared Chat line from
+       another room: a code link ends (the server drops its key; the bot says so). Exact text, never read otherwise. */
+    if(tags && String(text || '').replace(/[\u{E0000}\u034F]/gu, '').trim().toLowerCase().replace(/\s+/g, ' ') === '!chatdungeon off' && codeLink(channel)){
+      var room = tags['room-id'] || '', src = tags['source-room-id'] || '';
+      if(/^\d+$/.test(room) && (!src || src === room) && (tags['user-id'] === room || /(^|,)(moderator|broadcaster)\//.test(tags.badges || ''))){
+        log('!chatdungeon off from ' + login);
+        keyed('twitch-bot', { action: 'unlink' }, 15000).then(function(r){ if(!r || !r.ok) log('unlink: ' + ((r && (r.error || r.status)) || 'no answer')); codeLinkEnd('off'); });
+        return; } }
+    if(!(game || window.unityInstance) || !bridgeUp) return;
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(!liveOk() && !(tags && tags['cd-test'] === '1')) return;   /* (not live: chat isn't read at all; the PC's own test chat still is) */

@@ -123,7 +123,7 @@
   $('amenu').addEventListener('click',function(e){ if(e.target.closest('a')) closeMenu(); });
   /* signing out starts the page over, like the stream page does: the database forgets the token first (at most 2.5 s) */
   $('mout').addEventListener('click',function(){ var t=load('cdTok'); closeMenu();
-    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin'].forEach(drop);
+    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin','cdTwChat'].forEach(drop);
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); });
   /* the blueberry in the counter stirs a little now and then (Mott: very subtle) */
@@ -189,9 +189,11 @@
   var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
   rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){});
   var twDone='', twWin=null, twGot=false;
-  function signIn(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+  /* (scope: channel:bot only since 2026-12-16, Mott "trim the scary sign in"; chat true = also typing in Twitch chat
+     from the site's own chat box, chat:read chat:edit, asked only from that box) */
+  function signIn(chat){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st+'&force_verify=false';
+    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?'chat:read chat:edit channel:bot':'channel:bot')+'&state='+st+'&force_verify=false';
     var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
     save('cdTwState',st); save('cdTwBack','/'); save('cdTwPopup','1');
     try{ document.exitPointerLock(); }catch(e){}
@@ -214,7 +216,7 @@
   /* the small window was closed without a sign-in: say so once the viewer is back on this page */
   root.addEventListener('focus',function(){ var w=twWin; if(!w) return; var shut=true; try{ shut=w.closed; }catch(e){} if(!shut) return;
     setTimeout(function(){ if(twWin!==w) return; twWin=null; if(!twGot&&!name()) note('Twitch sign-in didn\'t finish. Press Sign in with Twitch to try again.',true); },2500); });
-  $('twin').addEventListener('click',function(e){ e.preventDefault(); signIn(); });
+  $('twin').addEventListener('click',function(e){ e.preventDefault(); if(root.__codeLink&&root.__codeLink()) return; signIn(); });   /* (the homepage's chat code link, while ?codelink is on) */
 
   root.CDBAR={open:open,close:close,signIn:signIn,name:name};
   /* (the names the play page and the popup page call) */

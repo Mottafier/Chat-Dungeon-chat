@@ -10,7 +10,7 @@ try{ if(/[?&]lobby(=|&|$)/.test(location.search)) document.documentElement.class
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
   var p=new URLSearchParams(h.indexOf('access_token=')>=0?h.slice(1):q.slice(1)), st=p.get('state')||'', sv=localStorage.getItem('cdTwState')||'', back='/';
   localStorage.removeItem('cdTwState');
-  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
+  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwChat'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
   localStorage.removeItem('cdTwBack'); if(!/^\/(live\/[A-Za-z0-9_]{3,25}\/?)?$/.test(back)) back='/';
   history.replaceState(null,'',back); }catch(e){} })();
 if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
@@ -2929,7 +2929,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Everything is read straight from Twitch (the chat socket, and Twitch's API with the viewer's own sign-in for the
      badge and cheermote pictures); nothing here asks our database. Twitch's rule: no Twitch content kept past 24 hours,
      so the badge/cheermote lists we keep in this browser expire after 24 h (oc24). */
-  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
+  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1'}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
   var ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}, ocUsers=[], ocReply=null, ocSent=[];
   var OCPAL=['#FF6B6B','#6FA8FF','#3DDC84','#E0A050','#FF9E6B','#9ACD32','#FF7F50','#5FD0D0','#F0C040','#FF8AC4','#B58CFF','#4FE0A0'];
   function ocColor(c,login){ if(!/^#[0-9a-fA-F]{6}$/.test(c||'')){ var h=0; for(var i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; c=OCPAL[h%OCPAL.length]; }
@@ -3140,7 +3140,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(t['msg-id']&&ocSent.length&&/^(msg_|unrecognized_cmd|whisper)/.test(t['msg-id'])) ocSent.shift();   /* the line we sent was refused */
       if(tx) ocSys(tx); return; }
   }
-  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login), s;
+  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login&&tw.chat), s;
     clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } tw.ok=false; ocSent=[];
     try{ s=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ ocRetry(gen); return; }
     ocS=s; s.authed=authed;
@@ -3278,7 +3278,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
   function drawSend(){ var f=$('osend'), sb=$('settw'); var bx=$('tchat'); if(bx) bx.classList.toggle('nosay',!tw.tok); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
-    if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } ocReplyTo(null); }
+    /* (2026-12-16, Mott: "trim the scary sign in": signing in asks Twitch for channel:bot only. Typing in Twitch chat from
+       here needs chat:read + chat:edit ("send chat as you"), so that is asked only when a viewer presses this button.) */
+    if(!tw.tok||!tw.chat){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',function(e){ twConnect(e,true); }); } ocReplyTo(null); }
     else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
@@ -3288,17 +3290,20 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      __twSignIn): the page and a run in it keep going (2026-12-15; this page's own way below sends the whole homepage
      to Twitch and back, which reset the run). Only on a click (ev): the window needs one, and the homepage falls back
      to this frame's &connect when a window is refused, which comes back here with no click. */
-  function twConnect(ev){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(); return; } }catch(e){}
+  var TW_SCOPE='channel:bot', TW_CHAT_SCOPE='chat:read chat:edit channel:bot';   /* (chat: only for typing in Twitch chat here) */
+  function twConnect(ev,chat){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(!!chat); return; } }catch(e){}
     var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
+    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?TW_CHAT_SCOPE:TW_SCOPE)+'&state='+st; }
   function twCheck(then){ var tok=tw.tok; if(!tok){ if(then) then(); return; }
     fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tok}}).then(function(r){ if(r.status===401) return null; if(!r.ok) throw 0; return r.json(); })
       .then(function(j){ if(tok!==tw.tok) return; if(j&&j.client_id&&tw.cid!==j.client_id){ tw.cid=String(j.client_id); store('cdTwCid',tw.cid); if(ocRoom.id&&!ocCh.list){ ocBd.cFor=''; ocLoadLists(ocRoom.id); } }
-        if(!j||!j.login||(j.scopes||[]).indexOf('chat:edit')<0){ twDrop(!then); } else if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); drawSend(); } if(then) then(); })
+        if(!j||!j.login){ twDrop(!then); } else { var ch=(j.scopes||[]).indexOf('chat:edit')>=0&&(j.scopes||[]).indexOf('chat:read')>=0, re=ch!==tw.chat;
+          if(re){ tw.chat=ch; store('cdTwChat',ch?'1':null); if($('otw')||$('otext')){ var f=$('osend'); if(f) f.innerHTML=''; } }
+          if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); re=true; } if(re){ drawSend(); if(re&&ocLog&&!then) ocConnect(); } } if(then) then(); })
       .catch(function(){ if(then) then(); }); }
-  function twDrop(again){ var was=tw.tok; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
+  function twDrop(again){ var was=tw.tok; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; store('cdTwChat',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
     if(again&&ocLog){ if(was) ocSys('Twitch login ran out. Connect again to chat.'); ocConnect(); } }
   setInterval(function(){ if(tw.tok) twCheck(); },3600000);
   function twOut(){ var tok=tw.tok; store('cdTwLinked',null); if(!tok) return;
@@ -4206,7 +4211,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      the database forgets the token first (at most 2.5 s), then the page reloads as a new visitor */
   var leaving=false;
   function logOut(){ if(leaving) return; leaving=true; closeMenu(); $('app').classList.add('leaving'); twOut(); var t=tokenFor(me);
-    store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null); store('cdTwTok',null); store('cdTwLogin',null);
+    store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwChat',null);
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); }
   $('mleave').addEventListener('click',logOut); $('setleave').addEventListener('click',logOut);

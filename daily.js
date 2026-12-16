@@ -161,7 +161,8 @@
   D.get = function(){
     var d = playDay(), m = me[d] || {};
     return { day: d, today: today ? today.day : 0, date_et: today ? today.date_et : '', seed: today ? today.seed : 0, signedIn: !!login(),
-             run_lost: runLost, deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
+             run_lost: runLost, attempt: String(m.results || '').length + 1,   /* (the title's "Attempt n": today's finished runs, and this one) */
+             deaths: m.deaths | 0, lives_left: m.lives_left == null ? LIVES : m.lives_left | 0, won: !!m.won, won_on_death: m.won_on_death == null ? null : m.won_on_death | 0,
              first_try: !!m.first_try, out: !!m.out, escaped_anyway: !!m.escaped_anyway, run_open: !!m.run_open, secondsLeft: D.secondsLeft(), runDay: runDay, killer: lastKiller };
   };
   /* signing in or out (here or in the Shop's frame): their lives again */
