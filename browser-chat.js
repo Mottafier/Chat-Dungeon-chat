@@ -26,9 +26,12 @@
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
+  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, CALL = 5, ENEMY_LISTEN = 30, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
   /* (TIMER 0: chat.py's timer_ticker starts the heads-up the moment the last pick is in, the call itself is the wait;
-     BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.) */
+     BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.
+     CALL, ENEMY_LISTEN: the ENEMY roulette is called on the game's screen, not by the bot (Mott, 2026-12-15: "we can't
+     rely on the bot"): CALL s of the game's "Chat, send your enemies!" popup, then ENEMY_LISTEN s of window, long enough
+     for viewers behind a stream delay. WARN and LISTEN are the clown's gun roulette, which still waits for the bot.) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
@@ -559,7 +562,27 @@
      not on a timer of our own. GO waits its turn on the shared bot budget (Twitch: 20 lines / 30 s for ALL channels,
      public.bot_slot keeps it) for up to OPEN_WAIT s; the heads-up never waits. */
   var lastGo = '';
+  /* The ENEMY roulette runs on the game's own clock. The game shows its call for CALL s (pool_window warn), then the
+     window is open for ENEMY_LISTEN s (open), then closed. Nothing waits for the bot: channels in followers-only or
+     phone-verified mode drop its lines, and the game's screen is the cue. The bot's GO is still posted where it can be,
+     once, as an extra (never retried: a late "30 seconds!" would be wrong). Lines count from the moment the call
+     shows, so a viewer with no delay who types during the call is in the draw. */
+  async function enemyWindow(run){
+    var stop = gunWanted, called = Date.now();
+    banner('warn', CALL, false);
+    if(!await rest(CALL * 1000, run, stop)) return null;
+    while(on && gs.run === run && paused()) await sleep(250);   /* (no window into a paused game) */
+    if(!on || gs.run !== run || gs.ended){ if(gs.ended) banner('closed', 0, false); return null; }   /* (died during the call) */
+    if(stop()) return null;
+    bot('open', ENEMY_LISTEN, never).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
+    lastGo = 'opened on the game\'s clock';
+    banner('open', ENEMY_LISTEN, false);
+    if(!await rest(ENEMY_LISTEN * 1000, run, stop)) return null;
+    banner('closed', 0, false);
+    return called;
+  }
   async function windowOpen(run, gun){
+    if(!gun) return enemyWindow(run);
     /* gun: the clown's GUN ROULETTE, the same window with the bot's gun lines and the game's gun skin. An enemy window
        is called off midway (null) the moment the clown sells a spin: the gun roulette goes first. */
     var stop = gun ? null : gunWanted;
