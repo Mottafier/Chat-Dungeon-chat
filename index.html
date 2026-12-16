@@ -477,6 +477,36 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .cl .clx{position:absolute;right:6px;top:4px;width:32px;height:32px;padding:0;border:0;background:none;font-size:22px;line-height:1;color:#c9a9a0;cursor:pointer}
 .cl .clx:hover{color:#fff}
 @media (max-width:560px){ .cl .clh{font-size:30px} .cl .clcode span{font-size:38px} .cl .clrow{flex-direction:column} }
+
+/* The channel box (2026-12-16, Mott: the lowest friction way to link chat is the channel's name and nothing else, and
+   nothing about Twitch shows until someone presses Click to play). That click doesn't start the game: the top bar, the
+   live dungeons and the title step away and one question stands in the middle (Fable's mockup, row E). Typing a channel
+   shows whose it is and lights PLAY; the small line at the bottom plays with no chat. */
+.ask{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;text-align:center;padding:22.5vh 20px 0;box-sizing:border-box;background:rgba(8,5,12,.78);
+  font-family:'Jersey 15',var(--display);--a:clamp(9px,min(1.11vw,1.97vh),19px)}
+.ask[hidden]{display:none}
+.ask .ask-h{margin:0;font-weight:400;font-size:calc(var(--a)*4);line-height:1;color:#ffe9a6;text-shadow:0 4px 0 #000;text-wrap:balance}
+.ask .ask-s{margin:calc(var(--a)*.5) 0 0;font-size:calc(var(--a)*1.75);line-height:1;color:#e2cfc0}
+.ask .ask-row{display:flex;align-items:stretch;gap:12px;margin-top:calc(var(--a)*5.6);max-width:100%}
+.ask .ask-f{display:flex;align-items:center;width:calc(var(--a)*35);max-width:100%;height:calc(var(--a)*4.75);box-sizing:border-box;padding:0 calc(var(--a)*1);background:#08050c;border:3px solid #ffb23a;
+  font-size:calc(var(--a)*2.6);line-height:1;color:#c9a9a0;cursor:text}
+.ask .ask-f input{flex:1 1 0;min-width:0;padding:0;background:none;border:0;outline:0;font-family:inherit;font-size:inherit;color:#fff}
+.ask .ask-go{height:calc(var(--a)*4.75);padding:0 calc(var(--a)*2.1);border:3px solid #000;box-shadow:4px 4px 0 rgba(8,2,10,.7);background:#ffb23a;color:#1a0f08;cursor:pointer;
+  font-family:inherit;font-size:calc(var(--a)*2.9);line-height:1}
+.ask .ask-go:hover{background:#ffc45c}
+.ask .ask-go:active{transform:translate(2px,2px);box-shadow:2px 2px 0 rgba(8,2,10,.7)}
+.ask .ask-go:disabled{background:#6e5a48;cursor:default;transform:none;box-shadow:4px 4px 0 rgba(8,2,10,.7)}
+.ask .ask-st{display:flex;align-items:center;justify-content:center;gap:12px;min-height:calc(var(--a)*2.6);margin-top:calc(var(--a)*1.1);font-size:calc(var(--a)*1.6);line-height:1;color:#e2cfc0}
+.ask .ask-st.bad{color:#ff8a9c}
+.ask .ask-st b{font-weight:400;color:#fff}
+.ask .ask-st img,.ask .ask-st .av{width:calc(var(--a)*2.4);height:calc(var(--a)*2.4);box-sizing:border-box;border-radius:50%;border:2px solid #000;background:#7d3fe0;color:#fff;display:flex;align-items:center;justify-content:center;object-fit:cover}
+.ask .ask-st .lv{display:flex;align-items:center;gap:7px;color:#ff8a94}
+.ask .ask-st .lv i{width:10px;height:10px;border-radius:50%;background:#ff4d5e}
+.ask .ask-skip{position:absolute;left:50%;bottom:calc(var(--a)*2.8);transform:translateX(-50%);min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.4);color:#b9a39c;white-space:nowrap}
+.ask .ask-skip:hover{color:#f5e3cb}
+html:not(.touch) body.asking .tb{transform:translateY(-110%)}
+html:not(.touch) body.asking .strip{transform:translateY(110%)}
+html:not(.touch) body.asking .game .play{display:none}
 </style>
 <link rel="stylesheet" href="/topbar.css?v=6">
 </head>
@@ -514,7 +544,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
              until it is connected, then a smaller dark one that says so. The countdown to the next dungeon is down on the
              Live now row, at its right end. -->
         <div class="pz pz-top">
-          <div class="dd-title" id="ddTitle" hidden>DAILY DUNGEON <span id="ddDay"></span></div>
+          <div class="dd-title" id="ddTitle" hidden>ATTEMPT <span id="ddDay"></span></div>
           <div class="dd-lives" id="ddLives" role="img" hidden></div>
         </div>
         <div class="pz pz-mid">
@@ -529,13 +559,20 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
           </div>
         </div>
       </div>
+      <div class="ask" id="ask" role="dialog" aria-modal="true" aria-labelledby="askH" hidden>
+        <h2 class="ask-h" id="askH">WHAT IS YOUR TWITCH CHANNEL?</h2>
+        <p class="ask-s">Your chat makes the enemies while you are live.</p>
+        <div class="ask-row"><label class="ask-f">twitch.tv/<input id="askCh" aria-label="Your Twitch channel" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="ask-go" id="askGo" type="button" disabled>PLAY</button></div>
+        <div class="ask-st" id="askStat" role="status"></div>
+        <button class="ask-skip" id="askSkip" type="button">Not streaming? Play without chat</button>
+      </div>
       <div class="botnote" id="botnote"></div>
       </div>
       <div class="strip" id="strip" data-nosnippet>
         <div class="slead">
           <h2 class="signboard"><span class="sb-fill">Fill the Dungeon</span><span class="sb-live">Live now</span><span class="navbadge" id="railbadge" hidden></span></h2>
           <label class="find"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="none" stroke="#c9a9a0" stroke-width="2.4" d="M7.5 2.2a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6zm4 9.3 4.6 4.6"/></svg><input id="find" type="search" placeholder="Find a streamer" aria-label="Find a streamer" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="25"></label>
-          <div class="dd-next" id="ddNext" hidden>NEXT DUNGEON IN <span id="ddClock"></span></div>
+          <div class="dd-next" id="ddNext" hidden>NEW DUNGEONS IN <span id="ddClock"></span></div>
         </div>
         <div class="stiles" id="stiles"></div>
         <p class="tnote">To play, open chatdungeon.io on a computer.</p>
@@ -1185,7 +1222,8 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     $('clOk').onclick=clClose;
     if(chatWs&&chatName()!==chatWs.cdCh){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} }
     railMode(); }
-  window.__codeLink=function(){ if(!CL_TEST||!ON) return false; clAsk(); return true; };
+  window.__codeLink=function(){ if(!ON) return false; if(CL_TEST){ clAsk(); return true; }
+    return !!(window.__askChat&&window.__askChat()); };   /* (everyone else: the channel box, once they have pressed Click to play) */
   if(CDChat) CDChat.onLinkEnd=function(why){ if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} } railMode();
     var at=document.getElementById('botnote'); if(!at) return; var old=document.getElementById('dbotnote'); if(old) old.remove();
     var d=document.createElement('div'); d.className='dbotnote'; d.id='dbotnote'; d.setAttribute('role','status');
@@ -1279,9 +1317,58 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
        them out. There is no Escape back in: the game waits, paused, for a click on it, "Click to resume".) */
     function pauseSmall(){ if(state!=='play') return; document.body.classList.remove('playing'); show('paused'); if(window.__daily) window.__daily(); }
     function resumeFull(){ if(state!=='paused') return; setsOpen(false,true); document.body.classList.add('playing'); show('play'); }
-    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.pl-need,.botnote')) return;
+    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.pl-need,.botnote,.ask')) return;
       if(document.body.classList.contains('gset')) return;   /* (the game's settings take their own clicks) */
-      if(state==='paused'){ grab(); return; } start(); });
+      if(state==='paused'){ grab(); return; }
+      if(state==='ready'&&askWanted()){ askOpen('ready'); return; }   /* (no chat linked yet: the channel box first) */
+      start(); });
+
+    /* ---------- The channel box (2026-12-16, Mott): Click to play with no chat linked asks one thing, "What is your
+       Twitch channel?", with everything else off the screen. The name alone links that chat for this visit (twitch-bot
+       link_name: no code to type, no Twitch sign-in; Mott: "we're gonna up the security later"): the tab gets the same
+       kind of stream key as the chat code link (sessionStorage cdCodeLink), so the live check, badges, the 12 hours and
+       "!chatdungeon off" all work as they do there. While they type, twitch-bot peek says whose channel it is and
+       whether it is live. "Play without chat" plays as before ("No chat linked" in the roulette box) and isn't asked
+       again this visit. After Click to play, the top bar's Link Twitch Chat opens this same box over the paused game. ---------- */
+    var askEl=$('ask'), askIn=$('askCh'), askGo=$('askGo'), askSt=$('askStat'), askRun=0, askT=0, askFrom='';
+    function askSkipped(){ try{ return sessionStorage.getItem('cdNoChat')==='1'; }catch(e){ return false; } }
+    function askWanted(){ return !!ON&&!!askEl&&!chatName()&&!askSkipped(); }
+    function askName(){ return String(askIn.value||'').trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//i,'').replace(/[\/?#].*$/,'').toLowerCase(); }
+    function askSay(html,bad){ askSt.className='ask-st'+(bad?' bad':''); askSt.innerHTML=html; }
+    function askFound(r){ var n=esc(r.name||r.login||''), pic=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(r.picture||'')?'<img src="'+r.picture+'" alt="">':'<span class="av" aria-hidden="true">'+n.charAt(0).toUpperCase()+'</span>';
+      return pic+'<b>'+n+'</b>'+(r.live?'<span class="lv"><i></i>LIVE</span>'+(r.viewers>=0?'<span>'+(r.viewers|0)+' watching</span>':''):'<span>Offline. Chat joins when you go live.</span>'); }
+    function askPeek(){ var ch=askName(), run=++askRun, ok=/^[a-z0-9_]{3,25}$/.test(ch); clearTimeout(askT); askGo.disabled=!ok; askSay('');
+      if(!ok) return;
+      askT=setTimeout(function(){ clFn({action:'peek',channel:ch},8000).then(function(r){ if(run!==askRun) return;
+        if(r&&r.ok) askSay(askFound(r)); else if(r&&r.error==='no channel'){ askSay('No Twitch channel by that name.',true); askGo.disabled=true; } }); },450); }
+    function askOpen(from){ if(!askEl) return; askFrom=from; try{ document.exitPointerLock(); }catch(e){}
+      document.body.classList.add('asking'); askEl.hidden=false; askIn.value=load('cdCodeCh')||''; askPeek();
+      setTimeout(function(){ try{ askIn.focus(); askIn.select(); }catch(e){} },0); if(window.cdTrack) try{ window.cdTrack('channel_box'); }catch(e){} }
+    function askClose(){ askRun++; clearTimeout(askT); askEl.hidden=true; document.body.classList.remove('asking'); }
+    function askPlay(){ var from=askFrom; askClose();
+      if(from!=='ready'){ railMode(); return; }   /* (over the paused game: back to "Click to resume", chat linked) */
+      start();
+      /* (linking took a moment, and a browser may refuse the mouse that long after the click: then it waits, paused, for one more) */
+      setTimeout(function(){ if(state==='play'&&inst&&document.pointerLockElement!==cv) pauseSmall(); },700); }
+    function askLink(){ var ch=askName(); if(!/^[a-z0-9_]{3,25}$/.test(ch)||askGo.disabled) return; var run=++askRun; clearTimeout(askT);
+      askGo.disabled=true; askSay('Linking '+esc(ch)+'’s chat...');
+      clFn({action:'link_name',channel:ch},20000).then(function(r){ if(run!==askRun) return;
+        if(r&&r.ok&&/^cd_[0-9a-f]{20,80}$/.test(r.key||'')&&/^[a-z0-9_]{3,25}$/.test(r.login||'')){
+          try{ sessionStorage.setItem('cdCodeLink',JSON.stringify({login:r.login,key:r.key,twitch_id:r.twitch_id||''})); localStorage.setItem('cdCodeCh',r.login); }catch(e){}
+          if(chatWs&&chatName()!==chatWs.cdCh){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} }
+          if(!codeLink()){ askGo.disabled=false; askSay('This browser won’t keep the link. Try another, or play without chat.',true); return; }   /* (no session storage) */
+          askPlay(); return; }
+        var er=r&&r.error; askGo.disabled=er==='no channel';
+        askSay(er==='no channel'?'No Twitch channel by that name.':er==='not approved'?'This channel can’t play right now.':er==='slow down'?'Too many links for that channel. Try again in a few minutes.':'Couldn’t link that chat. Try again.',true); }); }
+    if(askEl){
+      /* (keys typed here stay here: the game listens to the whole page) */
+      ['keydown','keyup','keypress'].forEach(function(t){ askEl.addEventListener(t,function(e){ e.stopPropagation();
+        if(t!=='keydown') return; if(e.key==='Escape'){ var f=askFrom; askClose(); if(f!=='ready') paint(); } else if(e.key==='Enter'&&e.target===askIn){ e.preventDefault(); askLink(); } }); });
+      askEl.addEventListener('click',function(e){ e.stopPropagation(); });
+      askIn.addEventListener('input',askPeek); askGo.addEventListener('click',askLink);
+      $('askSkip').addEventListener('click',function(){ try{ sessionStorage.setItem('cdNoChat','1'); }catch(e){} var f=askFrom; askClose(); if(f==='ready') start(); });
+      window.__askChat=function(){ if(chatName()||(state!=='paused'&&state!=='ready')) return false; askOpen(state); return true; };
+    }
     /* The gear at the top right opens the game's own settings, in the game (Pause Menu.OpenSettings); the game says when
        they close ('settings' with open false: its Back button, or Escape). A second press on the gear closes them. */
     var sets=false;
@@ -1466,9 +1553,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
      change. Without it, or before it knows the day, none of this shows; chatdungeon.io/?daily=demo fills it in to look at. ---------- */
   (function(){ var title=$('ddTitle'), lives=$('ddLives'), next=$('ddNext'), end=0, tick=0;
     if(!title||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;
-    function dailyNow(){ if(/[?&]daily=demo\b/.test(location.search)) return Promise.resolve({day:12,seconds_left:22358,deaths:twitchName()?2:null});
+    function dailyNow(){ if(/[?&]daily=demo\b/.test(location.search)) return Promise.resolve({day:12,attempt:1,seconds_left:22358,deaths:twitchName()?2:null});
       var d=window.CDDaily&&CDDaily.get();
-      return Promise.resolve(d&&d.day?{day:d.day,seconds_left:d.secondsLeft,deaths:d.signedIn?d.deaths:null,won:d.won,run_lost:d.run_lost}:null); }
+      return Promise.resolve(d&&d.day?{day:d.day,attempt:d.attempt,seconds_left:d.secondsLeft,deaths:d.signedIn?d.deaths:null,won:d.won,run_lost:d.run_lost}:null); }
     /* the skull is the death screen's own (Player/DailyScreen, from the score mockup): 12 by 10, bone white, red eyes, a
        dark line round it and a shadow down-right. The heart is drawn to match it, pixel for pixel the same size. */
     var SKULL=['...######...','..########..','.##########.','.##########.','.#ee####ee#.','.#eo####oe#.','.####..####.','..########..','...#.##.#...','...#.##.#...'],
@@ -1480,7 +1567,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function clock(){ var sec=Math.max(0,Math.round((end-Date.now())/1000)); $('ddClock').textContent=z(Math.floor(sec/3600))+':'+z(Math.floor(sec%3600/60))+':'+z(sec%60);
       if(sec<=0){ clearInterval(tick); tick=0; setTimeout(get,1500); } }   /* (midnight in New York: the next dungeon) */
     function draw(d){ var on=!!d&&d.day>0; title.hidden=lives.hidden=next.hidden=!on; if(!on) return;
-      $('ddDay').textContent='#'+(d.day|0);
+      $('ddDay').textContent=Math.max(1,d.attempt|0);   /* (2026-12-16, Mott: "Daily Dungeon #n" no longer fits: it reads "Attempt 1", the run of today's set you are on) */
       var n=(window.CDDaily&&window.CDDaily.LIVES)||3, D0=d.deaths|0, dead=Math.min(n,Math.max(0,d.run_lost|0)), h='', i;   /* (every run has n lives, Mott 2026-12-15: the lives this run has lost) */ for(i=0;i<n;i++) h+=i<dead?pix(SKULL,{'#':'#fffaec',e:'#280a16',o:'#fa2c2c'},'#18060e'):pix(HEART,{'#':'#ff4257',h:'#ffd0d6'},'#2a0610');
       lives.innerHTML=h; lives.setAttribute('aria-label',(n-dead)+' of '+n+' lives left in this run');
       end=Date.now()+Math.max(0,+d.seconds_left||0)*1000; clearInterval(tick); tick=setInterval(clock,1000); clock(); }
