@@ -1131,13 +1131,13 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   (function(){ var game=$('game'), stage=$('stage'), ld=$('plLoad'), go=$('plGo'), tw=$('plTw'), soon=$('plSoon'), err=$('plErr'), cv=$('unity'), inst=null, state='', demo=/[?&]play=demo\b/.test(location.search), hadLock=false;
     if(!game||document.documentElement.classList.contains('touch')||window.matchMedia('(max-width:760px)').matches) return;   /* (touch screens never load it: html.touch, top of the page) */
     /* What the middle of the game shows. idle: waiting to start loading (the bar at 0%); load: the bar; ready: "Click to
-       play". Without a Twitch sign-in there is no "Click to play" at all: "Connect Twitch to play" stands in its place,
-       over the bar while the game loads (Mott 2026-12-11: there is no game without a chat, so chat comes first). */
+       play". Anyone plays, signed in with Twitch or not (Mott 2026-12-15: "Connect Twitch to play" scared streamers off); the
+       chained first door is what asks for Twitch: E on it opens the small sign-in window. */
     function paint(){ var st=state, lk=!!twitchName(), wait=st==='idle'||st==='load', menu=wait||st==='ready';
-      ld.hidden=!wait; go.hidden=!((st==='ready'||st==='paused')&&lk); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=lk||!(menu||st==='paused'); $('plNeed').hidden=lk||!(st==='ready'||st==='paused');
+      ld.hidden=!wait; go.hidden=!(st==='ready'||st==='paused'); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=true; $('plNeed').hidden=true;   /* (2026-12-15, Mott: nothing in the middle asks for Twitch; anyone plays, and the chained first door asks) */
       $('gset').hidden=!(inst||demo)||!(st==='ready'||st==='play'||st==='paused'); if($('gset').hidden) setsOpen(false); soon.hidden=st!=='soon'; err.hidden=st!=='err';
       $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=twitchName();
-      game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
+      game.classList.toggle('ready',st==='ready'); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
       game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('glive',game.classList.contains('live')); document.body.classList.toggle('paused',st==='paused'); }
     /* Calm (2026-12-15, Mott: streamers' sites and mics lagged on this screen): until Click to play, and while paused,
        the game keeps moving behind the menu but at 30 fps and lower resolution (its WebTitle.Calm); playing, it runs at
@@ -1151,7 +1151,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
     /* take the mouse inside this click; a paused game closes its pause menu once it has it (as its own Resume does) */
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
-    function start(){ if(state!=='ready'||!twitchName()) return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
+    function start(){ if(state!=='ready') return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
     /* Escape while playing (2026-12-11, Mott): one press and the game is back in its frame with the home page round it,
        the mouse free, the game paused with its menu open in the frame (the browser takes the mouse on that press and
        the game never sees the key: OnBrowserLostMouse below pauses it). The chat stays connected. A second Escape, or
@@ -1226,7 +1226,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       if(w==='ready'){ gameDrawn=true; if(inst) letIn(); return; }
       if(w==='gate'){ gateTell(); return; }
       if(w==='settings'||w==='settings-open'||w==='settings-closed'){ setsOpen(w==='settings-open'||(w==='settings'&&!!e.detail.open),false); return; }
-      if(w==='door'){ if(state==='play'&&!gateOn()&&!$('nudge')) gateCard(); return; }
+      if(w==='door'){ if(state!=='play'||gateOn()||$('nudge')) return;
+        if(!twitchName()) signIn();   /* (E on the chained door, not signed in: the small Twitch window opens and the game waits, paused, behind "Click to resume") */
+        else gateCard(); return; }
       /* The game's whip recorder (its MouseLock.jslib): the view jumped, and this is the mouse data round the jump, what
          the browser said beside what the game was handed. Saved so the game's mouse filter can be set from what really
          happens on players' PCs (tools/mouse_whips.sql). Mouse numbers, browser and screen size only; the name is the
