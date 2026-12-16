@@ -77,6 +77,8 @@
 .pill.twin{gap:8px;padding:0 12px;font-family:var(--body);font-weight:600;font-size:14px;color:#fff;background:#17121f}
 .pill.twin .twg{width:17px;height:17px;color:#a970ff;display:block}
 .pill.twin .lbl{font-size:14px;max-width:none}
+body.played .pill.twin{background:#9146ff}
+body.played .pill.twin .twg{color:#fff}
 .pill.twin[hidden],.am[hidden]{display:none}
 @media (max-width:1100px){ .pill.acct .lbl{display:none} }
 @media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }
