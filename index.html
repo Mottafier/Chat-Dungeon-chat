@@ -1139,7 +1139,12 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
       $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=twitchName();
       game.classList.toggle('ready',st==='ready'&&lk); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
       game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('glive',game.classList.contains('live')); document.body.classList.toggle('paused',st==='paused'); }
-    function show(st){ state=st; paint(); }
+    /* Calm (2026-12-15, Mott: streamers' sites and mics lagged on this screen): until Click to play, and while paused,
+       the game keeps moving behind the menu but at 30 fps and lower resolution (its WebTitle.Calm); playing, it runs at
+       full quality again. It boots calm, so this only has to say when that changes. */
+    var calmOn=true;
+    function calm(on){ if(!inst||calmOn===on) return; calmOn=on; try{ inst.SendMessage('WebTitle','Calm',on?'1':'0'); }catch(e){} }
+    function show(st){ state=st; paint(); calm(st!=='play'); }
     window.__linkUI=paint;
     var progAt=0; /* the bar only ever moves forward (2026-12-05: it started high, drained, then filled) */
     function prog(p,reset){ p=Math.max(0,Math.min(1,p)); if(reset) progAt=p; else p=progAt=Math.max(progAt,p); $('plBar').style.width=(p*100)+'%'; $('plPct').textContent=Math.round(p*100)+'%'; }
