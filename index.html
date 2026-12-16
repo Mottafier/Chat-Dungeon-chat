@@ -1075,6 +1075,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
   /* (the name stays "railMode" for the places that call it: playing or not, signed in or not, just changed) */
   function railMode(){ var b=document.body, on=b.classList.contains('playing')||b.classList.contains('paused'), ch=on?twitchName():'';
     b.classList.toggle('linked',!!twitchName());
+    if(CDChat&&CDChat.ghost) CDChat.ghost(on&&!ch);   /* (playing with no Twitch chat linked: browser-chat.js keeps the game company and its roulette box says "No chat linked") */
     if(ch) chatOpen(ch); else if(chatWs){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} if(window.__gate) window.__gate(); }
     if(window.__linkUI) window.__linkUI(); }
   $('find').addEventListener('input',findOff);
@@ -1151,7 +1152,10 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
     function fail(){ err.textContent='The game didn\'t load. Refresh to try again.'; show('err'); }
     /* take the mouse inside this click; a paused game closes its pause menu once it has it (as its own Resume does) */
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
-    function start(){ if(state!=='ready') return; document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
+    /* Once anyone has pressed Click to play, the top bar's "Sign in with Twitch" reads "Link Twitch Chat" for the rest
+       of the visit (Mott 2026-12-15): by then they have seen "No chat linked" and Escape brings the bar back. */
+    function linkLabel(){ document.body.classList.add('played'); var t=document.getElementById('twin'), l=t&&t.querySelector('.lbl'); if(l){ l.textContent='Link Twitch Chat'; t.title='Link Twitch Chat'; } }
+    function start(){ if(state!=='ready') return; linkLabel(); document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
     /* Escape while playing (2026-12-11, Mott): one press and the game is back in its frame with the home page round it,
        the mouse free, the game paused with its menu open in the frame (the browser takes the mouse on that press and
        the game never sees the key: OnBrowserLostMouse below pauses it). The chat stays connected. A second Escape, or
