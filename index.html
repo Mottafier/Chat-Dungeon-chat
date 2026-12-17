@@ -1346,13 +1346,14 @@ html:not(.touch) body.asking .game .play{display:none}
     function askName(){ return String(askIn.value||'').trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//i,'').replace(/[\/?#].*$/,'').toLowerCase(); }
     function askSay(html,bad){ askSt.className='ask-st'+(bad?' bad':''); askSt.innerHTML=html; }
     function askFound(r){ var n=esc(r.name||r.login||''), pic=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(r.picture||'')?'<img src="'+r.picture+'" alt="">':'<span class="av" aria-hidden="true">'+n.charAt(0).toUpperCase()+'</span>';
-      return pic+'<b>'+n+'</b>'+(r.live?'<span class="lv"><i></i>LIVE</span>'+(r.viewers>=0?'<span>'+(r.viewers|0)+' watching</span>':''):'<span>Offline. Go live to link this chat.</span>'); }
+      return pic+'<b>'+n+'</b>'+(r.live?'<span class="lv"><i></i>LIVE</span>'+(r.viewers>=0?'<span>'+(r.viewers|0)+' watching</span>':''):askOwner(r)?'<span>Offline</span>':'<span>Offline. Go live to link this chat.</span>'); }
+    function askOwner(r){ return !!ON.twitch&&String(r&&r.login||'').toLowerCase()===String(ON.twitch).toLowerCase(); }   /* (Mott's own channel links without being live: browser-chat.js ownerDoor) */
     /* PLAY lights only for a channel that is live right now (2026-12-16, Mott: a wrong or offline name must not get past
        this screen). An offline one is asked again every 15 s while the box stays open, so going live lights it. */
     function askPeek(quiet){ var ch=askName(), run=++askRun, ok=/^[a-z0-9_]{3,25}$/.test(ch); clearTimeout(askT); askGo.disabled=true; if(quiet!==true) askSay('');
       if(!ok) return;
       askT=setTimeout(function(){ clFn({action:'peek',channel:ch},8000).then(function(r){ if(run!==askRun) return;
-        if(r&&r.ok){ askSay(askFound(r)); askGo.disabled=!r.live; }
+        if(r&&r.ok){ askSay(askFound(r)); askGo.disabled=!(r.live||askOwner(r)); }
         else if(r&&r.error==='no channel'){ askSay('No Twitch channel by that name.',true); return; }
         else askSay('Couldn’t check that channel. Trying again...',true);
         if(askGo.disabled) askT=setTimeout(function(){ if(run===askRun&&!askEl.hidden) askPeek(true); },15000); }); },quiet===true?0:450); }
