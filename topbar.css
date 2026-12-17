@@ -79,6 +79,11 @@
 .pill.twin .lbl{font-size:14px;max-width:none}
 body.played .pill.twin{background:#9146ff}
 body.played .pill.twin .twg{color:#fff}
+/* a chat linked by its name (index.html linkPill): the button says whose chat, with a green dot and "Change" */
+body .pill.twin.on{background:#17121f;border-color:#9146ff}
+body .pill.twin.on .twg{color:#a970ff}
+.pill.twin.on .lbl::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3ddc84;vertical-align:1px}
+.pill.twin .chg{margin-left:4px;padding:2px 7px;border-radius:3px;background:#9146ff;color:#fff;font-size:12px;font-weight:600}
 .pill.twin[hidden],.am[hidden]{display:none}
 @media (max-width:1100px){ .pill.acct .lbl{display:none} }
 @media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }

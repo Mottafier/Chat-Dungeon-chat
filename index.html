@@ -504,11 +504,14 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .ask .ask-st .lv i{width:10px;height:10px;border-radius:50%;background:#ff4d5e}
 .ask .ask-skip{position:absolute;left:50%;bottom:calc(var(--a)*2.8);transform:translateX(-50%);min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.4);color:#b9a39c;white-space:nowrap}
 .ask .ask-skip:hover{color:#f5e3cb}
+.pl-chg{pointer-events:auto;cursor:pointer;margin-left:6px;padding:4px 10px;border:2px solid #9146ff;border-radius:3px;background:#2a1840;color:#fff;font:inherit;line-height:1}
+.pl-chg:hover{background:#3b2260}
+.pl-chg[hidden]{display:none}
 html:not(.touch) body.asking .tb{transform:translateY(-110%)}
 html:not(.touch) body.asking .strip{transform:translateY(110%)}
 html:not(.touch) body.asking .game .play{display:none}
 </style>
-<link rel="stylesheet" href="/topbar.css?v=6">
+<link rel="stylesheet" href="/topbar.css?v=7">
 </head>
 <body>
 <header class="tb">
@@ -555,7 +558,7 @@ html:not(.touch) body.asking .game .play{display:none}
           <span class="pl-err" id="plErr" role="status" hidden></span>
           <div class="pl-under">
             <button class="pl-tw" id="plTw" type="button" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>Connect Twitch</button>
-            <div class="pl-linked" id="plLinked" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="pl-lt">Chat connected: <b id="plName"></b></span><svg class="chk" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg></div>
+            <div class="pl-linked" id="plLinked" hidden><svg class="twg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span class="pl-lt">Chat connected: <b id="plName"></b></span><button class="pl-chg" id="plChg" type="button" hidden>Change</button><svg class="chk" viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 0h1v2H6v1H5v1H4v1H3v1H2V5H1V4H0V2h1v1h1v1h1V3h1V2h1V1h1z"/></svg></div>
           </div>
         </div>
       </div>
@@ -1288,7 +1291,7 @@ html:not(.touch) body.asking .game .play{display:none}
     function paint(){ var st=state, lk=!!chatName(), wait=st==='idle'||st==='load', menu=wait||st==='ready';
       ld.hidden=!wait; go.hidden=!(st==='ready'||st==='paused'); go.textContent=st==='paused'?'Click to resume':'Click to play'; tw.hidden=true; $('plNeed').hidden=true;   /* (2026-12-15, Mott: nothing in the middle asks for Twitch; anyone plays, and the chained first door asks) */
       $('gset').hidden=!(inst||demo)||!(st==='ready'||st==='play'||st==='paused'); if($('gset').hidden) setsOpen(false); soon.hidden=st!=='soon'; err.hidden=st!=='err';
-      $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=chatName();
+      $('plLinked').hidden=!lk||!(menu||st==='paused'); $('plName').textContent=chatName(); $('plChg').hidden=!codeLink(); linkPill();   /* (a chat linked by its name can be changed: the channel box again) */
       game.classList.toggle('ready',st==='ready'); game.classList.toggle('live',(st==='ready'||st==='play'||st==='paused')&&(!!inst||demo));
       game.classList.toggle('paused',st==='paused'); document.body.classList.toggle('glive',game.classList.contains('live')); document.body.classList.toggle('paused',st==='paused'); }
     /* Calm (2026-12-15, Mott: streamers' sites and mics lagged on this screen): until Click to play, and while paused,
@@ -1305,7 +1308,14 @@ html:not(.touch) body.asking .game .play{display:none}
     function grab(){ if(!inst) return; try{ var m=inst.Module&&inst.Module.cdMouse; if(m&&!m.want) m.fromResume=true; cv.focus(); var r=cv.requestPointerLock(); if(r&&r.catch) r.catch(function(){}); }catch(e){} }
     /* Once anyone has pressed Click to play, the top bar's "Sign in with Twitch" reads "Link Twitch Chat" for the rest
        of the visit (Mott 2026-12-15): by then they have seen "No chat linked" and Escape brings the bar back. */
-    function linkLabel(){ document.body.classList.add('played'); var t=document.getElementById('twin'), l=t&&t.querySelector('.lbl'); if(l){ l.textContent='Link Twitch Chat'; t.title='Link Twitch Chat'; } }
+    function linkLabel(){ document.body.classList.add('played'); linkPill(); }
+    /* The top bar's Twitch button says what is true (2026-12-16, Mott: it still read "Link Twitch Chat" with a chat
+       linked). A chat linked by its name: "<name>'s chat" with a green dot and "Change", which opens the channel box
+       again. No chat: "Link Twitch Chat" once they have pressed Click to play, "Sign in with Twitch" before. */
+    function linkPill(){ var t=document.getElementById('twin'), l=t&&t.querySelector('.lbl'); if(!l) return; var ck=codeLink(), c=t.querySelector('.chg');
+      t.classList.toggle('on',!!ck);
+      if(ck){ l.textContent=ck.login+'\u2019s chat'; t.title='Change the linked chat'; if(!c){ c=document.createElement('span'); c.className='chg'; c.textContent='Change'; t.appendChild(c); } }
+      else{ if(c) c.remove(); l.textContent=t.title=document.body.classList.contains('played')?'Link Twitch Chat':'Sign in with Twitch'; } }
     function start(){ if(state!=='ready') return; linkLabel(); document.body.classList.add('playing'); document.body.classList.toggle('ingame',!!inst); show('play'); railMode(); grab(); }
     /* Escape while playing (2026-12-11, Mott): one press and the game is back in its frame with the home page round it,
        the mouse free, the game paused with its menu open in the frame (the browser takes the mouse on that press and
@@ -1317,7 +1327,7 @@ html:not(.touch) body.asking .game .play{display:none}
        them out. There is no Escape back in: the game waits, paused, for a click on it, "Click to resume".) */
     function pauseSmall(){ if(state!=='play') return; document.body.classList.remove('playing'); show('paused'); if(window.__daily) window.__daily(); }
     function resumeFull(){ if(state!=='paused') return; setsOpen(false,true); document.body.classList.add('playing'); show('play'); }
-    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.pl-need,.botnote,.ask')) return;
+    stage.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.nudge,.pl-tw,.pl-need,.botnote,.ask,.pl-chg')) return;
       if(document.body.classList.contains('gset')) return;   /* (the game's settings take their own clicks) */
       if(state==='paused'){ grab(); return; }
       if(state==='ready'&&askWanted()){ askOpen('ready'); return; }   /* (no chat linked yet: the channel box first) */
@@ -1336,13 +1346,19 @@ html:not(.touch) body.asking .game .play{display:none}
     function askName(){ return String(askIn.value||'').trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//i,'').replace(/[\/?#].*$/,'').toLowerCase(); }
     function askSay(html,bad){ askSt.className='ask-st'+(bad?' bad':''); askSt.innerHTML=html; }
     function askFound(r){ var n=esc(r.name||r.login||''), pic=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(r.picture||'')?'<img src="'+r.picture+'" alt="">':'<span class="av" aria-hidden="true">'+n.charAt(0).toUpperCase()+'</span>';
-      return pic+'<b>'+n+'</b>'+(r.live?'<span class="lv"><i></i>LIVE</span>'+(r.viewers>=0?'<span>'+(r.viewers|0)+' watching</span>':''):'<span>Offline. Chat joins when you go live.</span>'); }
-    function askPeek(){ var ch=askName(), run=++askRun, ok=/^[a-z0-9_]{3,25}$/.test(ch); clearTimeout(askT); askGo.disabled=!ok; askSay('');
+      return pic+'<b>'+n+'</b>'+(r.live?'<span class="lv"><i></i>LIVE</span>'+(r.viewers>=0?'<span>'+(r.viewers|0)+' watching</span>':''):'<span>Offline. Go live to link this chat.</span>'); }
+    /* PLAY lights only for a channel that is live right now (2026-12-16, Mott: a wrong or offline name must not get past
+       this screen). An offline one is asked again every 15 s while the box stays open, so going live lights it. */
+    function askPeek(quiet){ var ch=askName(), run=++askRun, ok=/^[a-z0-9_]{3,25}$/.test(ch); clearTimeout(askT); askGo.disabled=true; if(quiet!==true) askSay('');
       if(!ok) return;
       askT=setTimeout(function(){ clFn({action:'peek',channel:ch},8000).then(function(r){ if(run!==askRun) return;
-        if(r&&r.ok) askSay(askFound(r)); else if(r&&r.error==='no channel'){ askSay('No Twitch channel by that name.',true); askGo.disabled=true; } }); },450); }
+        if(r&&r.ok){ askSay(askFound(r)); askGo.disabled=!r.live; }
+        else if(r&&r.error==='no channel'){ askSay('No Twitch channel by that name.',true); return; }
+        else askSay('Couldn’t check that channel. Trying again...',true);
+        if(askGo.disabled) askT=setTimeout(function(){ if(run===askRun&&!askEl.hidden) askPeek(true); },15000); }); },quiet===true?0:450); }
     function askOpen(from){ if(!askEl) return; askFrom=from; try{ document.exitPointerLock(); }catch(e){}
-      document.body.classList.add('asking'); askEl.hidden=false; askIn.value=load('cdCodeCh')||''; askPeek();
+      var cur=codeLink(); document.body.classList.add('asking'); askEl.hidden=false; askIn.value=load('cdCodeCh')||''; askPeek();
+      $('askSkip').textContent=cur?'Keep '+cur.login+'’s chat':'Not streaming? Play without chat';   /* (changing a linked chat: the way out keeps it) */
       setTimeout(function(){ try{ askIn.focus(); askIn.select(); }catch(e){} },0); if(window.cdTrack) try{ window.cdTrack('channel_box'); }catch(e){} }
     function askClose(){ askRun++; clearTimeout(askT); askEl.hidden=true; document.body.classList.remove('asking'); }
     function askPlay(){ var from=askFrom; askClose();
@@ -1358,16 +1374,19 @@ html:not(.touch) body.asking .game .play{display:none}
           if(chatWs&&chatName()!==chatWs.cdCh){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} }
           if(!codeLink()){ askGo.disabled=false; askSay('This browser won’t keep the link. Try another, or play without chat.',true); return; }   /* (no session storage) */
           askPlay(); return; }
-        var er=r&&r.error; askGo.disabled=er==='no channel';
-        askSay(er==='no channel'?'No Twitch channel by that name.':er==='not approved'?'This channel can’t play right now.':er==='slow down'?'Too many links for that channel. Try again in a few minutes.':'Couldn’t link that chat. Try again.',true); }); }
+        var er=r&&r.error; askGo.disabled=er==='no channel'||er==='not live';
+        askSay(er==='no channel'?'No Twitch channel by that name.':er==='not live'?'That channel isn’t live. Go live to link its chat.':er==='not approved'?'This channel can’t play right now.':er==='slow down'?'Too many links for that channel. Try again in a few minutes.':'Couldn’t link that chat. Try again.',true); }); }
     if(askEl){
       /* (keys typed here stay here: the game listens to the whole page) */
       ['keydown','keyup','keypress'].forEach(function(t){ askEl.addEventListener(t,function(e){ e.stopPropagation();
         if(t!=='keydown') return; if(e.key==='Escape'){ var f=askFrom; askClose(); if(f!=='ready') paint(); } else if(e.key==='Enter'&&e.target===askIn){ e.preventDefault(); askLink(); } }); });
       askEl.addEventListener('click',function(e){ e.stopPropagation(); });
       askIn.addEventListener('input',askPeek); askGo.addEventListener('click',askLink);
-      $('askSkip').addEventListener('click',function(){ try{ sessionStorage.setItem('cdNoChat','1'); }catch(e){} var f=askFrom; askClose(); if(f==='ready') start(); });
-      window.__askChat=function(){ if(chatName()||(state!=='paused'&&state!=='ready')) return false; askOpen(state); return true; };
+      $('askSkip').addEventListener('click',function(){ if(!codeLink()) try{ sessionStorage.setItem('cdNoChat','1'); }catch(e){} var f=askFrom; askClose(); if(f==='ready') start(); else paint(); });
+      /* (also with a chat already linked by name: the way to change it. A Twitch sign-in's own chat isn't changed here.) */
+      window.__askChat=function(){ var ck=codeLink(); if(chatName()&&!ck) return false; if(state!=='paused'&&state!=='ready') return !!ck;   /* (a linked chat's chip never falls through to Twitch sign-in) */
+        askOpen(state); return true; };
+      $('plChg').addEventListener('click',function(e){ e.stopPropagation(); window.__askChat(); });
     }
     /* The gear at the top right opens the game's own settings, in the game (Pause Menu.OpenSettings); the game says when
        they close ('settings' with open false: its Back button, or Escape). A second press on the gear closes them. */
