@@ -137,7 +137,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp
 @media (max-width:960px){
   .cols{grid-template-columns:1fr} .side{display:none}
   .gal,.rowgal{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .one{grid-template-columns:1fr} .big{height:260px}
+  .one{grid-template-columns:minmax(0,1fr)} .big{height:260px}
   .gnav a{font-size:15px;padding:7px 9px} .gnav{margin-left:8px}
 }
 /* phones: the four guide links move to the footer (Mott 2026-12-08) */
