@@ -31,7 +31,7 @@
   var WORDS=[['banana',/banana|peel|slip/],['bees',/\bbees?\b|wasp|hornet|swarm/],['fog',/fog|mist|smoke|cloud/],['spikes',/spike|trap|thorn/],['anvil',/anvil|weight|crush/],['freeze',/freez|ice|frost|snow|blizzard/],
     ['storm',/storm|thunder|lightning|zap|shock/],['lightsout',/light|dark|blind|blackout/],['dizzy',/dizzy|spin|drunk|confus/],['quake',/quake|shake|tremor/],['tornado',/tornado|wind|twister|hurricane/],
     ['lava',/lava|fire|flame|burn|magma/],['piano',/piano/],['gravity',/gravity|flip|upside/],['meteor',/meteor|comet|asteroid|star/],['blackhole',/black ?hole|void|vortex/],['bomb',/./]];
-  var S={on:false,account:false,items:[],boxes:[],daily:{done:0,ready:false},sel:null,shown:undefined,busy:false,sending:false,nw:{},clicked:{},seq:0,fresh:{},later:null,fall:null,skip:{},me:null,pop:false};
+  var S={on:false,account:false,items:[],boxes:[],daily:{done:0,ready:false},price:0,sel:null,shown:undefined,busy:false,sending:false,nw:{},clicked:{},seq:0,fresh:{},later:null,fall:null,skip:{},me:null,pop:false};
   var el={root:null,grid:null,dp:null,big:null,sl:null,tag:null,box:null,pop:null,fx:null};
   function $(s,p){ return (p||document).querySelector(s); }
   function esc(t){ return X.esc(t); }
@@ -76,6 +76,7 @@
     d.addEventListener('click',function(e){ var t=e.target, c=t.closest&&t.closest('.iv-grid .iv-c');
       if(t.closest('.iv-none')){ if(need()&&X.twConnect) X.twConnect(); return; }
       if(t.closest('.iv-send')){ send(); return; }
+      if(t.closest('.iv-buy')){ buy(); return; }
       if(c&&!S.busy){ pick(c.getAttribute('data-id')); } });
     $('.iv-tray',d).addEventListener('wheel',function(e){ var tr=e.currentTarget; if(tr.scrollWidth<=tr.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return; tr.scrollLeft+=e.deltaY; e.preventDefault(); },{passive:false});
     new MutationObserver(function(){ d.hidden=pacts.hidden; if(!d.hidden){ size(); ui(); } else slice(); }).observe(pacts,{attributes:true,attributeFilter:['hidden']});
@@ -105,10 +106,13 @@
   /* ================================================================ the tray */
   var lastSlots=0;
   function slots(){ if(!el.root) return; var tr=$('.iv-tray',el.root), z=parseFloat(el.root.style.getPropertyValue('--iz'))||1, n=Math.max(3,Math.floor((tr.clientWidth-12)/(132*z))); if(n!==lastSlots){ lastSlots=n; if(!S.busy) tiles(); } }
-  function tiles(){ var h='', n=Math.max(lastSlots||5,S.items.length), i, c;
+  function buyTile(){ if(!S.price) return ''; var no=!need()&&(X.pts?X.pts.n:0)<S.price;
+    return '<button type="button" class="iv-buy'+(no?' iv-no':'')+'" aria-label="Buy a random item box for '+S.price+' Juice"><span class="iv-gr">Random</span><span class="iv-nm"><span>Item Box</span></span>'
+      +'<span class="iv-art">'+img('daily',64)+'</span><span class="iv-oc">'+juice(24)+'<b class="iv-num">'+S.price+'</b></span></button>'; }
+  function tiles(){ var h=buyTile(), n=Math.max((lastSlots||5)-(h?1:0),S.items.length), i, c;
     for(i=0;i<n;i++){ c=S.items[i]; h+=c?card(c,{nw:S.nw[c.key]}):'<span class="iv-emp"></span>'; }
     flip(function(){ el.grid.innerHTML=h; }); marks(); }
-  function marks(){ var n=X.pts?X.pts.n:0; [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var it=item(c.getAttribute('data-id')); c.classList.toggle('iv-sel',c.getAttribute('data-id')===S.sel); c.classList.toggle('iv-no',!!it&&it.cost>n); });
+  function marks(){ var n=X.pts?X.pts.n:0, bb=$('.iv-buy',el.grid); if(bb) bb.classList.toggle('iv-no',!need()&&n<S.price); [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var it=item(c.getAttribute('data-id')); c.classList.toggle('iv-sel',c.getAttribute('data-id')===S.sel); c.classList.toggle('iv-no',!!it&&it.cost>n); });
     var tab=$('#ptabs [data-pt="spawn"]'), dot=tab&&$('.iv-dot',tab), any=Object.keys(S.nw).length>0; if(tab&&any&&!dot){ dot=document.createElement('i'); dot.className='iv-dot'; tab.appendChild(dot); } else if(dot&&!any) dot.remove(); }
   /* a tray that changed: the cards that stay glide to their new places, a new one pops in */
   function flip(render){ var old={}, first=!$('.iv-c',el.grid);
@@ -247,6 +251,20 @@
     .catch(function(err){ var e=String(err&&err.message||''); S.skip[F.id]=1; F.open=false; S.busy=false; S.fall=null; f.remove();
       if(e!=='no box') X.pmsg(e==='nothing yet'?'The boxes are empty for now. Yours will wait.':(X.spendErr?X.spendErr(err):e),'bad'); refresh(); }); }
   function take0(j){ S.busy=false; take(j,true); S.busy=true; }
+  /* a box bought with Juice (Mott 2026-12-17): the tray's first tile rattles, bursts open, and the card flies out like
+     any box's. Same pool as every box: items and hazards, never looks. */
+  function buy(){ if(S.busy||!S.price) return; var b=$('.iv-buy',el.grid); if(!b) return;
+    if(need()){ if(X.twConnect) X.twConnect(); return; }
+    if((X.pts?X.pts.n:0)<S.price){ X.once(b,'no',450); X.once(document.getElementById('dpmeter'),'shake',450); if(X.outOfPower) X.outOfPower(); return; }
+    S.busy=true; b.classList.add('iv-shk'); b.disabled=true; var im=$('img',b), r0=rect(im);
+    api.buy().then(function(j){ var got=j&&j.got&&j.got[0]; if(j&&j.points!=null&&X.pts){ X.pts.n=j.points|0; X.drawPoints(); }
+      return wait(420).then(function(){ b.classList.remove('iv-shk'); im.src='data:image/png;base64,'+ART.dailyOpen; b.classList.add('iv-burst'); ring(r0.left+r0.width/2,r0.top+r0.height*.4,'#ffc93a',16,6); return wait(260); })
+      .then(function(){ return got?reveal(got,r0.left+r0.width/2,r0.top+r0.height*.3,j):take0(j); })
+      .then(function(){ S.busy=false; tiles(); ui(); flush(); }); })
+    .catch(function(err){ var e=String(err&&err.message||''); S.busy=false; b.classList.remove('iv-shk','iv-burst'); b.disabled=false; X.once(b,'no',450);
+      if(e==='not enough points'&&X.outOfPower) X.outOfPower();
+      else X.pmsg(e==='nothing yet'?'The boxes are empty for now. Try again later.':e==='room closed'?'Open a streamer\'s page to buy a box.':(X.spendErr?X.spendErr(err):e),'bad');
+      X.myPoints(); refresh(true); }); }
   /* a card out of a box: it rises from the box, holds a beat, then flies to its place in the tray */
   function reveal(c,x,y,j){ var g=Math.max(0,Math.min(4,c.grade|0)), ph=X.phone(), z=ph?1.1:1.5, f=fixed('iv-fly iv-rev',card(c)), w=120, h=156;
     f.style.cssText='display:block;z-index:520;left:'+(x-w/2)+'px;top:'+(y-h/2)+'px;transform-origin:50% 50%;transform:scale(.15);opacity:0;--rc:'+RC[g];
@@ -312,7 +330,7 @@
         out.push(o); } });
     S.items=out;
     Object.keys(S.nw).forEach(function(k){ if(!item(k)) delete S.nw[k]; });
-    S.boxes=j.boxes||[]; S.daily=j.daily||{done:0,ready:false};
+    S.boxes=j.boxes||[]; S.daily=j.daily||{done:0,ready:false}; if(j.box_price!=null) S.price=j.box_price|0;
     if(j.points!=null&&mine&&X.pts){ X.pts.n=j.points|0; X.drawPoints(); }
     if(!was) mode(); tiles(); ui(); if(!S.pop) setTimeout(fallShow,was?300:1500); }
   function flush(){ var j=S.later; S.later=null; if(j&&!S.busy) take(j); }
@@ -329,6 +347,7 @@
     open:function(id){ if(DEMO) return demo.call('open',id); return X.rpc('inv_open',X.withTok({q_name:X.me,q_box:id})); },
     daily:function(){ if(DEMO) return demo.call('daily'); return X.rpc('inv_daily',X.withTok({q_name:X.me})); },
     send:function(id){ if(DEMO) return demo.call('send',id); return X.rpc('inv_send',X.withTok({q_code:X.room,q_name:X.me,q_thing:id})); },
+    buy:function(){ if(DEMO) return demo.call('buy'); return X.rpc('inv_buy_box',X.withTok({q_code:X.room||'',q_name:X.me})); },
     seen:function(){ if(DEMO) return Promise.resolve(true); return X.rpc('inv_seen',X.withTok({q_name:X.me})); }
   };
   /* ?inv=demo: a pretend inventory, nothing saved (?inv=demo&day=5 puts today on the streak day) */
@@ -336,12 +355,13 @@
     ['Thunderstorm','A cloud that follows and zaps.',2],['Lights Out','Every torch in the room dies.',2],['Tornado','Throws anything it touches.',3],['Earthquake','The whole room shakes apart.',3],['Meteor','Chat calls down the sky.',4]];
   var demo={data:null,live:true,items:[[0,3],[1,2],[3,2],[4,1],[6,1],[7,1]],boxes:[{id:1,kind:'welcome'}],daily:{done:(+((/[?&]day=(\d)/.exec(location.search)||[])[1]||3))-1,ready:true},bid:2,
     card:function(i,n,nw){ var p=POOL[i]; return {thing:'c:'+i,n:n,'new':!!nw,name:p[0],text:p[1],by:'chat',grade:p[2],cost:COST[p[2]]}; },
-    json:function(x){ var j={inv:true,account:true,items:demo.items.map(function(a){ return demo.card(a[0],a[1],a[2]); }),boxes:demo.boxes.slice(),daily:{done:demo.daily.done,ready:demo.daily.ready},points:X.pts.n,cap:1000}, k; for(k in (x||{})) j[k]=x[k]; return j; },
+    json:function(x){ var j={inv:true,account:true,items:demo.items.map(function(a){ return demo.card(a[0],a[1],a[2]); }),boxes:demo.boxes.slice(),daily:{done:demo.daily.done,ready:demo.daily.ready},points:X.pts.n,cap:1000,box_price:50}, k; for(k in (x||{})) j[k]=x[k]; return j; },
     give:function(i){ var a=demo.items.filter(function(q){ return q[0]===i; })[0]; if(a){ a[1]++; a[2]=1; } else demo.items.push([i,1,1]); },
     roll:function(streak){ var w=streak?[10,25,30,25,10]:[45,28,17,8,2], r=Math.random()*100, g=0, ids=[]; while(r>w[g]){ r-=w[g]; g++; } POOL.forEach(function(p,i){ if(p[2]===g) ids.push(i); }); return ids[Math.floor(Math.random()*ids.length)]; },
     call:function(what,a){ return new Promise(function(res,rej){ setTimeout(function(){ var i, it;
       if(what==='state') return res(demo.json());
       if(what==='open'){ demo.boxes=demo.boxes.filter(function(b){ return b.id!==a; }); i=demo.roll(false); demo.give(i); return res(demo.json({got:[demo.card(i,1,1)]})); }
+      if(what==='buy'){ if(X.pts.n<50) return rej(new Error('not enough points')); X.pts.n-=50; i=demo.roll(false); demo.give(i); return res(demo.json({got:[demo.card(i,1,1)]})); }
       if(what==='daily'){ if(!demo.daily.ready) return rej(new Error('come back tomorrow')); demo.daily={done:demo.daily.done+1,ready:false}; i=demo.roll(false); demo.give(i); var got=[demo.card(i,1,1)];
         if(demo.daily.done===5){ i=demo.roll(true); demo.give(i); it=demo.card(i,1,1); it.streak=true; got.push(it); } return res(demo.json({got:got})); }
       if(what==='send'){ i=+String(a).slice(2); it=demo.items.filter(function(q){ return q[0]===i; })[0]; if(!it) return rej(new Error('no item')); it[1]--; if(it[1]<1) demo.items.splice(demo.items.indexOf(it),1);
