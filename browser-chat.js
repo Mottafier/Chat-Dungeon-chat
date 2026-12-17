@@ -19,6 +19,10 @@
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
   var gs = { open: false, gate: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
+  /* deaths seen this page (the game's "ended" turning on; with lives, a death is followed by a respawn in the same run).
+     Dying drops the roulette's pending pick and its window (Mott 2026-12-17: no spawn after a respawn, chat gets a
+     fresh window; a design already made is still saved, so the same words reuse it next time) */
+  var downs = 0;
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
@@ -262,6 +266,7 @@
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
+    if(r.ended && !gs.ended) downs++;
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
     if((r.questEvents && r.questEvents.length) || killsLeft.length) killNote(r.questEvents);
@@ -600,7 +605,7 @@
      no Twitch chat linked, "No chat linked"; 'offline': linked but not live, "Must be live to read chat"). The call
      and the countdown run all the same (Mott 2026-12-15); the bot stays quiet and the draw is empty. */
   async function enemyWindow(run, noChat){
-    var stop = gunWanted, up = function(){ return on || ghost; };
+    var d = downs, died = function(){ return downs !== d; }, stop = function(){ return gunWanted() || died(); }, up = function(){ return on || ghost; };
     while(up() && gs.run === run && paused()) await sleep(250);   /* (no window into a paused game) */
     if(!up() || gs.run !== run || gs.ended || stop()) return null;
     var called = Date.now();
@@ -610,10 +615,12 @@
       lastGo = 'opened on the game\'s clock';
     }
     banner('open', ENEMY_LISTEN, false, noChat);
-    if(!await rest(ENEMY_LISTEN * 1000, run, stop)) return null;
+    if(!await rest(ENEMY_LISTEN * 1000, run, stop)){ if(died()) diedIn(noChat); return null; }
     banner('closed', 0, false, noChat);
     return called;
   }
+  /* the streamer died while the window was up: it's dropped, its lines never read (the next window is a fresh one) */
+  function diedIn(noChat){ log('window dropped: the streamer died during it'); banner('closed', 0, false, noChat); }
   async function windowOpen(run, gun, noChat){
     if(!gun) return enemyWindow(run, noChat);
     /* gun: the clown's GUN ROULETTE, the same window with the bot's gun lines and the game's gun skin. An enemy window
@@ -661,6 +668,12 @@
   function noteWin(words, now){
     var k = winKey(words); if(!k) return;
     now = now || Date.now(); var wins = recentWins(now); wins[k] = now;
+    store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
+  }
+  /* a pick dropped by a death never spawned: its words don't rest, chat can send them again in the next window */
+  function forgetWin(words){
+    var k = winKey(words); if(!k) return;
+    var wins = recentWins(); delete wins[k];
     store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
   }
   /* Repeat winners (Mott 2026-12-11): the chatter who won the last roulette has half the odds of any other entry
@@ -768,14 +781,19 @@
       if(w.length > 1 && w.length <= 60 && lw !== low.trim() && low.indexOf(lw) >= 0 && words.length < HIGHLIGHT_MAX && words.indexOf(w) < 0) words.push(w); });
     if(words.length) ask({ type: 'highlight', id: line.id, words: words });
   }
-  async function spawn(pick, others, run){
-    var began = false, giveUp = Date.now() + 60000;
-    while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run){
+  /* d: downs when the pick's window opened. A death since then drops the pick: before the game took it, it is never
+     designed; once it is being designed, the design still finishes and is saved (the same words reuse it), but it
+     never spawns, not even after the respawn */
+  async function spawn(pick, others, run, d){
+    var began = false, giveUp = Date.now() + 60000, died = function(){ return downs !== d; };
+    while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run && !died()){
       var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly });
       if(b && b.ok){ began = true; break; }
       if(b && b.stale) break;
       await sleep(2000);
     }
+    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn');
+      if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); return; }
     if(!began){ report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
        is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
@@ -785,7 +803,9 @@
     var r = await keyed('design-enemy', body, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
-    if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
+    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn';
+      log('pick dropped: the streamer died while "' + pick.words + '" was designed' + (r.ok && r.design ? ' (the design is saved for next time)' : '')); }
+    else if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       var won = pick.test ? null : await promptWon(pick, r.creation_id, body.text);
       if(stale(pick.id) || gs.run !== run) return;
       /* (own: the winner owns it. The game knows display names only, so it's told here, and a winner's own card never
@@ -911,16 +931,18 @@
       var dead = !gunWanted() && !liveOk();
       if(!dead && !await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
       if(gunWanted()){ await gunRoulette(run); continue; }
-      var opened = await windowOpen(run, false, dead ? 'offline' : '');
+      var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '');
       if(gs.run !== run) continue;
       if(opened === null){ if(gunWanted()) await callOff(); continue; }
       while(on && gs.building && gs.run === run && !gunWanted()) await sleep(250);
       if(gunWanted()){ await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
       var w = dead ? { pick: null } : await readWindow(opened, run);
       if(gs.run !== run) continue;
+      if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read');
+        ask({ type: 'grant', id: w.pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); await ask({ type: 'pool_draw', ids: [] }); continue; }
       if(!w.pick){ await ask({ type: 'pool_draw', ids: [] }); await rest(QUIET * 1000, run); continue; }
       next = -2;
-      await spawn(w.pick, w.others, run);
+      await spawn(w.pick, w.others, run, d);
       await sleep(2000);
       var giveUp = Date.now() + BUILD_WAIT * 1000;
       while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);   /* (the clown's spin doesn't wait for the spawn) */
