@@ -11,9 +11,9 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 /* ---- the tray: one row of cards, more to the right ---- */
 .iv-tray{min-width:0;min-height:0;background:#0c0916;border:3px solid #000;box-shadow:inset 0 6px 0 rgba(0,0,0,.5),inset 0 0 0 2px #241c3f;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;padding:calc(12px*var(--iz)) calc(12px*var(--iz));scrollbar-width:thin;scrollbar-color:#3a2d63 #0c0916}
 .iv-grid{display:flex;gap:calc(12px*var(--iz));margin:0 auto}
-.iv-c{position:relative;width:120px;height:156px;flex:none;box-sizing:border-box;margin:0;border:3px solid #000;border-radius:0;box-shadow:inset 0 0 0 4px var(--rc),inset 0 0 0 7px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;padding:8px 6px 0;cursor:pointer;color:#f1e9ff;font-family:var(--display);font-weight:500;text-align:center;line-height:1.2;appearance:none;-webkit-appearance:none;
+.iv-c,.iv-buy{position:relative;width:120px;height:156px;flex:none;box-sizing:border-box;margin:0;border:3px solid #000;border-radius:0;box-shadow:inset 0 0 0 4px var(--rc),inset 0 0 0 7px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;padding:8px 6px 0;cursor:pointer;color:#f1e9ff;font-family:var(--display);font-weight:500;text-align:center;line-height:1.2;appearance:none;-webkit-appearance:none;
   background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(255,255,255,.07) 10px 20px),linear-gradient(color-mix(in srgb,var(--rc) 45%,#1b1530),color-mix(in srgb,var(--rc) 14%,#120e1c))}
-.iv-grid .iv-c,.iv-grid .iv-emp{zoom:var(--iz)}
+.iv-grid .iv-c,.iv-grid .iv-emp,.iv-grid .iv-buy{zoom:var(--iz)}
 .iv-gr{font-size:11px;line-height:13px;letter-spacing:1px;text-transform:uppercase;color:var(--rc);background:#0b0810;padding:0 5px;margin-bottom:2px;white-space:nowrap}
 .iv-nm{flex:none;height:22px;white-space:nowrap;font-size:15px;font-weight:700;line-height:20px}.iv-nm span{background:#0b0810;padding:0 4px}
 .iv-nm.iv-sm{font-size:13px}.iv-nm.iv-xs{font-size:11px;letter-spacing:-.2px}
@@ -23,11 +23,14 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 .iv-oc{position:absolute;left:4px;right:4px;bottom:4px;height:24px;background:#0b0810;display:flex;align-items:center;justify-content:center;gap:3px}
 .iv-oc .iv-ju{margin:-14px 0 -2px -4px;position:relative;top:-4px}.iv-oc .iv-ju .px{width:34px;height:34px}
 .iv-oc .iv-num{font-size:26px;line-height:1;color:#ffab3d}
-.iv-grid .iv-c{transition:box-shadow .2s,filter .25s,transform .15s}
-@media (hover:hover){ .iv-grid .iv-c:hover{transform:translateY(-3px)} }
+.iv-grid .iv-c,.iv-grid .iv-buy{transition:box-shadow .2s,filter .25s,transform .15s}
+@media (hover:hover){ .iv-grid .iv-c:hover,.iv-grid .iv-buy:not(:disabled):hover{transform:translateY(-3px)} }
 .iv-grid .iv-c.iv-gone{opacity:0;transform:scale(.86);transition:opacity .24s ease-out,transform .24s ease-out;pointer-events:none}
 .iv-c.iv-sel{box-shadow:inset 0 0 0 4px var(--rc),0 0 0 4px #fff,0 0 26px 4px var(--rc);z-index:3}
-.iv-c.iv-no{filter:saturate(.35) brightness(.62)}.iv-c.iv-no .iv-oc .iv-num{color:#ff5b6b}
+.iv-c.iv-no,.iv-buy.iv-no{filter:saturate(.35) brightness(.62)}.iv-c.iv-no .iv-oc .iv-num,.iv-buy.iv-no .iv-oc .iv-num{color:#ff5b6b}
+/* the box bought with Juice: always the tray's first tile, gold, the box rattles then bursts open */
+.iv-buy{--rc:#ffc93a}.iv-buy:disabled{cursor:default}.iv-buy.no{animation:iv-nope .4s}@keyframes iv-nope{20%,60%{translate:-5px 0}40%,80%{translate:5px 0}}
+.iv-buy.iv-burst img{animation:iv-land .3s cubic-bezier(.3,1.6,.5,1);filter:drop-shadow(0 0 22px #fff) brightness(1.2)}
 .iv-emp{display:block;flex:none;width:120px;height:156px;box-sizing:border-box;border:3px dashed #2f2552;background:#0f0b1c}
 .iv-grid .iv-c.iv-born{animation:iv-born .38s cubic-bezier(.3,1.6,.5,1) both}@keyframes iv-born{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
 .iv-dot{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#e8324a;border:2px solid #000}
@@ -140,7 +143,7 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 .sview.rewv .iv{--iz:.78}
 .sview.rewv .iv-tray{align-items:flex-start;overflow-x:hidden;overflow-y:auto;max-height:46vh}
 .sview.rewv .iv-grid{flex-wrap:wrap;justify-content:center}
-.sview.rewv .iv-grid .iv-c,.sview.rewv .iv-grid .iv-emp{zoom:.74}
+.sview.rewv .iv-grid .iv-c,.sview.rewv .iv-grid .iv-emp,.sview.rewv .iv-grid .iv-buy{zoom:.74}
 .sview.rewv .iv-grid{gap:9px}
 .sview.rewv .iv-dp{gap:10px;padding-left:10px;padding-right:10px}
 .sview.rewv .iv-send{font-size:18px;gap:4px;padding:5px 4px 8px}.sview.rewv .iv-send .iv-num{font-size:24px}.sview.rewv .iv-send .iv-ju .px{width:24px;height:24px}.sview.rewv .iv-n{font-size:20px}
