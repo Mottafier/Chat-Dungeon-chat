@@ -67,7 +67,7 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);
   function signIn(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     put('cdTwState',st); put('cdTwBack','/access.html');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
+    location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('channel:bot')+'&state='+st; }
   function tok(){ return get('cdTwTok'); }
   function failed(e){ var m=(e&&e.message)||String(e);
     if(m==='bad twitch'){ try{ localStorage.removeItem('cdTwTok'); }catch(x){} draw(null); err('Your Twitch sign-in ran out: sign in again.'); return; }
@@ -99,6 +99,7 @@ textarea{box-sizing:border-box;width:100%;min-height:90px;font:15px var(--body);
   load();
 })();
 </script>
+<script src="/track.js?v=4" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();

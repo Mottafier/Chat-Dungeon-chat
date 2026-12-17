@@ -10,7 +10,7 @@
   box-shadow:0 0 0 2px var(--mortar),0 18px 50px rgba(0,0,0,.65);transform:translateY(10px) scale(.98);transition:transform .2s cubic-bezier(.2,.9,.3,1.15);overflow:hidden}
 .shop.on .sc{transform:none}
 /* Originals and its Customize card want the room (the card is huge) */
-.shop.big .sc{width:min(1280px,100%);height:min(860px,100%)}
+.shop.wide .sc{width:min(1280px,100%);height:min(860px,100%)}
 .shop .sh{flex:0 0 auto;display:flex;align-items:stretch;gap:8px;height:48px;padding:0 6px 0 8px;background:#100c17;border-bottom:2px solid #000;box-shadow:0 2px 0 var(--mortar)}
 .shop .sh>.pill,.shop .sh>.sx{align-self:center}
 /* the popup's tabs (2026-12-15): the lit one is a raised plate with the torch-orange line under it */
@@ -58,6 +58,7 @@
 .pill.shopb{overflow:visible}
 .pill.shopb .rb{display:inline-flex;align-items:center;margin-left:6px;padding-left:9px;border-left:2px solid var(--mortar);align-self:stretch}
 .pill.shopb .rb[hidden]{display:none}
+.pill.shopb .rb .pom{margin:-12px 3px -8px -5px}   /* (the berry must not sit on the count) */
 .pill.shopb .rb .num{color:#fff}
 .pill.shopb:hover .pom{animation:pomhop .5s cubic-bezier(.3,1.5,.5,1)}
 .pill.acct{position:relative}
@@ -76,6 +77,13 @@
 .pill.twin{gap:8px;padding:0 12px;font-family:var(--body);font-weight:600;font-size:14px;color:#fff;background:#17121f}
 .pill.twin .twg{width:17px;height:17px;color:#a970ff;display:block}
 .pill.twin .lbl{font-size:14px;max-width:none}
+body.played .pill.twin{background:#9146ff}
+body.played .pill.twin .twg{color:#fff}
+/* a chat linked by its name (index.html linkPill): the button says whose chat, with a green dot and "Change" */
+body .pill.twin.on{background:#17121f;border-color:#9146ff}
+body .pill.twin.on .twg{color:#a970ff}
+.pill.twin.on .lbl::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#3ddc84;vertical-align:1px}
+.pill.twin .chg{margin-left:4px;padding:2px 7px;border-radius:3px;background:#9146ff;color:#fff;font-size:12px;font-weight:600}
 .pill.twin[hidden],.am[hidden]{display:none}
 @media (max-width:1100px){ .pill.acct .lbl{display:none} }
 @media (max-width:640px){ .pill.shopb .lbl{display:none} .pill.twin .lbl{max-width:none} }

@@ -31,7 +31,7 @@ HEAD = """<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="/site.css">
-<link rel="stylesheet" href="/topbar.css?v=5">
+<link rel="stylesheet" href="/topbar.css?v=8">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
 </head>
 <body>
@@ -42,7 +42,7 @@ HEAD = """<!doctype html>
   <span class="tbr" id="tbr"><a class="pill" href="/#shop">Shop</a></span>
 </header>
 <script src="/nav.js?v=1"></script>
-<script src="/topbar.js?v=5"></script>
+<script src="/topbar.js?v=8"></script>
 <main>
 """
 
@@ -53,7 +53,8 @@ FOOT = """</main>
   <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/news.html">Patch notes</a></div>
   <div><b>SITE</b><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
 </div></footer>
-{script}<script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
+{script}<script src="/track.js?v=4" defer></script>
+<script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){{ try{{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={{'Content-Type':'application/json','apikey':k}}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{{method:'POST',keepalive:true,headers:h,body:JSON.stringify({{q_path:location.pathname}})}}).catch(function(){{}}); }}catch(e){{}} }})();
 </script>

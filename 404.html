@@ -10,7 +10,7 @@ try{ if(/[?&]lobby(=|&|$)/.test(location.search)) document.documentElement.class
 (function(){ try{ var h=location.hash, q=location.search; if(h.indexOf('access_token=')<0&&!(q.indexOf('error=')>=0&&q.indexOf('state=')>=0)) return;
   var p=new URLSearchParams(h.indexOf('access_token=')>=0?h.slice(1):q.slice(1)), st=p.get('state')||'', sv=localStorage.getItem('cdTwState')||'', back='/';
   localStorage.removeItem('cdTwState');
-  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
+  if(st&&st===sv){ var t=p.get('access_token'); if(t&&/^[A-Za-z0-9]+$/.test(t)){ localStorage.setItem('cdTwTok',t); localStorage.removeItem('cdTwLogin'); localStorage.removeItem('cdTwChat'); localStorage.removeItem('cdTwLinked'); } else { var er=p.get('error'); if(er) localStorage.setItem('cdTwErr',(er+': '+(p.get('error_description')||'')).replace(/[<>]/g,'').slice(0,200)); } back=localStorage.getItem('cdTwBack')||'/'; }
   localStorage.removeItem('cdTwBack'); if(!/^\/(live\/[A-Za-z0-9_]{3,25}\/?)?$/.test(back)) back='/';
   history.replaceState(null,'',back); }catch(e){} })();
 if(location.pathname.indexOf("/live/")===0) document.write("<base href=\"/\">");
@@ -144,6 +144,7 @@ label{font-size:13px;color:var(--parch-dim)}
 .stream{position:relative;flex:0 0 auto;background:#000;border:2px solid var(--mortar);border-radius:3px;box-shadow:0 3px 0 #000;overflow:hidden}
 .stream .screen{position:relative;width:100%;aspect-ratio:16/9;max-height:38vh;margin:0 auto}
 .stream iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.stream .twembed{position:absolute;inset:0}
 .stream .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;
   font-family:var(--display);font-size:15px;color:var(--parch);background:repeating-linear-gradient(0deg,#0b090e 0 3px,#0e0c12 3px 6px)}
 .stream .off small{font-family:var(--body);font-size:12px;color:var(--parch-dim)}
@@ -1441,6 +1442,9 @@ html.lobby .stabs [data-side=prompts]{display:none}
 .wb-stage.down .wb-three{height:228px}
 .wb-box{position:relative;z-index:2;display:block;margin:0;padding:0;border:0;background:none;line-height:0;cursor:pointer}
 .wb.lock .wb-box{cursor:default}
+.wb-x{position:absolute;top:14px;right:14px;z-index:4;width:44px;height:44px;border:2px solid var(--mortar);border-radius:4px;background:var(--slab);color:var(--parch);font-size:28px;line-height:1;cursor:pointer}
+.wb-x:hover{color:#fff;border-color:var(--parch-dim)}
+.wb.lock .wb-x{display:none}   /* (2026-12-17 test: on a phone the box had no way out but signing in) */
 .wb-box img{display:block;width:160px;height:160px;image-rendering:pixelated;transform-origin:50% 92%;filter:drop-shadow(0 8px 0 rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(255,201,58,.55))}
 .wb-box.fall{animation:wbfall .76s cubic-bezier(.5,0,.9,.6) both}
 .wb-box.fall img{animation:wbland .3s cubic-bezier(.3,1.6,.5,1) .5s both}
@@ -1510,6 +1514,12 @@ html.lobby .sview.acv,html.lobby .sview.questv{width:100%;max-width:620px;margin
    Settings are in the name menu (their panels still open here); the Avatar placeholder is out. (Mott 2026-12-15) */
 /* stream page (Mott 2026-12-15): Drops and Prompts are side tabs beside Chat at every size, so the panel under the stream is only the
    Juice bar. The stream takes the height that frees up; what is left under the bar is kept clear (ad space later). */
+#adrow{height:0;overflow:hidden;flex:0 0 auto;display:flex;justify-content:center}
+@media (min-width:1000px){
+  #adrow:has(ins[data-ad-status="filled"]){height:90px;margin:2px}
+  html:not(.lobby) .app.inroom .room.online:has(#adrow ins[data-ad-status="filled"]){--store:104px}
+}
+@media (max-width:999px){ #adrow{display:none} }
 .stream>.tb-room{position:absolute;z-index:5;left:50%;top:10px;transform:translateX(-50%);padding:5px 12px;background:rgba(9,7,11,.86);border:2px solid #000;box-shadow:0 0 0 1px var(--line);opacity:0;transition:opacity .15s;pointer-events:none}
 .stream:hover>.tb-room{opacity:1}
 @media (min-width:1000px){
@@ -1812,6 +1822,7 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
         <button type="button" class="tbb acct" id="acctbtn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="acctmenu" title="Account"><span data-px="user:24"></span><span class="nm" id="acctname"></span><svg class="caret" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 2h9v2H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0z" fill="currentColor"/></svg></button>
         <button type="button" class="tbb gear" id="tbgear" title="Settings" aria-label="Settings" aria-pressed="false"><span data-px="gear:24"></span></button>
         <div class="menu" id="acctmenu" hidden role="menu">
+          <button type="button" role="menuitem" id="mcustom">Customize</button>
           <button type="button" role="menuitem" id="mmine">My enemies</button>
           <button type="button" role="menuitem" id="mprompts">My prompts</button>
           <button type="button" role="menuitem" id="mquests" hidden>Quests</button>
@@ -1892,7 +1903,6 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
             <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="drop:24"></span>Drops</button>
             <button type="button" role="tab" data-side="prompts" aria-selected="false" title="Prompts" hidden><span data-px="cards:24"></span>Prompts</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
-            <button type="button" role="tab" data-side="custom" aria-selected="false" title="Customize" hidden><span data-px="palette:24"></span>Customize</button>
             <button type="button" role="tab" data-side="avatar" aria-selected="false"><span data-px="face:24"></span>Avatar</button>
             <button type="button" role="tab" data-side="account" aria-selected="false" class="ic" title="Account and settings" aria-label="Account and settings" hidden><span data-px="gear:24"></span>Account</button>
           </div>
@@ -1931,7 +1941,6 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
             </div>
             </div>
           </div>
-          <div class="sview custv" data-view="custom" hidden></div>
           <div class="sview cardv" data-view="cards" hidden>
             <div class="cvhead"><h3><span data-px="cards:24"></span>All cards</h3><button type="button" class="plaque" id="cvback">Back</button></div>
             <p class="dim" id="cvnote"></p>
@@ -2598,24 +2607,85 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         if(r.registered&&r.mine){ locked=true; enter(c,r.name||n); } else { store('cdTok',null); store('cdTokName',null); locked=false; enter(c,''); }
       }).catch(function(){ locked=true; enter(c,n); }); }
     if(LOBBY){ go(''); return; }
-    if(want&&want.toLowerCase()!==String(ON.twitch||'').toLowerCase())
-      rpc('room_for',{q_twitch:want}).then(function(x){ if(x&&typeof x==='string') go(x); else { channel=ON.twitch||''; go(c0); } }).catch(function(){ channel=ON.twitch||''; go(c0); });
-    else go(c0); }
+    /* (2026-12-17 onboarding test: /live/<unknown>, /anything and /live all showed mottafierr's room and chat with no word
+       that the name was wrong. Now they say so and point to who is live. A lookup that fails on the network still goes in.) */
+    if(!want){ noStreamer(''); return; }
+    if(want.toLowerCase()!==String(ON.twitch||'').toLowerCase())
+      rpc('room_for',{q_twitch:want}).then(function(x){ if(x&&typeof x==='string') go(x); else noStreamer(want); }).catch(function(){ channel=ON.twitch||''; go(c0); });
+    else go(c0);
+    offlineNote(); }
+  /* a stream page for a name the dungeon doesn't know */
+  function noStreamer(w){ channel=''; if($('offnote')) $('offnote').remove(); try{ document.title=(w?w+' · ':'')+'Not found · Chat Dungeon'; }catch(e){}
+    var d=document.createElement('div'); d.id='nostreamer';
+    d.style.cssText='position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--pit);padding:24px;box-sizing:border-box';
+    d.innerHTML='<div class="card" style="max-width:420px;text-align:center;align-items:center">'+
+      '<a href="/" style="display:flex;gap:8px;align-items:center;color:var(--parch-dim);text-decoration:none;font-family:var(--display);font-size:18px"><img src="/favicon.svg" width="22" height="22" alt="">Chat Dungeon</a>'+
+      '<div style="font-family:var(--display);font-size:30px;line-height:1.05;color:var(--parch)">'+(w?'No dungeon for '+esc(w):'No streamer here')+'</div>'+
+      '<div style="color:var(--parch-dim);font-size:15px">'+(w?'Nobody called '+esc(w)+' has played Chat Dungeon yet.':'This address doesn\'t point to a streamer.')+'</div>'+
+      '<a href="/" style="margin-top:8px;display:inline-block;background:var(--flame);color:#1a1206;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:4px">See who\'s live</a></div>';
+    document.body.appendChild(d); }
+  /* an offline stream page said nothing (the chat kept old "SEND ENEMIES NOW" lines): a slim line under the top bar */
+  function offlineNote(){ if(!channel) return;
+    rpc('live_dungeons').then(function(r){ if(!channel||$('nostreamer')) return; var ch=String(channel).toLowerCase();
+      if((r||[]).some(function(x){ return x&&String(x.twitch||'').toLowerCase()===ch; })) return;
+      var others=(r||[]).filter(function(x){ return x&&x.twitch; }).length;
+      var n=document.createElement('div'); n.id='offnote'; n.setAttribute('role','status');
+      n.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:4;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:8px 14px;font-size:14px;color:var(--parch);box-shadow:0 4px 0 #000;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis';
+      n.innerHTML=esc(channel)+' is offline. '+(others?'<a href="/" style="color:var(--flame)">'+others+(others===1?' dungeon is':' dungeons are')+' live</a>':'<a href="/" style="color:var(--flame)">Find a stream</a>');
+      document.body.appendChild(n); }).catch(function(){}); }
   function wantStream(){ try{ return localStorage.getItem('cdStream')!=='off'; }catch(e){ return true; } }
+  var streamGen=0, twLoad=null;
   function showStream(on,keepChoice){
     var box=$('stream'), scr=$('screen');
     box.hidden=!on; $('tvbtn').setAttribute('aria-pressed',on?'true':'false');
     app.classList.toggle('theatre',on&&!$('room').hidden);
     if(!keepChoice){ try{ localStorage.setItem('cdStream',on?'on':'off'); }catch(e){} }
-    scr.textContent='';
+    scr.textContent=''; streamGen++;
     if(!on) return;
     if(!channel){ scr.innerHTML='<div class="off">The host\'s stream shows here<small>when they\'re live on Twitch</small></div>'; return; }
-    var f=document.createElement('iframe');
     /* Twitch only plays inside pages on https (localhost aside) whose address is listed as a parent */
     var host=location.hostname||'localhost', parents=[host], bare=host.replace(/^www\./,'');
     if(bare!==host) parents.push(bare); else if(host.indexOf('.')>0&&!/^[\d.]+$/.test(host)) parents.push('www.'+host);
-    f.src='https://player.twitch.tv/?channel='+encodeURIComponent(channel)+parents.map(function(h){ return '&parent='+encodeURIComponent(h); }).join('')+'&autoplay=true&muted=false';
-    f.title=channel+' on Twitch'; f.allow='autoplay; fullscreen; picture-in-picture'; f.allowFullscreen=true;
+    var gen=++streamGen, ch=channel;
+    /* (2026-12-15, Mott: the stream always started paused.) Browsers block a stream that starts WITH sound until the page
+       has been clicked, and Twitch then just sits paused. So it goes through Twitch's player script: try with sound, and
+       if that is blocked, play it muted at once (always allowed) and turn the sound on at the first click or key press. */
+    loadTwitchEmbed(function(ok){
+      if(gen!==streamGen||!scr.isConnected||$('stream').hidden) return;   /* (closed or swapped while the script loaded) */
+      if(!ok){ plainStream(scr,ch,parents); return; }
+      var d=document.createElement('div'); d.className='twembed'; d.id='twembed'+gen; scr.appendChild(d);
+      var p; try{ p=new window.Twitch.Player(d.id,{channel:ch,parent:parents,width:'100%',height:'100%',autoplay:true,muted:false}); }
+      catch(e){ d.remove(); plainStream(scr,ch,parents); return; }
+      var f=d.querySelector('iframe');
+      if(f){ f.title=ch+' on Twitch';
+        /* (cross-origin frames only get to play with sound when the page hands them "autoplay") */
+        if(!/autoplay/.test(f.getAttribute('allow')||'')){ f.setAttribute('allow','autoplay; fullscreen; picture-in-picture'); f.allowFullscreen=true; f.src=f.src; } }
+      var unmuteWait=null;
+      function soundOn(){ unmuteWait=null; if(gen!==streamGen) return; try{ p.setMuted(false); p.play(); }catch(e){} }
+      function waitForClick(){ if(unmuteWait) return; unmuteWait=soundOn;
+        ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function h(){ document.removeEventListener('pointerdown',h,true); document.removeEventListener('keydown',h,true); if(unmuteWait===soundOn) soundOn(); },true); }); }
+      var blocks=0;   /* (a phone blocks even muted play until a tap: don't loop on it) */
+      p.addEventListener(window.Twitch.Player.PLAYBACK_BLOCKED,function(){ if(gen!==streamGen||++blocks>3) return;
+        try{ p.setMuted(true); p.play(); }catch(e){} waitForClick(); });
+      /* (a stream that loads paused for any other reason still starts) */
+      p.addEventListener(window.Twitch.Player.READY,function(){ setTimeout(function(){ if(gen!==streamGen) return;
+        try{ if(p.isPaused()){ p.setMuted(true); p.play(); waitForClick(); } }catch(e){} },2500); });
+    });
+  }
+  function loadTwitchEmbed(cb){
+    if(window.Twitch&&window.Twitch.Player){ cb(true); return; }
+    if(!twLoad){ twLoad=[]; var sc=document.createElement('script'), done=false;
+      function fin(ok){ if(done) return; done=true; var q=twLoad; if(!ok) twLoad=null; q.forEach(function(f){ f(ok&&!!(window.Twitch&&window.Twitch.Player)); }); }
+      sc.src='https://player.twitch.tv/js/embed/v1.js'; sc.async=true;
+      sc.onload=function(){ fin(true); }; sc.onerror=function(){ fin(false); }; setTimeout(function(){ fin(false); },8000);
+      document.head.appendChild(sc); }
+    twLoad.push(cb);
+  }
+  /* the old bare player, if Twitch's script can't load (a blocker, say) */
+  function plainStream(scr,ch,parents){
+    var f=document.createElement('iframe');
+    f.src='https://player.twitch.tv/?channel='+encodeURIComponent(ch)+parents.map(function(h){ return '&parent='+encodeURIComponent(h); }).join('')+'&autoplay=true&muted=true';
+    f.title=ch+' on Twitch'; f.allow='autoplay; fullscreen; picture-in-picture'; f.allowFullscreen=true;
     scr.appendChild(f);
   }
   $('tvbtn').addEventListener('click',function(){ showStream($('stream').hidden); layout(); });
@@ -2884,7 +2954,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Everything is read straight from Twitch (the chat socket, and Twitch's API with the viewer's own sign-in for the
      badge and cheermote pictures); nothing here asks our database. Twitch's rule: no Twitch content kept past 24 hours,
      so the badge/cheermote lists we keep in this browser expire after 24 h (oc24). */
-  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
+  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1'}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
   var ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}, ocUsers=[], ocReply=null, ocSent=[];
   var OCPAL=['#FF6B6B','#6FA8FF','#3DDC84','#E0A050','#FF9E6B','#9ACD32','#FF7F50','#5FD0D0','#F0C040','#FF8AC4','#B58CFF','#4FE0A0'];
   function ocColor(c,login){ if(!/^#[0-9a-fA-F]{6}$/.test(c||'')){ var h=0; for(var i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; c=OCPAL[h%OCPAL.length]; }
@@ -3095,7 +3165,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(t['msg-id']&&ocSent.length&&/^(msg_|unrecognized_cmd|whisper)/.test(t['msg-id'])) ocSent.shift();   /* the line we sent was refused */
       if(tx) ocSys(tx); return; }
   }
-  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login), s;
+  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login&&tw.chat), s;
     clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } tw.ok=false; ocSent=[];
     try{ s=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ ocRetry(gen); return; }
     ocS=s; s.authed=authed;
@@ -3233,7 +3303,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
   function drawSend(){ var f=$('osend'), sb=$('settw'); var bx=$('tchat'); if(bx) bx.classList.toggle('nosay',!tw.tok); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
-    if(!tw.tok){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',twConnect); } ocReplyTo(null); }
+    /* (2026-12-16, Mott: "trim the scary sign in": signing in asks Twitch for channel:bot only. Typing in Twitch chat from
+       here needs chat:read + chat:edit ("send chat as you"), so that is asked only when a viewer presses this button.) */
+    if(!tw.tok||!tw.chat){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',function(e){ twConnect(e,true); }); } ocReplyTo(null); }
     else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
@@ -3243,17 +3315,20 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      __twSignIn): the page and a run in it keep going (2026-12-15; this page's own way below sends the whole homepage
      to Twitch and back, which reset the run). Only on a click (ev): the window needs one, and the homepage falls back
      to this frame's &connect when a window is refused, which comes back here with no click. */
-  function twConnect(ev){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(); return; } }catch(e){}
+  var TW_SCOPE='channel:bot', TW_CHAT_SCOPE='chat:read chat:edit channel:bot';   /* (chat: only for typing in Twitch chat here) */
+  function twConnect(ev,chat){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(!!chat); return; } }catch(e){}
     var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st; }
+    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?TW_CHAT_SCOPE:TW_SCOPE)+'&state='+st; }
   function twCheck(then){ var tok=tw.tok; if(!tok){ if(then) then(); return; }
     fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tok}}).then(function(r){ if(r.status===401) return null; if(!r.ok) throw 0; return r.json(); })
       .then(function(j){ if(tok!==tw.tok) return; if(j&&j.client_id&&tw.cid!==j.client_id){ tw.cid=String(j.client_id); store('cdTwCid',tw.cid); if(ocRoom.id&&!ocCh.list){ ocBd.cFor=''; ocLoadLists(ocRoom.id); } }
-        if(!j||!j.login||(j.scopes||[]).indexOf('chat:edit')<0){ twDrop(!then); } else if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); drawSend(); } if(then) then(); })
+        if(!j||!j.login){ twDrop(!then); } else { var ch=(j.scopes||[]).indexOf('chat:edit')>=0&&(j.scopes||[]).indexOf('chat:read')>=0, re=ch!==tw.chat;
+          if(re){ tw.chat=ch; store('cdTwChat',ch?'1':null); if($('otw')||$('otext')){ var f=$('osend'); if(f) f.innerHTML=''; } }
+          if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); re=true; } if(re){ drawSend(); if(re&&ocLog&&!then) ocConnect(); } } if(then) then(); })
       .catch(function(){ if(then) then(); }); }
-  function twDrop(again){ var was=tw.tok; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
+  function twDrop(again){ var was=tw.tok; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; store('cdTwChat',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
     if(again&&ocLog){ if(was) ocSys('Twitch login ran out. Connect again to chat.'); ocConnect(); } }
   setInterval(function(){ if(tw.tok) twCheck(); },3600000);
   function twOut(){ var tok=tw.tok; store('cdTwLinked',null); if(!tok) return;
@@ -3666,23 +3741,29 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
      goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
      &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
-  var LOBBY_SIDES=/^(shop|collection|bag|prompts|quests|account|originals|gift)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  var LOBBY_SIDES=/^(shop|custom|collection|bag|prompts|quests|account|originals|gift)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
-     popup to the Shop if they're off. Customize and Bag wait for their scripts as long as it takes (30 s at most), unless
+     popup to the Shop if they're off. Bag waits for its script as long as it takes (30 s at most), unless
      another tab has been asked for or clicked since. (It used to give up after 5 s and open the Shop: a slow answer from
      the database sent Quests to the Shop.) */
   var lobbySeq=0;
-  function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', root=document.documentElement;
+  function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', cust=t==='custom', root=document.documentElement;
     /* Originals lies over the popup's page (which hides under it, so the Shop never flashes first), and the popup grows
        for it. It opens once prompts.js is in and the page knows who is signed in. Any other tab puts it away. */
     var pq=t==='prompts', gift=t==='gift';
-    root.classList.toggle('lob-orig',orig); root.classList.toggle('lob-pq',pq||gift); root.classList.toggle('lob-gift',gift);
-    if(gift){ sideTab('shop'); if(window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut(); try{ window.parent.postMessage({cd:'big',on:false},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){} wbOpen(); return; }
+    root.classList.toggle('lob-orig',orig||cust); root.classList.toggle('lob-pq',pq||gift); root.classList.toggle('lob-gift',gift);
+    if(gift){ sideTab('shop'); if(window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut(); if(window.CDCUSTOM) window.CDCUSTOM.shut(); try{ window.parent.postMessage({cd:'big',on:false},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){} wbOpen(); return; }
     wbClose();
-    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
+    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig||cust},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
     if(!orig&&window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut();
+    if(!cust&&window.CDCUSTOM) window.CDCUSTOM.shut();
+    /* Customize (2026-12-16): the chatbox screen (custom.js) fills the popup the way Originals does */
+    if(cust){ sideTab('shop');
+      (function waitC(){ if(seq!==lobbySeq) return; var C=window.CDCUSTOM;
+        if(C&&C.open&&(pts.known||!me||n>=40)){ C.open(); return; }
+        if(++n<120) setTimeout(waitC,250); else lobbyTab('shop'); })(); return; }
     /* My prompts (2026-12-15): the quick prompts, to see and edit with nobody live. prompts.js lays them over the page. */
     if(pq){ sideTab('shop');
       (function waitP(){ if(seq!==lobbySeq) return; var P=window.CDPROMPTS;
@@ -3755,9 +3836,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         .then(function(){ wbClose(true); }); },
       function(){ WB.busy=false; b.classList.remove('on'); h2.textContent='Couldn’t open it. Pick again.'; }); }
   function wbOpen(){ var w=$('wb'); if(!w){ w=document.createElement('div'); w.className='wb'; w.id='wb'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Your free item box');
-      w.innerHTML='<div class="wb-stage"><span class="wb-rays" aria-hidden="true"></span><h2></h2><div class="wb-three"></div><button type="button" class="wb-box" aria-label="Open the item box">'+wbImg(160)+'</button><div class="wb-hint"></div></div>'; document.body.appendChild(w);
+      w.innerHTML='<div class="wb-stage"><span class="wb-rays" aria-hidden="true"></span><h2></h2><div class="wb-three"></div><button type="button" class="wb-box" aria-label="Open the item box">'+wbImg(160)+'</button><div class="wb-hint"></div></div><button type="button" class="wb-x" aria-label="Close">&times;</button>'; document.body.appendChild(w);
       w.addEventListener('mousedown',function(e){ if(e.target===w&&WB.stage==='box') wbClose(true); });
-      w.addEventListener('click',function(e){ if(e.target.closest('#wbtw')){ twConnect(true); return; } if(e.target.closest('.wb-box')){ wbUnbox(); return; } var b=e.target.closest('button.wb-pk'); if(b) wbPick(b); }); }
+      w.addEventListener('click',function(e){ if(e.target.closest('.wb-x')){ if(WB.stage==='box') wbClose(true); return; } if(e.target.closest('#wbtw')){ twConnect(true); return; } if(e.target.closest('.wb-box')){ wbUnbox(); return; } var b=e.target.closest('button.wb-pk'); if(b) wbPick(b); }); }
     var st=w.querySelector('.wb-stage'), box=w.querySelector('.wb-box'); w.className='wb'; st.className='wb-stage'; box.className='wb-box'; box.querySelector('img').src='data:image/png;base64,'+WB_BOX;
     w.querySelector('h2').textContent=''; w.querySelector('h2').className=''; w.querySelector('h2').style.color=''; w.querySelector('.wb-three').innerHTML=''; w.querySelector('.wb-hint').innerHTML='';
     w.hidden=false; WB.got=''; WB.busy=false; WB.stage='box'; WB.sig=''; clearInterval(WB.iv); wbPost({cd:'giftlock',on:false});
@@ -3777,7 +3858,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||e.source!==window.parent) return; var d=e.data||{};
       if(d.cd==='tab'){ lobbyTab(String(d.tab||''),String(d.card||'').slice(0,200)); myPoints(); }
       else if(d.cd==='refresh') myPoints(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&!/^(opening|pick|got)$/.test(WB.stage)&&!$('pqpop')/*(Originals answers its own Escape)*/&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&!/^(opening|pick|got)$/.test(WB.stage)&&!$('pqpop')&&!$('czpop')/*(Originals and Customize answer their own Escape)*/&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
   }
   /* ?tab=shop|deck|make|rewards|account|avatar (links from the homepage) opens that panel once the room is up, then leaves the address */
   (function(){ var want=''; try{ var q=new URLSearchParams(location.search); want=String(q.get('tab')||'').toLowerCase(); if(want){ q.delete('tab'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
@@ -3791,7 +3872,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      called after every store tab change, onSide(t) after every side tab change, if one sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
     needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(true); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
-    get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
+    get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get guest(){ return !!isGuest(); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,
     /* for drops.js (the Drops tab's own jars) */
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
@@ -3803,7 +3884,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
        chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
        or false (no way to chat here yet) */
-    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,100); if(!t) return false;
+    say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500);   /* (a whole prompt: Twitch's own limit for a chat line) */ if(!t) return false;
       var inp=$('otext'), f=$('osend');
       if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
       if(!code||!me) return false;
@@ -3900,6 +3981,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   var wideMq=window.matchMedia('(min-width:1000px)');
   function placeJuice(){ var pt=$('points'), sd=$('side'), lc=$('lcol'); if(LOBBY||!pt||!sd||!lc) return; var w=wideMq.matches;
     if(w&&pt.parentNode!==sd) sd.insertBefore(pt,sd.firstChild); else if(!w&&pt.parentNode!==lc) lc.appendChild(pt); }
+  /* one ad banner under the stream, PC stream pages only (Mott 2026-12-15, AdSense unit "Stream Banner"). A fixed 970 x 90 or 728 x 90,
+     whichever fits the stream's width, so it never grows taller. Its row takes no room until Google says the slot is filled. */
+  (function(){ if(LOBBY) return; var row=document.createElement('div'), done=false; row.id='adrow'; $('lcol').appendChild(row);
+    function go(){ var st=$('stream'); if(done||!wideMq.matches||!st||st.hidden||!app.classList.contains('inroom')) return; var w=st.offsetWidth; if(w<728) return; done=true;
+      var ins=document.createElement('ins'); ins.className='adsbygoogle'; ins.style.cssText='display:inline-block;width:'+(w>=970?970:728)+'px;height:90px';
+      ins.setAttribute('data-ad-client','ca-pub-3675714918619226'); ins.setAttribute('data-ad-slot','8618760889'); row.appendChild(ins);
+      try{ (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){} }
+    if(window.ResizeObserver) new ResizeObserver(go).observe($('stream')); setTimeout(go,1500); })();
   placeJuice(); if(wideMq.addEventListener) wideMq.addEventListener('change',placeJuice); else if(wideMq.addListener) wideMq.addListener(placeJuice);
   /* phones: which of the two store tabs (Drops, Prompts) is lit, and the Prompts tab's dot (the roulette is open) */
   function phoneTabs(){ var bR=document.querySelector('.stabs [data-side=rewards]'), bP=document.querySelector('.stabs [data-side=prompts]'), tp=document.querySelector('#ptabs [data-pt=prompts]'); if(!bR||!bP||!phoneMq) return;
@@ -4008,7 +4097,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       E.paint(B,G,st,T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.3);
       var ctx=cv.getContext('2d'), im=ctx.createImageData(34,20); im.data.set(B.d); ctx.putImageData(im,0,0); }); }
   /* a bought look is wearable at once (Mott 2026-12-06: no refresh): custom.js learns it is owned, and the look flies to
-     the name menu, where My enemies lives (2026-12-15: the chatbox Customize tab is gone; looks dress enemy cards). In
+     the name menu, where Customize and My enemies live (a look dresses your chatbox and your enemy cards). In
      the site's popup the page outside flies it to its own name menu. */
   function lookGot(o,b){ try{ var C=window.CDCUSTOM; if(C){ C.S.owned[o.item]=1; C.poll(); } }catch(e){}
     var src=(/src="([^"]+)"/.exec(sfLook(o.item))||[])[1]||'', pv=$('sfpv'), from=pv&&pv.offsetParent?pv:b, tab=$('acctbtn');
@@ -4143,6 +4232,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
+  /* Customize: your chatbox, on the big screen (custom.js) */
+  $('mcustom').addEventListener('click',function(){ closeMenu(); if(window.CDCUSTOM) window.CDCUSTOM.open(); });
   /* My enemies: the signed-in maker's own page, where each card has Customize */
   $('mmine').addEventListener('click',function(){ closeMenu(); location.href='/maker.html?who='+encodeURIComponent(String(me||'')); });
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
@@ -4155,7 +4246,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      the database forgets the token first (at most 2.5 s), then the page reloads as a new visitor */
   var leaving=false;
   function logOut(){ if(leaving) return; leaving=true; closeMenu(); $('app').classList.add('leaving'); twOut(); var t=tokenFor(me);
-    store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null); store('cdTwTok',null); store('cdTwLogin',null);
+    store('cdTok',null); store('cdTokName',null); store('cdName',null); store('cdGuest',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwChat',null);
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); }
   $('mleave').addEventListener('click',logOut); $('setleave').addEventListener('click',logOut);
@@ -4302,12 +4393,13 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 })();
 </script>
 <script defer src="/nav.js?v=1"></script>
-<script defer src="/custom.js?v=26"></script>
+<script defer src="/custom.js?v=30"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=30"></script>
+<script defer src="/prompts.js?v=38"></script>
 <script defer src="/quests.js?v=25"></script>
-<script defer src="/drops.js?v=24"></script>
-<script defer src="/inv.js?v=4"></script>
+<script defer src="/drops.js?v=25"></script>
+<script defer src="/inv.js?v=7"></script>
+<script src="/track.js?v=4" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();

@@ -5,12 +5,13 @@
    - The page's header holds an empty <span class="tbr" id="tbr"> and loads this file right after the header, so the
      bar is whole on the first paint. Styles: topbar.css.
    - Signed out: Shop and one Sign in with Twitch button. Signed in: Shop with your Bloobs in it (one button: they
-     were two that opened the same Shop), and your name with its menu of everything that is yours (My enemies, My
-     prompts, Quests, Settings, Sign out; Mott 2026-12-15, the navigation pass). A red dot on the name says a quest
-     is waiting. There is no chatbox Customize any more: looks dress a maker's enemy cards, from My enemies.
+     were two that opened the same Shop), and your name with its menu of everything that is yours (Customize,
+     My enemies, My prompts, Quests, Settings, Sign out; Mott 2026-12-15, the navigation pass). A red dot on the name
+     says a quest is waiting. Customize is your chatbox (back since 2026-12-16, on the big screen in custom.js); the
+     same looks dress a maker's enemy cards, from My enemies.
    - The buttons open the site's own panels in a popup: the stream page in its ?lobby mode (404.html) in a frame, kept
-     loaded once opened. The popup's own top row has its tabs (Shop, My prompts, Quests, Settings), so you move between
-     your things without closing it. Anything on the page with data-shop="shop|prompts|quests|account|originals"
+     loaded once opened. The popup's own top row has its tabs (Shop, Customize, My prompts, Quests, Settings), so you move between
+     your things without closing it. Anything on the page with data-shop="shop|custom|prompts|quests|account|originals"
      opens it too.
    - Sign in with Twitch goes straight to Twitch in a small window. Twitch always comes back to the site's root, whose
      first script saves the token, tells this page ('twdone') and closes. The popup page then loads out of sight to
@@ -44,6 +45,7 @@
     skull:['','...wwwwww','..wwwwwwww','..wkkwwkkw','..wkrwwkrw','..wwwwwwww','...wwkkww','...wkwkww','....wwww'],
     gear:['','.....ll','..l.llll.l','..llllllll','...llGGll','.lllG..Glll','.lllG..Glll','...llGGll','..llllllgg','..l.llgg.g','.....gg'],
     lock:['','','....gggg','...gg..gg','...g....g','..yyyyyyyy','..yyykkyyY','..yyykkyyY','..yyyykyYY','..yYYYYYYY'],
+    palette:['','....tttttt','..ttrrtttyt','.tttrrttyyt','.tttttttttT','.tuuttttvvT','.tuutt.tvvT','..tteetttT','...teeTTT','....TTT'],
     quill:['','','........ww','......wwvw','.....wvvw','....wvvw','...wwvw','...w.w','..w'],
     user:['','','....aaaa','...aaaaaa','...aaaaaA','...aaaaAA','....aAAA','..aaaaaaaa','.aaaaaaaaaA','.aaaaaaaAAA']};
   function pix(name,size){ var a=ART[name], n=12, g=[], x, y, s, body='';
@@ -65,6 +67,7 @@
     '<div class="am" id="am" hidden>'+
       '<button type="button" class="pill acct" id="apill" aria-haspopup="menu" aria-expanded="false" title="Your account">'+pix('user',18)+'<span class="lbl" id="aname"></span><span class="car" aria-hidden="true">&#9662;</span><i class="dot" id="qdot" hidden></i></button>'+
       '<div class="amenu" id="amenu" role="menu" hidden>'+
+        '<a role="menuitem" href="/#shop" data-shop="custom">'+pix('palette',18)+'Customize</a>'+
         '<a role="menuitem" href="/enemies.html" id="mmine">'+pix('skull',18)+'My enemies</a>'+
         '<a role="menuitem" href="/#shop" data-shop="prompts">'+pix('quill',18)+'My prompts</a>'+
         '<a role="menuitem" href="/#shop" data-shop="quests" id="mquests" hidden>'+pix('scroll',18)+'Quests<i class="dot" id="mqdot" hidden></i></a>'+
@@ -77,6 +80,7 @@
   box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','Shop');
   box.innerHTML='<div class="sc"><div class="sh"><div class="stb" id="stb" role="tablist" aria-label="Your things">'+
       '<button type="button" role="tab" data-tab="shop">'+pix('cart',18)+'<span>Shop</span></button>'+
+      '<button type="button" role="tab" data-tab="custom" hidden>'+pix('palette',18)+'<span>Customize</span></button>'+
       '<button type="button" role="tab" data-tab="prompts" hidden>'+pix('quill',18)+'<span>My prompts</span></button>'+
       '<button type="button" role="tab" data-tab="quests" hidden>'+pix('scroll',18)+'<span>Quests</span><i class="dot" id="tqdot" hidden></i></button>'+
             '<button type="button" role="tab" data-tab="account">'+pix('gear',18)+'<span>Settings</span></button></div>'+
@@ -86,9 +90,9 @@
 
   /* ---------- who is signed in, their Bloobs, their quests ---------- */
   var lastPoms=null, nameNow=null, questsOn=false, giftOn=false, giftLock=false, giftAsked=false, tabNow='shop';
-  /* the popup's tabs: My prompts for someone signed in, Quests once they're on; the lit one is the panel showing */
+  /* the popup's tabs: Customize and My prompts for someone signed in, Quests once they're on; the lit one is the panel showing */
   function tabsDraw(){ var n=name(); [].forEach.call(document.querySelectorAll('#stb [data-tab]'),function(b){ var k=b.getAttribute('data-tab');
-      if(k==='prompts') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
+      if(k==='prompts'||k==='custom') b.hidden=!n; if(k==='quests') b.hidden=!(n&&questsOn); b.setAttribute('aria-selected',k===tabNow?'true':'false'); }); }
   function name(){ var n=load('cdTokName'); return n&&load('cdTok')&&!load('cdGuest')?n:''; }
   function pomAnim(c){ var e=$('rpom'); e.classList.remove('pom-nudge','pom-got'); void e.offsetWidth; e.classList.add('pom-'+c); }
   function setPoms(n){ n=n|0; $('rnum').textContent=n.toLocaleString('en-US'); if(lastPoms!=null&&n>lastPoms) pomAnim('got'); lastPoms=n; }
@@ -123,7 +127,7 @@
   $('amenu').addEventListener('click',function(e){ if(e.target.closest('a')) closeMenu(); });
   /* signing out starts the page over, like the stream page does: the database forgets the token first (at most 2.5 s) */
   $('mout').addEventListener('click',function(){ var t=load('cdTok'); closeMenu();
-    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin'].forEach(drop);
+    ['cdTok','cdTokName','cdName','cdGuest','cdTwTok','cdTwLogin','cdTwChat'].forEach(drop);
     var go=function(){ location.reload(); }; if(!t){ go(); return; }
     Promise.race([rpc('logout_name',{q_token:t}).catch(function(){}),new Promise(function(r){ setTimeout(r,2500); })]).then(go); });
   /* the blueberry in the counter stirs a little now and then (Mott: very subtle) */
@@ -139,10 +143,10 @@
     n.textContent=t; n.style.borderColor=bad?'#c0453a':''; n.hidden=false; clearTimeout(note.t); note.t=setTimeout(function(){ n.hidden=true; },bad?12000:6000); }
 
   /* ---------- the popup ---------- */
-  var TABS=/^(shop|collection|prompts|quests|account|originals|gift)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
-  /* (one size for every tab, so the box never jumps as you move between them; only the Customize card grows it) */
+  var TABS=/^(shop|custom|collection|prompts|quests|account|originals|gift)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
+  /* (one size for every tab, so the box never jumps as you move between them; only the two Customize screens, your chatbox's and a card's, grow it) */
   /* (the welcome box is no tab: the popup goes bare for it, a see-through page with only the box, in the middle of the screen) */
-  function size(tab){ box.classList.toggle('big',tab==='originals'); box.classList.toggle('bare',tab==='gift'); if(tab!=='gift') giftLock=false; tabsDraw(); }
+  function size(tab){ box.classList.toggle('wide',tab==='originals'||tab==='custom'); box.classList.toggle('bare',tab==='gift'); if(tab!=='gift') giftLock=false; tabsDraw(); }
   /* a fresh frame on a tab. card: the prompt Originals should open on its Customize card (tab 'originals') */
   function frame(tab,card,connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
     fr.src='/404.html?lobby&tab='+tab+(card?'&card='+encodeURIComponent(card):'')+(connect?'&connect':'')+(connect==='bot'?'&allowbot':'');
@@ -167,7 +171,7 @@
     if(d.cd==='giftlock'){ giftLock=!!d.on&&tabNow==='gift'; return; }   /* (the box is open: nothing closes it until a look is picked) */
     if(d.cd==='close'){ giftLock=false; close(); return; }
     /* Originals opened or closed inside the popup: the box grows for it, and goes back */
-    if(d.cd==='big'){ box.classList.toggle('big',!!d.on); return; }
+    if(d.cd==='big'){ box.classList.toggle('wide',!!d.on); return; }   /* (the class is 'wide': the text pages' site.css has a .big of its own, which held the popup at 340 px) */
     /* the frame moved to another panel by itself (a link inside it) */
     if(d.cd==='at'){ if(TABS.test(String(d.tab||''))){ tabNow=String(d.tab); tabsDraw(); } return; }
     /* a look bought in the popup flies to the name menu, where My enemies lives (Mott 2026-12-06) */
@@ -189,9 +193,11 @@
   var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
   rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){});
   var twDone='', twWin=null, twGot=false;
-  function signIn(){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
+  /* (scope: channel:bot only since 2026-12-16, Mott "trim the scary sign in"; chat true = also typing in Twitch chat
+     from the site's own chat box, chat:read chat:edit, asked only from that box) */
+  function signIn(chat){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent('chat:read chat:edit channel:bot')+'&state='+st+'&force_verify=false';
+    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?'chat:read chat:edit channel:bot':'channel:bot')+'&state='+st+'&force_verify=false';
     var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
     save('cdTwState',st); save('cdTwBack','/'); save('cdTwPopup','1');
     try{ document.exitPointerLock(); }catch(e){}
@@ -214,7 +220,7 @@
   /* the small window was closed without a sign-in: say so once the viewer is back on this page */
   root.addEventListener('focus',function(){ var w=twWin; if(!w) return; var shut=true; try{ shut=w.closed; }catch(e){} if(!shut) return;
     setTimeout(function(){ if(twWin!==w) return; twWin=null; if(!twGot&&!name()) note('Twitch sign-in didn\'t finish. Press Sign in with Twitch to try again.',true); },2500); });
-  $('twin').addEventListener('click',function(e){ e.preventDefault(); signIn(); });
+  $('twin').addEventListener('click',function(e){ e.preventDefault(); if(root.__codeLink&&root.__codeLink()) return; signIn(); });   /* (the homepage's chat code link, while ?codelink is on) */
 
   root.CDBAR={open:open,close:close,signIn:signIn,name:name};
   /* (the names the play page and the popup page call) */

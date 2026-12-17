@@ -11,7 +11,9 @@
      inv_daily(q_name,q_token)        -> the same + got:[card, card with streak:true on day five]
      inv_send(q_code,q_name,q_token,q_thing) -> the same + points, request (the row to follow)
      inv_seen(q_name,q_token)         -> the NEW marks go
-   Every class and id here starts with iv: the page styles short names of its own. */
+   Every class and id here starts with iv: the page styles short names of its own.
+   Cards never stack (Mott 2026-12-15): the database counts copies of a thing (n), and the tray gives every copy its own
+   slot, keyed by a slot key (key) that stays with that copy while it is in the tray. */
 (function(root){
   'use strict';
   var SRC=document.currentScript&&document.currentScript.src||'/inv.js';
@@ -29,7 +31,7 @@
   var WORDS=[['banana',/banana|peel|slip/],['bees',/\bbees?\b|wasp|hornet|swarm/],['fog',/fog|mist|smoke|cloud/],['spikes',/spike|trap|thorn/],['anvil',/anvil|weight|crush/],['freeze',/freez|ice|frost|snow|blizzard/],
     ['storm',/storm|thunder|lightning|zap|shock/],['lightsout',/light|dark|blind|blackout/],['dizzy',/dizzy|spin|drunk|confus/],['quake',/quake|shake|tremor/],['tornado',/tornado|wind|twister|hurricane/],
     ['lava',/lava|fire|flame|burn|magma/],['piano',/piano/],['gravity',/gravity|flip|upside/],['meteor',/meteor|comet|asteroid|star/],['blackhole',/black ?hole|void|vortex/],['bomb',/./]];
-  var S={on:false,account:false,items:[],boxes:[],daily:{done:0,ready:false},sel:null,shown:undefined,busy:false,sending:false,nw:{},clicked:{},later:null,fall:null,skip:{},me:null,pop:false};
+  var S={on:false,account:false,items:[],boxes:[],daily:{done:0,ready:false},price:0,sel:null,shown:undefined,busy:false,sending:false,nw:{},clicked:{},seq:0,fresh:{},later:null,fall:null,skip:{},me:null,pop:false};
   var el={root:null,grid:null,dp:null,big:null,sl:null,tag:null,box:null,pop:null,fx:null};
   function $(s,p){ return (p||document).querySelector(s); }
   function esc(t){ return X.esc(t); }
@@ -39,7 +41,8 @@
   function rect(n){ return n.getBoundingClientRect(); }
   function live(){ return DEMO?demo.live:X.roomOpen!==false; }
   function need(){ return !DEMO&&X.twitchNeeded&&X.twitchNeeded(); }
-  function item(id){ for(var i=0;i<S.items.length;i++) if(S.items[i].thing===id) return S.items[i]; return null; }
+  function item(key){ for(var i=0;i<S.items.length;i++) if(S.items[i].key===key) return S.items[i]; return null; }
+  function copy(thing,not){ for(var i=0;i<S.items.length;i++) if(S.items[i].thing===thing&&S.items[i].key!==not) return S.items[i]; return null; }
   function cap(){ return (X.pts&&X.pts.cap)||1000; }
   function mv(n,ms,ease,o){ if(still){ n.style.transition='none'; for(var k0 in o) n.style[k0]=o[k0]; return Promise.resolve(); }
     n.style.transition=Object.keys(o).map(function(k){ return k.replace(/[A-Z]/g,function(c){ return '-'+c.toLowerCase(); })+' '+ms+'ms '+ease; }).join(','); for(var k in o) n.style[k]=o[k]; return wait(ms+40); }
@@ -51,9 +54,9 @@
     if(String(c.thing).indexOf('c:')!==0) return '<span class="iv-ico">'+X.pix('item',n)+'</span>';
     var w=String(c.name||'').toLowerCase(), i; for(i=0;i<WORDS.length;i++) if(WORDS[i][1].test(w)) return img(WORDS[i][0],n); return img('bomb',n); }
   function card(c,o){ o=o||{}; var g=Math.max(0,Math.min(4,c.grade|0)), nm=String(c.name||'');
-    return '<button type="button" class="iv-c" data-id="'+esc(c.thing)+'" data-n="'+(o.n||0)+'" style="--rc:'+RC[g]+'" aria-label="'+esc(nm)+', '+GN[g]+', '+(c.cost|0)+' Juice">'
+    return '<button type="button" class="iv-c" data-id="'+esc(c.key||c.thing)+'" style="--rc:'+RC[g]+'" aria-label="'+esc(nm)+', '+GN[g]+', '+(c.cost|0)+' Juice">'
       +'<span class="iv-gr">'+GN[g]+'</span><span class="iv-nm'+(nm.length>13?' iv-xs':nm.length>10?' iv-sm':'')+'"><span>'+esc(nm)+'</span></span><span class="iv-art">'+art(c,64)+'</span>'
-      +(o.n>1?'<b class="iv-x iv-num">x'+o.n+'</b>':'')+(o.nw?'<i class="iv-new">NEW</i>':'')
+      +(o.nw?'<i class="iv-new">NEW</i>':'')
       +'<span class="iv-oc">'+juice(24)+'<b class="iv-num">'+(c.cost|0)+'</b></span></button>'; }
   function liq(full){ var h='<span class="iv-liq'+(full?' iv-full':'')+'"><span class="iv-lv">'; [[14,0],[40,.5],[66,.2],[88,.8],[52,1]].forEach(function(b){ h+='<i class="iv-bb" style="left:'+b[0]+'%;animation-delay:'+b[1]+'s"></i>'; }); return h+'</span></span>'; }
 
@@ -73,6 +76,7 @@
     d.addEventListener('click',function(e){ var t=e.target, c=t.closest&&t.closest('.iv-grid .iv-c');
       if(t.closest('.iv-none')){ if(need()&&X.twConnect) X.twConnect(); return; }
       if(t.closest('.iv-send')){ send(); return; }
+      if(t.closest('.iv-buy')){ buy(); return; }
       if(c&&!S.busy){ pick(c.getAttribute('data-id')); } });
     $('.iv-tray',d).addEventListener('wheel',function(e){ var tr=e.currentTarget; if(tr.scrollWidth<=tr.clientWidth||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return; tr.scrollLeft+=e.deltaY; e.preventDefault(); },{passive:false});
     new MutationObserver(function(){ d.hidden=pacts.hidden; if(!d.hidden){ size(); ui(); } else slice(); }).observe(pacts,{attributes:true,attributeFilter:['hidden']});
@@ -102,21 +106,23 @@
   /* ================================================================ the tray */
   var lastSlots=0;
   function slots(){ if(!el.root) return; var tr=$('.iv-tray',el.root), z=parseFloat(el.root.style.getPropertyValue('--iz'))||1, n=Math.max(3,Math.floor((tr.clientWidth-12)/(132*z))); if(n!==lastSlots){ lastSlots=n; if(!S.busy) tiles(); } }
-  function tiles(){ var h='', n=Math.max(lastSlots||5,S.items.length), i, c;
-    for(i=0;i<n;i++){ c=S.items[i]; h+=c?card(c,{n:c.n,nw:S.nw[c.thing]}):'<span class="iv-emp"></span>'; }
+  function buyTile(){ if(!S.price) return ''; var no=!need()&&(X.pts?X.pts.n:0)<S.price;
+    return '<button type="button" class="iv-buy'+(no?' iv-no':'')+'" aria-label="Buy a random item box for '+S.price+' Juice"><span class="iv-gr">Random</span><span class="iv-nm"><span>Item Box</span></span>'
+      +'<span class="iv-art">'+img('daily',64)+'</span><span class="iv-oc">'+juice(24)+'<b class="iv-num">'+S.price+'</b></span></button>'; }
+  function tiles(){ var h=buyTile(), n=Math.max((lastSlots||5)-(h?1:0),S.items.length), i, c;
+    for(i=0;i<n;i++){ c=S.items[i]; h+=c?card(c,{nw:S.nw[c.key]}):'<span class="iv-emp"></span>'; }
     flip(function(){ el.grid.innerHTML=h; }); marks(); }
-  function marks(){ var n=X.pts?X.pts.n:0; [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var it=item(c.getAttribute('data-id')); c.classList.toggle('iv-sel',c.getAttribute('data-id')===S.sel); c.classList.toggle('iv-no',!!it&&it.cost>n); });
+  function marks(){ var n=X.pts?X.pts.n:0, bb=$('.iv-buy',el.grid); if(bb) bb.classList.toggle('iv-no',!need()&&n<S.price); [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var it=item(c.getAttribute('data-id')); c.classList.toggle('iv-sel',c.getAttribute('data-id')===S.sel); c.classList.toggle('iv-no',!!it&&it.cost>n); });
     var tab=$('#ptabs [data-pt="spawn"]'), dot=tab&&$('.iv-dot',tab), any=Object.keys(S.nw).length>0; if(tab&&any&&!dot){ dot=document.createElement('i'); dot.className='iv-dot'; tab.appendChild(dot); } else if(dot&&!any) dot.remove(); }
-  /* a tray that changed: the cards that stay glide to their new places, a new one pops in, a count that changed pops */
+  /* a tray that changed: the cards that stay glide to their new places, a new one pops in */
   function flip(render){ var old={}, first=!$('.iv-c',el.grid);
-    [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var r=rect(c); old[c.getAttribute('data-id')]={x:r.left,y:r.top,n:c.getAttribute('data-n')}; });
+    [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var r=rect(c); old[c.getAttribute('data-id')]={x:r.left,y:r.top}; });
     render(); if(still) return;
     [].forEach.call(el.grid.querySelectorAll('.iv-c'),function(c){ var o=old[c.getAttribute('data-id')], r=rect(c);
       if(!o){ if(!first) c.classList.add('iv-born'); return; }
       var dx=o.x-r.left, dy=o.y-r.top;
-      if(dx||dy){ c.style.transition='none'; c.style.transform='translate('+dx+'px,'+dy+'px)'; void c.offsetWidth; c.style.transition='transform .34s cubic-bezier(.3,1.2,.4,1)'; c.style.transform=''; setTimeout(function(){ c.style.transition=''; },360); }
-      if(o.n!==c.getAttribute('data-n')){ var x=$('.iv-x',c); if(x) x.classList.add('iv-pop'); } }); }
-  function pick(id){ S.sel=id; if(S.nw[id]){ delete S.nw[id]; S.clicked[id]=1; var c=$('.iv-c[data-id="'+id+'"] .iv-new',el.grid); if(c) c.remove(); if(!Object.keys(S.nw).length) api.seen().catch(function(){}); } ui(); }
+      if(dx||dy){ c.style.transition='none'; c.style.transform='translate('+dx+'px,'+dy+'px)'; void c.offsetWidth; c.style.transition='transform .34s cubic-bezier(.3,1.2,.4,1)'; c.style.transform=''; setTimeout(function(){ c.style.transition=''; },360); } }); }
+  function pick(id){ S.sel=id; if(S.nw[id]){ var it=item(id); delete S.nw[id]; if(it) S.clicked[it.thing]=1; var c=$('.iv-c[data-id="'+id+'"] .iv-new',el.grid); if(c) c.remove(); if(!Object.keys(S.nw).length) api.seen().catch(function(){}); } ui(); }
 
   /* ================================================================ what is shown beside the tray, and the Juice bar */
   function slice(){ if(!el.sl) return; var c=item(S.sel), n=X.pts?X.pts.n:0, k=cap(), show=!!c&&!S.sending&&live()&&S.on&&el.root&&!el.root.hidden&&!need(), ok=c&&c.cost<=n, a, w;
@@ -137,7 +143,7 @@
     if(S.sel!==S.shown){ S.shown=S.sel; [].forEach.call(el.big.children,function(o){ o.className='iv-c iv-out'; setTimeout(function(){ o.remove(); },still?0:180); });
       el.dp.classList.toggle('iv-empty',!c);
       if(c){ var d=document.createElement('div'); d.innerHTML=card(c); d=d.firstChild; d.classList.add('iv-in'); d.tabIndex=-1; el.big.appendChild(d);
-        inf.classList.add('iv-fade'); setTimeout(function(){ if(S.shown!==c.thing) return; var g=Math.max(0,Math.min(4,c.grade|0)); el.dp.style.setProperty('--rc',RC[g]); $('.iv-g',el.dp).textContent=GN[g]; $('.iv-n',el.dp).textContent=c.name||''; $('.iv-d',el.dp).textContent=c.text||''; nums(); inf.classList.remove('iv-fade'); },still?0:150); } }
+        inf.classList.add('iv-fade'); setTimeout(function(){ if(S.shown!==c.key) return; var g=Math.max(0,Math.min(4,c.grade|0)); el.dp.style.setProperty('--rc',RC[g]); $('.iv-g',el.dp).textContent=GN[g]; $('.iv-n',el.dp).textContent=c.name||''; $('.iv-d',el.dp).textContent=c.text||''; nums(); inf.classList.remove('iv-fade'); },still?0:150); } }
     else nums();
     boxDraw(); }
 
@@ -180,11 +186,11 @@
   function fixed(cls,html){ var d=document.createElement('div'); d.className=cls; d.innerHTML=html||''; document.body.appendChild(d); return d; }
   function send(){ var c=item(S.sel); if(S.busy||!c) return; if(need()){ if(X.twConnect) X.twConnect(); return; }
     if(!live()||!X.pts||c.cost>X.pts.n) return;
-    S.busy=true; var id=c.thing, card0={thing:c.thing,name:c.name,text:c.text,grade:c.grade,cost:c.cost,sprite:c.sprite,n:1}, big=$('.iv-c:not(.iv-out)',el.big), btn=$('.iv-send',el.dp), fill=document.getElementById('dpfill');
+    S.busy=true; var id=c.thing, key=c.key, next=copy(id,key), card0={thing:c.thing,name:c.name,text:c.text,grade:c.grade,cost:c.cost,sprite:c.sprite,n:1}, big=$('.iv-c:not(.iv-out)',el.big), btn=$('.iv-send',el.dp), fill=document.getElementById('dpfill');
     var call=api.send(id).then(function(r){ return {ok:r}; },function(e){ return {err:e}; });
     /* the small card leaves the tray the moment Send is clicked (Mott) */
-    var gc=$('.iv-c[data-id="'+id+'"]',el.grid); c.n--; delete S.nw[id];
-    if(c.n<1){ S.items.splice(S.items.indexOf(c),1); if(gc) gc.classList.add('iv-gone'); setTimeout(function(){ if(S.busy) tiles(); },still?0:260); } else tiles();
+    var gc=$('.iv-c[data-id="'+key+'"]',el.grid); delete S.nw[key];
+    S.items.splice(S.items.indexOf(c),1); if(gc) gc.classList.add('iv-gone'); setTimeout(function(){ if(S.busy) tiles(); },still?0:260);
     S.sending=true; var go=Promise.resolve();
     go=go.then(function(){ btn.classList.add('iv-press'); if(el.sl) el.sl.classList.add('iv-hot'); return wait(190); })
     .then(function(){ btn.classList.remove('iv-press'); if(el.sl) el.sl.classList.remove('iv-hot'); $('.iv-inf',el.dp).classList.add('iv-fade'); big.classList.remove('iv-in'); big.insertAdjacentHTML('beforeend',liq());
@@ -194,7 +200,7 @@
     .then(function(){ return call; })
     .then(function(r){ if(r.err) return back(r.err,big,card0);
       if(X.spent&&r.ok&&r.ok.request) X.spent(r.ok.request,card0.name,'drop');
-      return ship(card0,big).then(function(){ S.sending=false; S.busy=false; S.shown=undefined; if(!item(id)) S.sel=null; X.pmsg('"'+card0.name+'" is on its way. Watch the stream!','ok'); take(r.ok,true); }); })
+      return ship(card0,big).then(function(){ S.sending=false; S.busy=false; S.shown=undefined; take(r.ok,true); S.sel=next&&item(next.key)?next.key:null; ui(); X.pmsg('"'+card0.name+'" is on its way. Watch the stream!','ok'); }); })
     .catch(function(){ S.sending=false; S.busy=false; S.shown=undefined; refresh(); }); }
   /* it couldn't go: the juice runs back out of the card, the card is back in the tray, and the page says why */
   function back(err,big,c){ var e=String(err&&err.message||''), lv=$('.iv-lv',big); if(lv){ lv.style.transition='height .35s ease-in'; lv.style.height='0%'; }
@@ -227,11 +233,11 @@
     .then(end,function(){ end(); }); }
 
   /* ================================================================ boxes
-     A box that dropped on this chatter (or the welcome box) falls in over the middle of the stream and rests on its lower
-     edge until it is clicked. The daily box and its streak live behind the box in the top bar. */
+     A box that dropped on this chatter (or the welcome box) falls in over the middle of the stream and rests just inside its lower
+     edge (box and hint both on the stream, so nothing under the stream, such as the ad banner, is ever covered) until it is clicked. The daily box and its streak live behind the box in the top bar. */
   function host(){ var s=document.getElementById('stream'); if(s&&!s.hidden&&s.offsetParent){ var r=rect(s); if(r.height>80) return r; } return null; }
   function fallShow(){ if(S.fall||S.busy||S.pop||!S.on||need()||document.hidden) return; var b=null, i; for(i=0;i<S.boxes.length;i++) if(!S.skip[S.boxes[i].id]){ b=S.boxes[i]; break; } if(!b) return;
-    var ph=X.phone(), Z=ph?84:120, h=host(), x=h?h.left+h.width/2:root.innerWidth/2, y=h?h.bottom-Z*.62:Math.min(root.innerHeight*.3,220);
+    var ph=X.phone(), Z=ph?84:120, h=host(), x=h?h.left+h.width/2:root.innerWidth/2, y=h?h.bottom-Z-46:Math.min(root.innerHeight*.3,220);
     var f=fixed('iv-fall','<button type="button" aria-label="Open the item box">'+img('daily',Z)+'</button><span class="iv-hint">Click to open</span>'); S.fall={id:b.id,el:f};
     f.style.cssText='left:'+Math.round(x-Z/2)+'px;top:'+(-Z-40)+'px;width:'+Z+'px';
     wait(30).then(function(){ void f.offsetWidth; return mv(f,620,'cubic-bezier(.5,0,.9,.6)',{top:Math.round(y)+'px'}); })
@@ -245,6 +251,20 @@
     .catch(function(err){ var e=String(err&&err.message||''); S.skip[F.id]=1; F.open=false; S.busy=false; S.fall=null; f.remove();
       if(e!=='no box') X.pmsg(e==='nothing yet'?'The boxes are empty for now. Yours will wait.':(X.spendErr?X.spendErr(err):e),'bad'); refresh(); }); }
   function take0(j){ S.busy=false; take(j,true); S.busy=true; }
+  /* a box bought with Juice (Mott 2026-12-17): the tray's first tile rattles, bursts open, and the card flies out like
+     any box's. Same pool as every box: items and hazards, never looks. */
+  function buy(){ if(S.busy||!S.price) return; var b=$('.iv-buy',el.grid); if(!b) return;
+    if(need()){ if(X.twConnect) X.twConnect(); return; }
+    if((X.pts?X.pts.n:0)<S.price){ X.once(b,'no',450); X.once(document.getElementById('dpmeter'),'shake',450); if(X.outOfPower) X.outOfPower(); return; }
+    S.busy=true; b.classList.add('iv-shk'); b.disabled=true; var im=$('img',b), r0=rect(im);
+    api.buy().then(function(j){ var got=j&&j.got&&j.got[0]; if(j&&j.points!=null&&X.pts){ X.pts.n=j.points|0; X.drawPoints(); }
+      return wait(420).then(function(){ b.classList.remove('iv-shk'); im.src='data:image/png;base64,'+ART.dailyOpen; b.classList.add('iv-burst'); ring(r0.left+r0.width/2,r0.top+r0.height*.4,'#ffc93a',16,6); return wait(260); })
+      .then(function(){ return got?reveal(got,r0.left+r0.width/2,r0.top+r0.height*.3,j):take0(j); })
+      .then(function(){ S.busy=false; tiles(); ui(); flush(); }); })
+    .catch(function(err){ var e=String(err&&err.message||''); S.busy=false; b.classList.remove('iv-shk','iv-burst'); b.disabled=false; X.once(b,'no',450);
+      if(e==='not enough points'&&X.outOfPower) X.outOfPower();
+      else X.pmsg(e==='nothing yet'?'The boxes are empty for now. Try again later.':e==='room closed'?'Open a streamer\'s page to buy a box.':(X.spendErr?X.spendErr(err):e),'bad');
+      X.myPoints(); refresh(true); }); }
   /* a card out of a box: it rises from the box, holds a beat, then flies to its place in the tray */
   function reveal(c,x,y,j){ var g=Math.max(0,Math.min(4,c.grade|0)), ph=X.phone(), z=ph?1.1:1.5, f=fixed('iv-fly iv-rev',card(c)), w=120, h=156;
     f.style.cssText='display:block;z-index:520;left:'+(x-w/2)+'px;top:'+(y-h/2)+'px;transform-origin:50% 50%;transform:scale(.15);opacity:0;--rc:'+RC[g];
@@ -252,10 +272,10 @@
     var ty=Math.max(8+h*(z-1)/2,y-h*z*.75);
     return wait(30).then(function(){ void f.offsetWidth; return mv(f,360,'cubic-bezier(.3,1.5,.5,1)',{top:ty+'px',transform:'scale('+z+')',opacity:1}); })
     .then(function(){ f.classList.add('iv-glow'); return wait(1000); })
-    .then(function(){ f.classList.remove('iv-glow'); take0(j); S.nw[c.thing]=1; marks();
-      var tg=$('.iv-c[data-id="'+c.thing+'"]',el.grid), vis=tg&&!el.root.hidden&&el.root.offsetParent, to=vis?tg:$('#ptabs [data-pt="spawn"]')||el.box, q, s;
+    .then(function(){ f.classList.remove('iv-glow'); take0(j); var fk=S.fresh[c.thing]||(copy(c.thing)||{}).key; if(fk) S.nw[fk]=1; tiles();
+      var tg=fk&&$('.iv-c[data-id="'+fk+'"]',el.grid), vis=tg&&!el.root.hidden&&el.root.offsetParent, to=vis?tg:$('#ptabs [data-pt="spawn"]')||el.box, q, s;
       if(!to||!to.offsetParent) return mv(f,260,'ease-in',{opacity:0,transform:'scale('+(z*.8)+')'});
-      if(vis){ tg.classList.remove('iv-born'); var tr=tg.closest('.iv-tray'), a0=rect(tr), b0=rect(tg); if(b0.right>a0.right-8) tr.scrollLeft+=b0.right-a0.right+16; else if(b0.left<a0.left+8) tr.scrollLeft-=a0.left-b0.left+16; if(tg.getAttribute('data-n')==='1'||tg.getAttribute('data-n')==='0') tg.style.visibility='hidden'; }
+      if(vis){ tg.classList.remove('iv-born'); var tr=tg.closest('.iv-tray'), a0=rect(tr), b0=rect(tg); if(b0.right>a0.right-8) tr.scrollLeft+=b0.right-a0.right+16; else if(b0.left<a0.left+8) tr.scrollLeft-=a0.left-b0.left+16; tg.style.visibility='hidden'; }
       q=rect(to); s=vis?q.width/w:.25;
       return mv(f,500,'cubic-bezier(.5,0,.2,1)',{left:(q.left+q.width/2-w/2)+'px',top:(q.top+q.height/2-h/2)+'px',transform:'scale('+s+')',opacity:vis?1:.2})
       .then(function(){ if(vis) tg.style.visibility=''; ring(q.left+q.width/2,q.top+q.height/2,RC[g],12,5); }); })
@@ -299,9 +319,18 @@
   function take(j,mine){ if(!j||typeof j!=='object') return; if(!j.inv){ if(S.on){ S.on=false; mode(); } return; }
     if(S.busy){ S.later=j; return; }
     var was=S.on; S.on=true; S.account=!!j.account; build();
-    S.items=(j.items||[]).map(function(c){ if(c['new']&&!S.clicked[c.thing]) S.nw[c.thing]=1; return c; });
+    /* one slot per copy: a copy already in the tray keeps its key (and its place), a copy that is new to the tray gets a
+       new key, and is marked NEW when the database says so */
+    var had={}, out=[]; S.fresh={};
+    S.items.forEach(function(c){ (had[c.thing]=had[c.thing]||[]).push(c.key); });
+    (j.items||[]).forEach(function(c){ var keys=had[c.thing]||[], n=Math.max(1,c.n|0), i, k, o;
+      for(i=0;i<n;i++){ o={}; for(k in c) o[k]=c[k]; o.n=1;
+        if(i<keys.length) o.key=keys[i];
+        else { o.key='k'+(++S.seq); S.fresh[c.thing]=o.key; if(c['new']&&(keys.length||!S.clicked[c.thing])) S.nw[o.key]=1; }
+        out.push(o); } });
+    S.items=out;
     Object.keys(S.nw).forEach(function(k){ if(!item(k)) delete S.nw[k]; });
-    S.boxes=j.boxes||[]; S.daily=j.daily||{done:0,ready:false};
+    S.boxes=j.boxes||[]; S.daily=j.daily||{done:0,ready:false}; if(j.box_price!=null) S.price=j.box_price|0;
     if(j.points!=null&&mine&&X.pts){ X.pts.n=j.points|0; X.drawPoints(); }
     if(!was) mode(); tiles(); ui(); if(!S.pop) setTimeout(fallShow,was?300:1500); }
   function flush(){ var j=S.later; S.later=null; if(j&&!S.busy) take(j); }
@@ -318,6 +347,7 @@
     open:function(id){ if(DEMO) return demo.call('open',id); return X.rpc('inv_open',X.withTok({q_name:X.me,q_box:id})); },
     daily:function(){ if(DEMO) return demo.call('daily'); return X.rpc('inv_daily',X.withTok({q_name:X.me})); },
     send:function(id){ if(DEMO) return demo.call('send',id); return X.rpc('inv_send',X.withTok({q_code:X.room,q_name:X.me,q_thing:id})); },
+    buy:function(){ if(DEMO) return demo.call('buy'); return X.rpc('inv_buy_box',X.withTok({q_code:X.room||'',q_name:X.me})); },
     seen:function(){ if(DEMO) return Promise.resolve(true); return X.rpc('inv_seen',X.withTok({q_name:X.me})); }
   };
   /* ?inv=demo: a pretend inventory, nothing saved (?inv=demo&day=5 puts today on the streak day) */
@@ -325,12 +355,13 @@
     ['Thunderstorm','A cloud that follows and zaps.',2],['Lights Out','Every torch in the room dies.',2],['Tornado','Throws anything it touches.',3],['Earthquake','The whole room shakes apart.',3],['Meteor','Chat calls down the sky.',4]];
   var demo={data:null,live:true,items:[[0,3],[1,2],[3,2],[4,1],[6,1],[7,1]],boxes:[{id:1,kind:'welcome'}],daily:{done:(+((/[?&]day=(\d)/.exec(location.search)||[])[1]||3))-1,ready:true},bid:2,
     card:function(i,n,nw){ var p=POOL[i]; return {thing:'c:'+i,n:n,'new':!!nw,name:p[0],text:p[1],by:'chat',grade:p[2],cost:COST[p[2]]}; },
-    json:function(x){ var j={inv:true,account:true,items:demo.items.map(function(a){ return demo.card(a[0],a[1],a[2]); }),boxes:demo.boxes.slice(),daily:{done:demo.daily.done,ready:demo.daily.ready},points:X.pts.n,cap:1000}, k; for(k in (x||{})) j[k]=x[k]; return j; },
+    json:function(x){ var j={inv:true,account:true,items:demo.items.map(function(a){ return demo.card(a[0],a[1],a[2]); }),boxes:demo.boxes.slice(),daily:{done:demo.daily.done,ready:demo.daily.ready},points:X.pts.n,cap:1000,box_price:50}, k; for(k in (x||{})) j[k]=x[k]; return j; },
     give:function(i){ var a=demo.items.filter(function(q){ return q[0]===i; })[0]; if(a){ a[1]++; a[2]=1; } else demo.items.push([i,1,1]); },
     roll:function(streak){ var w=streak?[10,25,30,25,10]:[45,28,17,8,2], r=Math.random()*100, g=0, ids=[]; while(r>w[g]){ r-=w[g]; g++; } POOL.forEach(function(p,i){ if(p[2]===g) ids.push(i); }); return ids[Math.floor(Math.random()*ids.length)]; },
     call:function(what,a){ return new Promise(function(res,rej){ setTimeout(function(){ var i, it;
       if(what==='state') return res(demo.json());
       if(what==='open'){ demo.boxes=demo.boxes.filter(function(b){ return b.id!==a; }); i=demo.roll(false); demo.give(i); return res(demo.json({got:[demo.card(i,1,1)]})); }
+      if(what==='buy'){ if(X.pts.n<50) return rej(new Error('not enough points')); X.pts.n-=50; i=demo.roll(false); demo.give(i); return res(demo.json({got:[demo.card(i,1,1)]})); }
       if(what==='daily'){ if(!demo.daily.ready) return rej(new Error('come back tomorrow')); demo.daily={done:demo.daily.done+1,ready:false}; i=demo.roll(false); demo.give(i); var got=[demo.card(i,1,1)];
         if(demo.daily.done===5){ i=demo.roll(true); demo.give(i); it=demo.card(i,1,1); it.streak=true; got.push(it); } return res(demo.json({got:got})); }
       if(what==='send'){ i=+String(a).slice(2); it=demo.items.filter(function(q){ return q[0]===i; })[0]; if(!it) return rej(new Error('no item')); it[1]--; if(it[1]<1) demo.items.splice(demo.items.indexOf(it),1);

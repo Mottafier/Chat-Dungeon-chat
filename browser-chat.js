@@ -18,7 +18,11 @@
   CD.game = function(u){ game = u; };
   var cfg = { url: '', key: '' };
   var on = false, channel = '', seq = 0, waits = {}, misses = 0, looping = false, next = -1;
-  var gs = { open: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
+  var gs = { open: false, gate: false, roomFights: false, building: false, finale: '', frozen: false, chatOff: false, ended: false, call: '', run: 0, gun: 0, friends: 0 };
+  /* deaths seen this page (the game's "ended" turning on; with lives, a death is followed by a respawn in the same run).
+     Dying drops the roulette's pending pick and its window (Mott 2026-12-17: no spawn after a respawn, chat gets a
+     fresh window; a design already made is still saved, so the same words reuse it next time) */
+  var downs = 0;
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
   var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
@@ -26,9 +30,12 @@
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
+  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, CALL = 5, ENEMY_LISTEN = 30, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
   /* (TIMER 0: chat.py's timer_ticker starts the heads-up the moment the last pick is in, the call itself is the wait;
-     BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.) */
+     BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.
+     CALL, ENEMY_LISTEN: the ENEMY roulette is called on the game's screen, not by the bot (Mott, 2026-12-15: "we can't
+     rely on the bot"): CALL s of the game's "Chat, send your enemies!" popup, then ENEMY_LISTEN s of window, long enough
+     for viewers behind a stream delay. WARN and LISTEN are the clown's gun roulette, which still waits for the bot.) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
@@ -68,6 +75,22 @@
   }
   function load(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
   function store(k, v){ try{ if(v) localStorage.setItem(k, v); else localStorage.removeItem(k); }catch(e){} }
+  /* ---- chat code link (2026-12-16, Mott: link chat with no Twitch sign-in). The page's link popup (index.html) keeps
+     {login, key} in this tab's sessionStorage (cdCodeLink) once the server heard "!chatdungeon 1234" from the channel's
+     owner (creations.sql "Chat code link", twitch-bot link_wait). Such a link has no Twitch token, so its live check and
+     badges come from the twitch-bot function (the app's own token), and its stream key is the link's own (no access_key).
+     It ends when its key is refused (12 h, or unlinked elsewhere) or the owner or a mod types "!chatdungeon off". ---- */
+  function codeLink(ch){
+    try{ var j = JSON.parse(sessionStorage.getItem('cdCodeLink') || 'null');
+      if(j && /^[a-z0-9_]{3,25}$/.test(j.login || '') && /^cd_[0-9a-f]{20,80}$/.test(j.key || '') && (!ch || j.login === ch)) return j; }catch(e){}
+    return null;
+  }
+  function codeLinkEnd(why){
+    var had = codeLink(); try{ sessionStorage.removeItem('cdCodeLink'); }catch(e){}
+    if(!had) return; log('chat code link for #' + had.login + ' ended (' + why + ')');
+    if(typeof CD.onLinkEnd === 'function') try{ CD.onLinkEnd(why, had.login); }catch(e){ log('onLinkEnd: ' + e); }
+  }
+  CD.codeLink = function(){ return codeLink(); };
 
   function chatterOnly(text, replyTo){
     var s = String(text || '').trim();
@@ -193,6 +216,13 @@
   }
   /* this channel's and everyone's badges before the first line comes in (so it already has its pictures) */
   function badgePrefetch(ch){
+    if(codeLink(ch)){ emoteLoad('');   /* (a code link has no token: the function asks Twitch for the badges) */
+      keyed('twitch-bot', { action: 'badges' }, 15000).then(function(r){ if(!r || !r.ok) return;
+        var ok = function(u){ return /^https:\/\/static-cdn\.jtvnw\.net\/badges\/v1\/[0-9a-fA-F-]{8,64}\/[1-3]$/.test(u); }, pick = function(m){ var o = {}; Object.keys(m || {}).forEach(function(k){ if(ok(m[k])) o[k] = m[k]; }); return o; };
+        badgeSets.global = pick(r.global); badgeAsked.global = 1;
+        if(/^\d+$/.test(r.room_id || '')){ badgeSets[r.room_id] = pick(r.channel); badgeAsked[r.room_id] = 1; emoteLoad(r.room_id); }
+        log('badges for this channel (code link): ' + Object.keys(badgeSets[r.room_id] || {}).length); });
+      return; }
     badgeLoad('global'); emoteLoad('');
     var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
     clientId(tok).then(function(cid){ if(!cid) return;
@@ -224,7 +254,7 @@
   }
   function ask(msg, ms){
     return askOnce(msg, ms).then(function(r){
-      if(r && r.paused){ pausedAt = Date.now(); return sleep(500).then(function(){ return on ? ask(msg, ms) : null; }); }
+      if(r && r.paused){ pausedAt = Date.now(); return sleep(500).then(function(){ return on || ghost ? ask(msg, ms) : null; }); }
       if(r) note(r);
       return r;
     });
@@ -234,9 +264,11 @@
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
+    gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
+    if(r.ended && !gs.ended) downs++;
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
-    if((r.questEvents && r.questEvents.length) || killsLeft.length || guardsLeft.length) killNote(r.questEvents);
+    if((r.questEvents && r.questEvents.length) || killsLeft.length) killNote(r.questEvents);
     var first = r.runFirstId | 0;
     if(first > gs.run){ var had = gs.run; gs.run = first; if(had) newRun(); }
     if(r.prints && r.prints.length) printNote(r.prints);
@@ -465,7 +497,8 @@
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
   function paused(){ return Date.now() - pausedAt < 2000; }
-  function canCall(){ return on && gs.open && !paused() && !gs.ended && !gs.roomFights && !gs.finale && !gs.frozen && !gs.chatOff && gs.call === 'normal' && Date.now() >= offUntil; }
+  function clear(){ return gs.open && !paused() && !gs.ended && !gs.roomFights && !gs.finale && !gs.frozen && !gs.chatOff && gs.call === 'normal' && Date.now() >= offUntil; }
+  function canCall(){ return on && clear(); }
 
   /* ---- the cloud: stream key, designer, bot ---- */
   function headers(){ var h = { 'Content-Type': 'application/json', apikey: cfg.key }; if(cfg.key.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + cfg.key; return h; }
@@ -477,6 +510,8 @@
   }
   function keyName(ch){ return 'cdStreamKey:' + (ch || channel); }
   function streamKey(fresh, ch){
+    var cl = codeLink(ch || channel);
+    if(cl){ if(!fresh) return Promise.resolve(cl.key); codeLinkEnd('key refused'); return Promise.resolve(''); }   /* (a code link's key can't be made again here) */
     var k = load(keyName(ch)); if(k && !fresh) return Promise.resolve(k);
     var tw = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tw)) return Promise.resolve('');
     if(keyWait) return keyWait;   /* (one ask at a time: calls made together, as several printers' reads, share it) */
@@ -524,12 +559,14 @@
           ' (made for app ' + j.client_id + ', scopes ' + (j.scopes || []).join(' ') + '): it can still post if it is a mod there');
     });
   }
-  function botRefused(r){ return r && (r.error === 'not allowed' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
+  function botRefused(r){ return r && (r.error === 'not allowed' || r.error === 'refused' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
   function bot(line, seconds, until){
-    /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds */
+    /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds.
+       Never while the channel is not live (Mott 2026-12-15: "the chatbot doesnt work unless live"). */
+    if(!liveOk()) return Promise.resolve(false);
     return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
       if(r.ok){ log('bot posted "' + line + '" in #' + channel); botTell('ok'); return true; }
-      if(botRefused(r)) botTell(grantOk === false ? 'grant' : 'refused');
+      if(botRefused(r)) botTell(codeLink(channel) ? 'vip' : grantOk === false ? 'grant' : 'refused');   /* (a code link: only VIP gets the bot past chat modes) */
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
       report(botRefused(r) ? 'bot_refused' : 'bot_failed', 'bot line "' + line + '": ' + (r.error || (r.wait > 0 ? 'no free slot (Twitch\'s shared limit)' : 'status ' + r.status)) +
              (r.reason ? ' (' + r.reason + ')' : '') + (botRefused(r) ? (grantOk === false ? '; this sign-in lacks channel:bot, sign in again' : '; not allowed in this channel') : ''));
@@ -538,7 +575,7 @@
       return false;
     });
   }
-  function banner(kind, seconds, gun){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
+  function banner(kind, seconds, gun, noChat){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
   /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
      "Roulette is open. Tap one to enter." and counts down */
   function phase(kind, seconds){ var k = load(keyName()); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
@@ -550,7 +587,7 @@
      cloud designer makes it and a "spawn" grant brings it in. No idea: pool_draw [] burns the box, next window in 45 s. */
   /* waits ms of game time: the clock holds while the pause menu is open (the game's own banner holds too) */
   function rest(ms, run, stop){ var end = Date.now() + ms, last = Date.now();
-    return (function wait(){ if(gs.run !== run || !on || (stop && stop())) return Promise.resolve(false); var now = Date.now(); if(paused()) end += now - last; last = now;
+    return (function wait(){ if(gs.run !== run || !(on || ghost) || (stop && stop())) return Promise.resolve(false); var now = Date.now(); if(paused()) end += now - last; last = now;
       if(now >= end) return Promise.resolve(true);
       return sleep(250).then(wait); })(); }
   function never(){ return false; }   /* (chat.py's bot never waits its turn in timer mode: pool_can_call needs room fights) */
@@ -558,7 +595,35 @@
      not on a timer of our own. GO waits its turn on the shared bot budget (Twitch: 20 lines / 30 s for ALL channels,
      public.bot_slot keeps it) for up to OPEN_WAIT s; the heads-up never waits. */
   var lastGo = '';
-  async function windowOpen(run, gun){
+  /* The ENEMY roulette runs on the game's own clock. The game shows its call for CALL s (pool_window warn), then the
+     window is open for ENEMY_LISTEN s (open), then closed. Nothing waits for the bot: channels in followers-only or
+     phone-verified mode drop its lines, and the game's screen is the cue. The bot's GO is still posted where it can be,
+     once, as an extra (never retried: a late "30 seconds!" would be wrong). Lines count from the moment the call
+     shows, so a viewer with no delay who types during the call is in the draw. */
+  /* noChat: nobody's chat is read in this window, and the game's box says why instead of showing chats ('unlinked':
+     no Twitch chat linked, "No chat linked"; 'offline': linked but not live, "Must be live to read chat"). The call
+     and the countdown run all the same (Mott 2026-12-15); the bot stays quiet and the draw is empty. */
+  async function enemyWindow(run, noChat){
+    var d = downs, died = function(){ return downs !== d; }, stop = function(){ return gunWanted() || died(); }, called = Date.now(), up = function(){ return on || ghost; };
+    banner('warn', CALL, false, noChat);
+    if(!await rest(CALL * 1000, run, stop)){ if(died()) diedIn(noChat); return null; }
+    while(up() && gs.run === run && paused()) await sleep(250);   /* (no window into a paused game) */
+    if(!up() || gs.run !== run || gs.ended || died()){ if(gs.ended || died()) diedIn(noChat); return null; }   /* (died during the call) */
+    if(stop()) return null;
+    if(noChat) lastGo = 'nobody\'s chat was read (' + noChat + ')';
+    else {
+      bot('open', ENEMY_LISTEN, never).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
+      lastGo = 'opened on the game\'s clock';
+    }
+    banner('open', ENEMY_LISTEN, false, noChat);
+    if(!await rest(ENEMY_LISTEN * 1000, run, stop)){ if(died()) diedIn(noChat); return null; }
+    banner('closed', 0, false, noChat);
+    return called;
+  }
+  /* the streamer died while the window was up: it's dropped, its lines never read (the next window is a fresh one) */
+  function diedIn(noChat){ log('window dropped: the streamer died during it'); banner('closed', 0, false, noChat); }
+  async function windowOpen(run, gun, noChat){
+    if(!gun) return enemyWindow(run, noChat);
     /* gun: the clown's GUN ROULETTE, the same window with the bot's gun lines and the game's gun skin. An enemy window
        is called off midway (null) the moment the clown sells a spin: the gun roulette goes first. */
     var stop = gun ? null : gunWanted;
@@ -604,6 +669,12 @@
   function noteWin(words, now){
     var k = winKey(words); if(!k) return;
     now = now || Date.now(); var wins = recentWins(now); wins[k] = now;
+    store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
+  }
+  /* a pick dropped by a death never spawned: its words don't rest, chat can send them again in the next window */
+  function forgetWin(words){
+    var k = winKey(words); if(!k) return;
+    var wins = recentWins(); delete wins[k];
     store('cdRecentWins:' + channel.toLowerCase(), JSON.stringify(wins));
   }
   /* Repeat winners (Mott 2026-12-11): the chatter who won the last roulette has half the odds of any other entry
@@ -711,14 +782,19 @@
       if(w.length > 1 && w.length <= 60 && lw !== low.trim() && low.indexOf(lw) >= 0 && words.length < HIGHLIGHT_MAX && words.indexOf(w) < 0) words.push(w); });
     if(words.length) ask({ type: 'highlight', id: line.id, words: words });
   }
-  async function spawn(pick, others, run){
-    var began = false, giveUp = Date.now() + 60000;
-    while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run){
+  /* d: downs when the pick's window opened. A death since then drops the pick: before the game took it, it is never
+     designed; once it is being designed, the design still finishes and is saved (the same words reuse it), but it
+     never spawns, not even after the respawn */
+  async function spawn(pick, others, run, d){
+    var began = false, giveUp = Date.now() + 60000, died = function(){ return downs !== d; };
+    while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run && !died()){
       var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly });
       if(b && b.ok){ began = true; break; }
       if(b && b.stale) break;
       await sleep(2000);
     }
+    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn');
+      if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); return; }
     if(!began){ report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
        is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
@@ -728,7 +804,9 @@
     var r = await keyed('design-enemy', body, 150000);
     if(stale(pick.id) || gs.run !== run) return;
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
-    if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
+    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn';
+      log('pick dropped: the streamer died while "' + pick.words + '" was designed' + (r.ok && r.design ? ' (the design is saved for next time)' : '')); }
+    else if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       var won = pick.test ? null : await promptWon(pick, r.creation_id, body.text);
       if(stale(pick.id) || gs.run !== run) return;
       /* (own: the winner owns it. The game knows display names only, so it's told here, and a winner's own card never
@@ -752,24 +830,16 @@
   /* a roulette enemy killed the streamer (the game's questEvents "kill_streamer" carries the grant's words when the
      prompt has an owner): one kill for its prompt (creations.sql prompt_kill: First Blood, Slayer) */
   /* (the game sends each event once, so a kill whose call fails is kept and tried again, at most every 30 s and 5 times) */
-  /* Guardians (Mott 2026-12-14): database enemies that woke in a fight room he walked into (the game's questEvents
-     "guardian_used" carries each one's creation id): a use of each one's prompt (creations.sql prompt_guardian; the
-     same prompt counts once per stream in 20 minutes). With no stream key nothing counts. */
-  var killsLeft = [], killAt = 0, guardsLeft = [], guardAt = 0;
+  var killsLeft = [], killAt = 0;
   function killNote(events){
     var k = load(keyName()); if(!k) return;
     (events || []).forEach(function(e){
-      if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 });
-      if(e && e.what === 'guardian_used' && +e.creation > 0) guardsLeft.push({ id: Math.floor(+e.creation), tries: 0 }); });
+      if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 }); });
     var fresh = !!(events && events.length);
     if(killsLeft.length && (fresh || Date.now() >= killAt)){
       var rows = killsLeft.splice(0, 50); killAt = Date.now() + 30000;
       rpc('prompt_kill', { stream_key: k, rows: rows.map(function(r){ return { text: r.text }; }) }).then(function(n){
         if(n == null) killsLeft = rows.filter(function(r){ return ++r.tries < 5; }).concat(killsLeft); }); }
-    if(guardsLeft.length && (fresh || Date.now() >= guardAt)){
-      var ids = guardsLeft.splice(0, 20); guardAt = Date.now() + 30000;
-      rpc('prompt_guardian', { stream_key: k, q_ids: ids.map(function(r){ return r.id; }) }).then(function(n){
-        if(n == null) guardsLeft = ids.filter(function(r){ return ++r.tries < 5; }).concat(guardsLeft); }); }
   }
 
   /* ---- the clown's GUN ROULETTE (chat.py gun_roulette, keep in step; the game: World/ClownGuns.cs) ----
@@ -858,18 +928,22 @@
       }
       if(!go) break;
       next = -1;
-      if(!await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
+      /* linked but not live: the window runs with nobody read (no key asked, no bot line, an empty draw) */
+      var dead = !gunWanted() && !liveOk();
+      if(!dead && !await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
       if(gunWanted()){ await gunRoulette(run); continue; }
-      var opened = await windowOpen(run);
+      var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '');
       if(gs.run !== run) continue;
       if(opened === null){ if(gunWanted()) await callOff(); continue; }
       while(on && gs.building && gs.run === run && !gunWanted()) await sleep(250);
       if(gunWanted()){ await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
-      var w = await readWindow(opened, run);
+      var w = dead ? { pick: null } : await readWindow(opened, run);
       if(gs.run !== run) continue;
+      if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read');
+        ask({ type: 'grant', id: w.pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); await ask({ type: 'pool_draw', ids: [] }); continue; }
       if(!w.pick){ await ask({ type: 'pool_draw', ids: [] }); await rest(QUIET * 1000, run); continue; }
       next = -2;
-      await spawn(w.pick, w.others, run);
+      await spawn(w.pick, w.others, run, d);
       await sleep(2000);
       var giveUp = Date.now() + BUILD_WAIT * 1000;
       while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);   /* (the clown's spin doesn't wait for the spawn) */
@@ -878,7 +952,7 @@
   }
   function pollLoop(){
     if(!on) return;
-    ask({ type: 'poll', nextSpawn: next, twitch: 1, label: channel }, 3000).then(function(r){
+    ask({ type: 'poll', nextSpawn: next, twitch: 1, live: liveOk() ? 1 : -1, label: channel }, 3000).then(function(r){
       misses = r ? 0 : misses + 1;
       if(r) gs.open = true; else if(misses >= 4){ if(gs.open && readLock().tab === TAB) report('game_quiet', 'the game stopped answering the page (frozen, crashed, reloading or a tab in the background)'); gs.open = false; }
       if(readLock().tab === TAB) reportFlush();
@@ -886,6 +960,55 @@
       setTimeout(pollLoop, 1000);
     });
   }
+
+  /* ---- playing with no Twitch chat linked (Mott 2026-12-15: "letting the streamer play the game and open the door
+     without twitch... if no chat is linked, it should say like 'No chat linked' and that's IT") ----
+     The page turns this on while someone plays signed out (CD.ghost). The game still hears from the page every second
+     (poll with twitch -1, live -1: no chat linked), and the roulette's call and countdown run on the same clock as a
+     linked game's, but nothing is read, nothing is drawn and no bot posts: each window is an empty one whose box says
+     "No chat linked". CD.start (a chat got linked) ends it. */
+  var ghost = false, ghostSeq = 0, ghosting = false;
+  function ghostPoll(mine){
+    if(!ghost || mine !== ghostSeq) return;
+    ask({ type: 'poll', nextSpawn: next, twitch: -1, live: -1, label: '' }, 3000).then(function(r){
+      if(!ghost || mine !== ghostSeq) return;
+      misses = r ? 0 : misses + 1;
+      if(r) gs.open = true; else if(misses >= 4) gs.open = false;
+      setTimeout(function(){ ghostPoll(mine); }, 1000);
+    });
+  }
+  async function ghostLoop(){
+    while(ghost){
+      if(!gs.open || gs.roomFights){ next = -1; await sleep(500); continue; }
+      var run = gs.run, calm = 0, last = Date.now(), go = false;
+      while(ghost){
+        var now = Date.now();
+        if(gs.frozen && calm) calm += now - last;
+        last = now;
+        if(gs.run !== run){ run = gs.run; calm = 0; }
+        if(gs.building || !clear()){ calm = 0; next = gs.building ? -2 : -1; }
+        else { calm = calm || now; var left = Math.max(TIMER, gap) * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
+        await sleep(250);
+      }
+      if(!go) break;
+      next = -1;
+      var opened = await enemyWindow(run, 'unlinked');
+      if(gs.run !== run || opened === null) continue;
+      await ask({ type: 'pool_draw', ids: [] });   /* (also when a chat got linked mid-window: the box is never left open) */
+      if(ghost) await rest(QUIET * 1000, run);
+    }
+    ghosting = false;
+  }
+  CD.ghost = function(yes){
+    yes = !!yes && !on;
+    if(yes === ghost) return;
+    ghost = yes; ghostSeq++;
+    if(!ghost){ if(!on) gs.open = false; return; }
+    misses = 0; gs.open = false;
+    log('no Twitch chat linked: the game plays on, the roulette reads nobody');
+    ghostPoll(ghostSeq);
+    if(!ghosting){ ghosting = true; ghostLoop(); }
+  };
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
   function heard(user, color, badges, text, emotes, replyTo, wish, test, login){
@@ -896,8 +1019,10 @@
       if(!r || !r.ok || !r.id) return r;
       if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
         if(r.starWish) return r;
-        if(wish) genieWish(r.id, user, text); else ask({ type: 'genie_talk', user: user, id: r.id });
-        return r;
+        if(wish){ genieWish(r.id, user, text); return r; }
+        /* anything else a genie (any friend standing for its chatter) says is plain chat: the dots go, and it can go into
+           the roulette like anyone's line (Mott 2026-12-15: chatters with an avatar in the game still send ideas) */
+        ask({ type: 'genie_talk', user: user, id: r.id });
       }
       if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
@@ -917,7 +1042,15 @@
      are chat (the roulette may read them in a window), spawn cards are built by the cloud designer, drops and the genie
      go straight in. What the browser can't do yet (team sends, random items without a pick, weapon cards) is answered
      "not yet", which refunds the viewer. Only the tab holding the roulette lock does this. */
-  var room = '', roomAt = 0, liveAt = 0, live = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
+  var room = '', roomAt = 0, liveAt = 0, live = false, liveNow = false, doorWas = false, looping2 = false, sawLiveAt = 0, peopleAt = 0;
+  /* Chat is read only while the channel is LIVE on Twitch (Mott 2026-12-15: "just don't read their chat at all if not
+     currently live. they can continue playing game tho"): chatLive is Twitch's OWN answer (or the owner's channel),
+     never the room's grace, which only keeps the room listed. It turns on with one "live" answer and off only after
+     two answers in a row that aren't "live" (Helix has called a live stream offline before, licky_t 2026-12-08: one
+     bad answer mustn't kill a live roulette; while in doubt Twitch is asked again after 15 s). Not live: no line goes
+     into the game, the bot posts nothing, and the roulette's windows run empty with "Must be live to read chat". */
+  var chatLive = false, offRow = 0;
+  function liveOk(){ return chatLive; }
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
@@ -927,15 +1060,17 @@
   }
   /* Twitch's own answer: is this channel live? Helix wants the Client-Id the sign-in token was made for, so it comes
      from Twitch's token check (oauth2/validate), never a guess (the site's app id can change: twitch_app). */
-  var tokCid = '', tokCidFor = '';
+  var tokCid = '', tokCidFor = '', tokLogin = '';
   function clientId(tok){
     if(tokCidFor === tok && tokCid) return Promise.resolve(tokCid);
     return fetch('https://id.twitch.tv/oauth2/validate', { headers: { Authorization: 'OAuth ' + tok } })
       .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if(j && j.client_id){ tokCid = String(j.client_id); tokCidFor = tok; store('cdTwCid', tokCid); return tokCid; }
+      .then(function(j){ if(j && j.client_id){ tokCid = String(j.client_id); tokCidFor = tok; tokLogin = String(j.login || '').toLowerCase(); store('cdTwCid', tokCid); return tokCid; }
         log('Twitch sign-in token was refused (sign in with Twitch again)'); return ''; }, function(){ return ''; });
   }
   function isLive(){
+    if(codeLink(channel)) return keyed('twitch-bot', { action: 'live' }, 10000).then(function(r){   /* (no token: the app's own) */
+      if(r && r.ok) return !!r.live; log('Twitch live check failed: ' + ((r && (r.error || r.status)) || 'no answer')); return null; });
     var tok = load('cdTwTok');
     if(!/^[A-Za-z0-9]+$/.test(tok)) return Promise.resolve(null);   /* (can't ask Twitch: null = unknown) */
     return clientId(tok).then(function(cid){
@@ -945,6 +1080,14 @@
         .then(function(j){ return j ? !!(j.data && j.data.length) : null; }, function(e){ log('Twitch live check failed: ' + e); return null; });
     });
   }
+  /* Mott's own stream is the one exception (Mott 2026-12-15: "so i can still !open my door without being live but no
+     one else can"): his channel, read with a sign-in Twitch itself says is his (the site: signed in as mottafierr) or the
+     ChatDungeonio bot's (his PC: Tools/chat_node/host.js asks with the bot's login). Only the door: his room still opens
+     only while Twitch says live. */
+  var OWNER = 'mottafierr', OWNER_BOT = 'chatdungeonio';
+  /* (2026-12-16, Mott: "make it so my channel mottafierr can always bypass the having to be live thing". A chat linked by
+     its name has no sign-in to check, so his channel linked that way counts as his too.) */
+  function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT || !!codeLink(channel)); }
   function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
@@ -952,7 +1095,19 @@
       await sleep(2000);
       if(!on) break;
       var want = gs.open && !gs.chatOff && leader();
-      if(want && Date.now() - liveAt > 60000){ liveAt = Date.now(); var was = live, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+      /* The first door opens on chat's "!open" only while the channel is live (Mott 2026-12-15): liveNow is Twitch's
+         LAST answer alone, true only on "live" (an error or "not live" is false; the room's grace below never counts).
+         Every tab whose game has the door waiting asks, roulette lock or not, chat switched off or not, every 15 s so a
+         stream that just went live isn't kept waiting. */
+      var door = gs.open && gs.gate;
+      if(door && !doorWas) liveAt = 0;   /* (a door that just locked, a new run's: asks at once, never on an old answer) */
+      doorWas = door;
+      if(gs.open && Date.now() - liveAt > (!chatLive || offRow ? 15000 : 60000)){ liveAt = Date.now(); var was = live, wasNow = liveNow, got = await isLive(), now = Date.now(), talking = now - peopleAt < 600000;
+        liveNow = got === true || ownerDoor();
+        if(liveNow){ offRow = 0; if(!chatLive) log('#' + channel + ' is live: chat is read'); chatLive = true; }
+        else if(++offRow >= 2){ if(chatLive) log('#' + channel + ' is not live (two answers in a row): chat is not read'); chatLive = false; }
+        if(!want){ if(liveNow !== wasNow) log(liveNow ? '#' + channel + (got === true ? ' is live on Twitch' : ' is the owner\'s') + ': the first door listens for !open' : 'Twitch says #' + channel + ' is not live (or could not be asked): the first door waits'); }
+        else {
         /* A room OPENS only on Twitch's own "live" answer (Mott 2026-12-08: a friend who never went live was featured,
            because "can't ask Twitch" and the ChatDungeonio bot's own lines counted as live). Once open, one bad answer
            can't close it (2026-12-08 Helix said "not live" mid-stream for licky_t): it stays while Twitch said live in
@@ -961,7 +1116,7 @@
         live = got === true || (!!room && now - sawLiveAt < 1800000 && (now - sawLiveAt < 600000 || talking));
         if(live !== was || got !== true) log(got === true ? '#' + channel + ' is live on Twitch'
           : (got === null ? 'could not ask Twitch if #' + channel + ' is live' : 'Twitch says #' + channel + ' is not live')
-            + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); }
+            + (live ? ': its open room stays open for now' : room ? ': room closes' : ': no room until Twitch says live')); } }
       if(room && (!want || !live)){ closeRoom(); continue; }
       if(!want || !live) continue;
       var k = await streamKey(false);
@@ -976,6 +1131,7 @@
       if(room){ await takeSends(k); }
     }
     closeRoom();
+    liveNow = false; doorWas = false; chatLive = false; offRow = 0;
     looping2 = false;
   }
   /* ---- who chatted and what spawned, for the owner's dashboard (chat.py note_chatter / chatters_flush and feed_note /
@@ -1131,6 +1287,8 @@
     ch = String(ch || '').toLowerCase();
     if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return;
     if(on && channel === ch) return;
+    ghost = false; ghostSeq++;
+    if(channel !== ch){ chatLive = false; offRow = 0; liveAt = 0; }
     channel = ch; on = true; misses = 0; gs.open = false;
     badgePrefetch(ch);
     grantCheck(ch);
@@ -1142,9 +1300,19 @@
   CD.stop = function(){ letGo(); on = false; gs.open = false; for(var k in waits){ var w = waits[k]; delete waits[k]; w(null); } };
   /* one Twitch line from the bar's socket: tags (IRC tags), login, text */
   CD.line = function(tags, login, text){
-    if(!on || !(game || window.unityInstance) || !bridgeUp) return;
+    if(!on) return;
+    /* "!chatdungeon off" from the channel's owner (user-id = room-id) or one of its mods, not a Shared Chat line from
+       another room: a code link ends (the server drops its key; the bot says so). Exact text, never read otherwise. */
+    if(tags && String(text || '').replace(/[\u{E0000}\u034F]/gu, '').trim().toLowerCase().replace(/\s+/g, ' ') === '!chatdungeon off' && codeLink(channel)){
+      var room = tags['room-id'] || '', src = tags['source-room-id'] || '';
+      if(/^\d+$/.test(room) && (!src || src === room) && (tags['user-id'] === room || /(^|,)(moderator|broadcaster)\//.test(tags.badges || ''))){
+        log('!chatdungeon off from ' + login);
+        keyed('twitch-bot', { action: 'unlink' }, 15000).then(function(r){ if(!r || !r.ok) log('unlink: ' + ((r && (r.error || r.status)) || 'no answer')); codeLinkEnd('off'); });
+        return; } }
+    if(!(game || window.unityInstance) || !bridgeUp) return;
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
+    if(!liveOk() && !(tags && tags['cd-test'] === '1')) return;   /* (not live: chat isn't read at all; the PC's own test chat still is) */
     if(BOTS[login]) return;
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     noteChatter(login, 'twitch');
@@ -1162,15 +1330,15 @@
      (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */
   function untag(v){ return String(v || '').replace(/\\(s|:|\\)/g, function(m, c){ return c === 's' ? ' ' : c === ':' ? ';' : '\\'; }); }
   CD.notice = function(tags){
-    if(!on || !bridgeUp || !gs.open || !tags || tags['msg-id'] !== 'raid') return;
+    if(!on || !bridgeUp || !gs.open || !liveOk() || !tags || tags['msg-id'] !== 'raid') return;
     var user = untag(tags['msg-param-displayName'] || tags['display-name'] || tags['msg-param-login'] || tags.login || '');
     var viewers = parseInt(tags['msg-param-viewerCount'], 10) || 1;
     log('RAID: ' + user + ' with ' + viewers + ' viewer(s)');
     ask({ type: 'raid', user: user, color: tags.color || '#E8B04A', viewers: viewers }).then(function(r){ if(!r || !r.ok) log("raid: the game didn't take it (" + ((r && r.message) || 'no reply') + ')'); });
   };
-  CD.part = function(login){ if(on && bridgeUp && gs.open && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
+  CD.part = function(login){ if(on && bridgeUp && gs.open && liveOk() && login) ask({ type: 'part', user: String(login).toLowerCase() }, 2000); };
   /* the signed-in streamer's stream key, for daily.js (the Daily Dungeon's lives): the same key and the same one-a-minute
      ask as the roulette's, so the two never take each other's key away. fresh: the old one was refused. */
   CD.streamKey = function(ch, fresh){ ch = String(ch || '').toLowerCase(); if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return Promise.resolve(''); return streamKey(!!fresh, ch); };
-  CD.state = function(){ return { on: on, channel: channel, game: gs, waiting: pool.length, next: next }; };
+  CD.state = function(){ return { on: on, ghost: ghost, live: liveOk(), channel: channel, game: gs, waiting: pool.length, next: next }; };
 })();
