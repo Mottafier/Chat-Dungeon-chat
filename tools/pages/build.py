@@ -9,7 +9,7 @@ import html, json, pathlib, re
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
-NAV = [("how", "/how-to-play.html", "How to play"), ("enemies", "/enemies.html", "Enemies"),
+NAV = [("how", "/how-to-play.html", "How to play"), ("guides", "/guides.html", "Guides"), ("enemies", "/enemies.html", "Enemies"),
        ("streamers", "/streamers.html", "Streamers"), ("news", "/news.html", "News")]
 
 HEAD = """<!doctype html>
@@ -30,9 +30,9 @@ HEAD = """<!doctype html>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Pixelify+Sans:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/site.css?v=2">
 <link rel="stylesheet" href="/topbar.css?v=8">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
+{css}<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3675714918619226" crossorigin="anonymous"></script>
 </head>
 <body>
 <header class="tb">
@@ -41,7 +41,7 @@ HEAD = """<!doctype html>
   <span class="sp"></span>
   <span class="tbr" id="tbr"><a class="pill" href="/#shop">Shop</a></span>
 </header>
-<script src="/nav.js?v=1"></script>
+<script src="/nav.js?v=2"></script>
 <script src="/topbar.js?v=8"></script>
 <main>
 """
@@ -49,8 +49,9 @@ HEAD = """<!doctype html>
 FOOT = """</main>
 <footer class="ft"><div class="in">
   <div><div class="lg"><img src="/favicon.svg" width="24" height="24" alt="" style="image-rendering:pixelated">Chat Dungeon</div><p>Chat types the enemies. You have to survive them.</p><p style="margin-top:10px">&copy; 2026 Mottafier</p></div>
-  <div><b>THE GAME</b><a href="/">Play</a><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a></div>
-  <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/news.html">Patch notes</a></div>
+  <div><b>THE GAME</b><a href="/">Play</a><a href="/how-to-play.html">How to play</a><a href="/guides/daily-dungeon.html">The Daily Dungeon</a><a href="/items.html">Items</a><a href="/enemies.html">Enemies</a><a href="/enemies/field-guide.html">Enemy field guide</a></div>
+  <div><b>GUIDES</b><a href="/guides.html">All guides</a><a href="/guides/first-run.html">Your first run</a><a href="/guides/rooms.html">Rooms and events</a><a href="/guides/printers.html">Printers and chats</a><a href="/guides/winning-lines.html">Lines that win</a><a href="/guides/how-enemies-are-made.html">How enemies are made</a></div>
+  <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/guides/stream-setup.html">Stream setup</a><a href="/news.html">Patch notes</a></div>
   <div><b>SITE</b><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
 </div></footer>
 {script}<script src="/track.js?v=4" defer></script>
@@ -78,13 +79,39 @@ def build(src):
                        for k, h, t in LEGAL)
         body = ('<div class="dw"><div class="legal"><nav class="lnav" aria-label="Site pages">%s</nav><article>\n%s</article></div></div>\n'
                 % (side, body))
-    script = '<script src="/%s"></script>\n' % meta["script"] if meta.get("script") else ""
-    page = HEAD.format(title=html.escape(meta["title"]), desc=html.escape(meta["desc"]), nav=nav,
+    sc = meta.get("script") or []
+    script = "".join('<script src="/%s"></script>\n' % x for x in ([sc] if isinstance(sc, str) else sc))
+    if "<!--FIELDGUIDE-->" in body:   # the enemies page's short list of field guide enemies (gen_pages.py)
+        body = body.replace("<!--FIELDGUIDE-->", (HERE / "gen" / "fieldguide_strip.inc").read_text(encoding="utf-8"))
+    css = "".join('<link rel="stylesheet" href="/%s">\n' % x for x in meta.get("css", []))
+    page = HEAD.format(title=html.escape(meta["title"]), desc=html.escape(meta["desc"]), nav=nav, css=css,
                        canon="" if meta.get("nocanon") else '<link rel="canonical" href="https://chatdungeon.io/%s">\n' % meta["out"]) + body + FOOT.format(script=script)
-    (ROOT / meta["out"]).write_text(page, encoding="utf-8", newline="\n")
+    out = ROOT / meta["out"]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding="utf-8", newline="\n")
     return meta["out"]
 
 
+SITEMAP_SKIP = {"enemy.html"}   # (one enemy by ?id=: its pages are found through the gallery, not listed)
+
+
+def sitemap(outs):
+    """sitemap.xml: the home page and every text page this script wrote (2026-12-17)."""
+    urls = ["https://chatdungeon.io/"] + ["https://chatdungeon.io/" + o for o in sorted(outs) if o not in SITEMAP_SKIP]
+    body = "".join("  <url><loc>%s</loc></url>\n" % u for u in urls)
+    (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n' % body,
+                                      encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
-    for f in sorted(HERE.glob("*.html")):
-        print("wrote", build(f))
+    import sys
+    sys.path.insert(0, str(HERE))
+    import gen_pages
+    gen_pages.run()   # the item encyclopedia and enemy field guide fragments, into gen/
+    outs = []
+    for f in sorted(HERE.glob("*.html")) + sorted(HERE.glob("guides/*.html")) + sorted(HERE.glob("gen/**/*.html")):
+        outs.append(build(f))
+        print("wrote", outs[-1])
+    sitemap(outs)
+    print("wrote sitemap.xml,", len(outs), "pages")

@@ -510,19 +510,28 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 html:not(.touch) body.asking .tb{transform:translateY(-110%)}
 html:not(.touch) body.asking .strip{transform:translateY(110%)}
 html:not(.touch) body.asking .game .play{display:none}
+/* ---------- what the game is, in words, under the first screen (2026-12-17, AdSense content). Phones and tablets scroll
+   down to it; on a PC the game is the whole window and the page doesn't scroll, so it sits unseen below. ---------- */
+.whatis{max-width:1080px;margin:0 auto;padding:34px 20px 16px}
+.whatis h2{font-family:var(--display);font-weight:700;font-size:28px;color:var(--sign);margin:0 0 10px}
+.whatis h3{font-family:var(--display);font-weight:700;font-size:19px;color:var(--flame);margin:20px 0 6px}
+.whatis p{font-size:16px;line-height:1.65;color:var(--parch);max-width:66ch;margin:0 0 12px}
+.whatis a{color:var(--sign)}
+.whatis .links{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 0}
+.whatis .links a{font-family:var(--display);font-size:16px;color:var(--parch);background:var(--slab);border:2px solid var(--mortar);border-radius:3px;padding:7px 14px 6px;text-decoration:none}
 </style>
 <link rel="stylesheet" href="/topbar.css?v=8">
 </head>
 <body>
 <header class="tb">
   <a class="logo" href="/" aria-label="Chat Dungeon home"><img class="tb-ico" src="/favicon.svg" width="24" height="24" alt=""><span class="nm">Chat Dungeon</span></a>
-  <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
+  <nav class="gnav" aria-label="Guide"><a href="/how-to-play.html">How to play</a><a href="/guides.html">Guides</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></nav>
   <span class="sp"></span>
   <button class="ib gset" id="gset" type="button" hidden title="Game settings" aria-label="Game settings" aria-pressed="false"><span data-px="gear:18"></span></button>
   <span class="tbr" id="tbr"></span>
 </header>
 <!-- the top right and the Shop popup: one copy for every page (topbar.js) -->
-<script src="/nav.js?v=1"></script>
+<script src="/nav.js?v=2"></script>
 <script src="/topbar.js?v=8"></script>
 
 <main>
@@ -583,6 +592,18 @@ html:not(.touch) body.asking .game .play{display:none}
     </div>
   </section>
 
+
+  <!-- what Chat Dungeon is, in plain words (2026-12-17, AdSense content: the rest of this page is the game itself) -->
+  <section class="whatis" aria-labelledby="whatisH">
+    <h2 id="whatisH">What is Chat Dungeon?</h2>
+    <p>Chat Dungeon is a free browser shooter where your Twitch chat makes the enemies. You fight your way through a dungeon with a pistol and three lives. Every few rooms your chat gets a few seconds to type an enemy, a roulette on screen picks one line, and the dungeon builds it into a real monster with its own look, moves and strength. A shrimp with a sword, your landlord, a god. Whatever chat types walks through the door.</p>
+    <h3>One dungeon a day</h3>
+    <p>Every day there is one new Daily Dungeon, the same for every streamer: same rooms, same chests, same luck. Four sections, Hearthstone, Moonstone, Gravestone and Hailstone, each with a guardian and a boss. The only difference between your run and anyone else's is your chat. Your score is how many times they killed you before you escaped.</p>
+    <h3>For streamers and for chat</h3>
+    <p>Streamers play on chatdungeon.io with nothing to download and link their chat by typing their channel name. Viewers play by typing in chat, or join from the stream's page here to send items and enemies into the dungeon. Every enemy chat makes is saved, and the best ones come back as guardians on other streams.</p>
+    <div class="links"><a href="/how-to-play.html">How to play</a><a href="/guides/daily-dungeon.html">The Daily Dungeon</a><a href="/guides.html">Guides</a><a href="/enemies/field-guide.html">Enemy field guide</a><a href="/items.html">Items</a><a href="/streamers.html">For streamers</a></div>
+  </section>
+
   <!-- tablets: the room code box (phones go straight to the live dungeons) -->
   <section class="joinhero" aria-label="Join a room" data-nosnippet>
     <span class="eyebrow">GOT A ROOM CODE?</span>
@@ -597,7 +618,7 @@ html:not(.touch) body.asking .game .play{display:none}
   </section>
 
 </main>
-<nav class="foot2" aria-label="About this site"><span><a href="/how-to-play.html">How to play</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></span><span><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></span></nav>
+<nav class="foot2" aria-label="About this site"><span><a href="/how-to-play.html">How to play</a><a href="/guides.html">Guides</a><a href="/enemies.html">Enemies</a><a href="/streamers.html">Streamers</a><a href="/news.html">News</a></span><span><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/contact.html">Contact</a></span></nav>
 
 <script src="browser-chat.js"></script>
 <script src="daily.js"></script>

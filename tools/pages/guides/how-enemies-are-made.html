@@ -1,0 +1,43 @@
+<!--{"out":"guides/how-enemies-are-made.html","title":"How a chat line becomes an enemy · Chat Dungeon","desc":"Behind the scenes of Chat Dungeon: how one Twitch chat message is turned into a 3D enemy with a body, moves and a strength rating, and why every enemy is kept.","nav":"guides"}-->
+<div class="dw"><div class="cols"><article>
+<div class="crumb"><a href="/guides.html">Guides</a> &rsaquo; How enemies are made</div>
+<h1>How a chat line becomes an enemy</h1>
+<p class="byline">By Mottafier · Updated December 17, 2026</p>
+<p class="lede">Every enemy in Chat Dungeon started as one chat message. None of them were drawn ahead of time. This is what happens between someone typing "a goose with a laser beak" and that goose walking through the door.</p>
+
+<h2 id="pick">1. The line is picked</h2>
+<p>The roulette picks one entry from chat. Before anything else, emotes are taken out of the line, since they don't describe anything. What is left is sent to the designer exactly as the chatter typed it.</p>
+
+<h2 id="design">2. The designer reads it</h2>
+<p>The designer is an AI model, Claude, made by Anthropic. It reads the line and works out what the chatter meant. Is this a known character? Is it a joke? Did chat give numbers? Then it writes a full design for the enemy:</p>
+<ul>
+<li><b>A body.</b> Every enemy is built from blocky 3D parts, the same chunky style as the rest of the dungeon. A cat gets ears, paws and a tail. A lemon tree gets a trunk, leaves and lemons. A newscaster gets a suit and a microphone.</li>
+<li><b>How it moves.</b> Walking, hopping, flying, crawling, charging, teleporting. A snail creeps. A dragon flies. A house doesn't move at all.</li>
+<li><b>Its moves.</b> The game has a large set of attack types: fire breath, beams, shockwaves, thrown things, grabs and throws, summons, rain from the sky, black holes and more. The designer picks the ones that fit, names them and sets how hard, how fast and how far they hit.</li>
+<li><b>How strong it is.</b> Every enemy gets a rating from zero to five stars, and a short reason. A plain request lands in the middle. A god, a giant or a famous fighter lands near the top.</li>
+</ul>
+<p>The designer tries to make the enemy match what chat asked for first, and to be fair second. If chat asks for a snail that kills you in one touch, it will kill you in one touch. It will also be slow, because a snail is slow.</p>
+
+<h2 id="canon">3. Known characters</h2>
+<p>If the line names a character from a game, a show, a myth or the internet, the designer notes what it is based on and tries to give it the moves people know it for. Famous characters come out about as strong as they are in their own stories. Real people are judged by how legendary they are online rather than by how famous they are, so the result is a joke, not an insult.</p>
+
+<h2 id="build">4. The game builds it</h2>
+<p>The game takes the design and builds the enemy on the spot: the body from its parts, the moves from the attack types, the health and damage from the numbers. A small loading bar shows on screen while this happens, and then the enemy appears in the dungeon with its name, its stars and the chatter's line.</p>
+<p>Every attack has a wind-up you can see before it lands, and the bigger the attack, the longer the wind-up. That rule is what keeps even the strongest chat enemies fair to fight.</p>
+
+<h2 id="kept">5. It is kept</h2>
+<p>When the enemy is made, it is saved with the line and the chatter who typed it. That does three things:</p>
+<ul>
+<li>If the exact same words win again, on any stream, the dungeon brings back the same enemy instantly.</li>
+<li>The best enemies become guardians in the fight rooms of later streams, so a chatter's idea can end up fighting streamers they have never watched.</li>
+<li>Every enemy gets its own page on this site. Browse them on the <a href="/enemies.html">enemies page</a> or read the hand-picked <a href="/enemies/field-guide.html">field guide</a>.</li>
+</ul>
+
+<h2 id="rules">What it won't make</h2>
+<p>The designer only makes things for the dungeon: enemies, friends, weapons and items. It can't change how the game works, and it won't build anything hateful or sexual. Enemies that break the <a href="/about.html#rules">community rules</a> are removed from the site.</p>
+
+<h2 id="why">Why it works this way</h2>
+<p>Chat Dungeon is about one idea: chat makes the enemies, and you have to survive them. Hand-made monsters would be prettier, but they would never be a shrimp with a sword, your landlord or a hundred tiny wizards. The point is that the dungeon can be anything your chat can type.</p>
+</article>
+<aside class="side"><nav class="toc" aria-label="On this page"><b>ON THIS PAGE</b><a href="#pick">The line is picked</a><a href="#design">The designer reads it</a><a href="#canon">Known characters</a><a href="#build">The game builds it</a><a href="#kept">It is kept</a><a href="#rules">What it won't make</a><a href="#why">Why it works this way</a></nav></aside>
+</div></div>

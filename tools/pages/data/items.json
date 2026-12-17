@@ -1,0 +1,483 @@
+{
+  "pools": [
+    {
+      "id": "general",
+      "name": "General"
+    },
+    {
+      "id": "shop",
+      "name": "Shop"
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard room"
+    },
+    {
+      "id": "sendable",
+      "name": "Sendable"
+    }
+  ],
+  "items": [
+    {
+      "id": "barrier_spell",
+      "name": "Barrier Spell",
+      "description": "You're invincible for 5 seconds",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "wish_star",
+      "name": "Wish Star",
+      "description": "Stops time: chat sends wishes, you pick one and it comes true, good or evil",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "cure_all",
+      "name": "Cure-All",
+      "description": "Ends every bad effect on you",
+      "stacking": "",
+      "type": "holdable",
+      "pools": []
+    },
+    {
+      "id": "grenade",
+      "name": "Grenade",
+      "description": "Throw it. It blows up.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": []
+    },
+    {
+      "id": "bomb",
+      "name": "Bomb",
+      "description": "Throw it. A big blast.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "frost_bomb",
+      "name": "Frost Bomb",
+      "description": "Throw it. Freezes what it hits.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": []
+    },
+    {
+      "id": "glass_heart",
+      "name": "Fragile Ego",
+      "description": "Double damage, half health.",
+      "stacking": "Every copy doubles your damage again and halves your max health again. Two: x4 damage, a quarter of your health. Never below one heart. Pure glass cannon.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "electric_mouse",
+      "name": "Broken Surge Protector",
+      "description": "Attacks chain to nearby enemies.",
+      "stacking": "Every copy makes the arc jump to one more enemy and reach further. Three or more: every arc also sparks the next one, so a full room lights up like a Christmas tree.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "slow_burn",
+      "name": "Power ball",
+      "description": "Your shots are more powerful. Gotta charge them up though.",
+      "stacking": "Every copy: shots get bigger, hit twice as hard and shove further, but the charge takes a little longer. Stack enough and each shot is a wrecking ball.",
+      "type": "passive",
+      "pools": []
+    },
+    {
+      "id": "clip_it",
+      "name": "Somebody Clip That",
+      "description": "Chat can use the !clip command to see an instant replay! One time use.",
+      "stacking": "Every copy is one more !clip saved up. Chat can spend them one after another for back-to-back replays.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "pin_of_shame",
+      "name": "Pin of Shame",
+      "description": "+1 round in your mag, and it's a giant pin that pins them to the wall.",
+      "stacking": "Every copy adds one more pin round to the end of each mag. Enough copies and the whole mag is pins.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "cloud_storage",
+      "name": "Cloud Storage",
+      "description": "Extra rounds, kept in the cloud.",
+      "stacking": "Every copy adds the same number of cloud rounds again. The cloud bubble just gets bigger.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "three_second_timeout",
+      "name": "3 Second Timeout",
+      "description": "Some bullets freeze enemies.",
+      "stacking": "Every copy makes more of your bullets freeze and freezes last longer.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "5g_internet",
+      "name": "5G Internet",
+      "description": "Everything you do runs 50% faster. Zero lag.",
+      "stacking": "Every copy speeds you up again (already stacks in game), up to a cap so you can still control yourself.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "viewbot",
+      "name": "Viewbot",
+      "description": "Viewbots surround you to tank hits and make you look famous.",
+      "stacking": "Every copy adds another five drones to the swarm, and they come back faster. Enough copies and you're a walking botnet.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "cortisol_queen",
+      "name": "Cortisol Queen",
+      "description": "While in combat, your cortisol meter raises.",
+      "stacking": "Every copy fills the cortisol bar faster and makes the spike last longer.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "hardcounter",
+      "name": "Hardcounter",
+      "description": "You have hard counter now. No excuses. All shots are crits",
+      "stacking": "Every shot is already a crit. Every extra copy makes crits hit harder.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "slow_mode",
+      "name": "Slow Mode",
+      "description": "Time slows while you aim.",
+      "stacking": "Every copy slows the world down more while you aim, down to a floor so it never fully freezes.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "stream_sniper",
+      "name": "Stream Sniper",
+      "description": "You may get stream sniped. maybe add 15 minutes delay?",
+      "stacking": "Every copy brings one more chatter genie with a sniper rifle. Each one can !snipe on its own.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "balright_ball",
+      "name": "Balright Ball",
+      "description": "A ball that bounces around the room. Shoot it to send it at enemies.",
+      "stacking": "Every copy is one more ball bouncing around.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "dual_monitor",
+      "name": "Dual Wield",
+      "description": "Two active items. Swap with Q",
+      "stacking": "Every copy is one more slot (up to four). Q turns through them.",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "ban_hammer",
+      "name": "Ban Hammer",
+      "description": "Slam it down. Everyone near you gets banned.",
+      "stacking": "",
+      "type": "active",
+      "recharge": 20.0,
+      "pools": []
+    },
+    {
+      "id": "grapple_hook",
+      "name": "Grapple Hook",
+      "description": "Hook a wall. Get pulled to it.",
+      "stacking": "",
+      "type": "active",
+      "recharge": 0.5,
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "bullet_sharpener",
+      "name": "Bullet Sharpener",
+      "description": "Bullets are sharper and deal more damage.",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "finger_spasm",
+      "name": "Finger Spasm",
+      "description": "Shoot faster",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "ricochet_bullets",
+      "name": "Ricochet Bullets",
+      "description": "Shots ricochet.",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "bubblegum",
+      "name": "Bubblegum",
+      "description": "Bullets are coated with sticky gum",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "lemon_lime",
+      "name": "Lemon Lime",
+      "description": "Limes give lemons now",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "blood_lemon",
+      "name": "Blood Lemon",
+      "description": "Enemies drop Blood Lemons",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "friend",
+      "name": "Friend",
+      "description": "The next enemy you kill becomes your friend",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "orion",
+      "name": "Orion",
+      "description": "You feel more powerful. Beware the Scorpion.",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "general"
+      ]
+    },
+    {
+      "id": "grav_orb",
+      "name": "Grav Orb",
+      "description": "Enjoy the gravity",
+      "stacking": "",
+      "type": "active",
+      "recharge": 60.0,
+      "pools": [
+        "general",
+        "shop"
+      ]
+    },
+    {
+      "id": "arcane_chat_swapper",
+      "name": "Chat Popper",
+      "description": "Pop a chat off a door. Its enemy leaves",
+      "stacking": "",
+      "type": "active",
+      "recharge": -1.0,
+      "pools": [
+        "general"
+      ]
+    },
+    {
+      "id": "king_lick",
+      "name": "King Lick",
+      "description": "You have been King Licked by [sender]! Now you can fly.",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "kiss",
+      "name": "Kiss",
+      "description": "[sender] has planted a kiss on you!",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "pickaxe",
+      "name": "Pickaxe",
+      "description": "Mine through walls",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "crit_potion",
+      "name": "Crit Potion",
+      "description": "Your next three crits become mega crits",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "flashlight",
+      "name": "Flashlight",
+      "description": "Enemies caught in the beam are stunned.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "general",
+        "sendable"
+      ]
+    },
+    {
+      "id": "loot_chest",
+      "name": "Loot Chest",
+      "description": "Spawns a chest",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "store_credit",
+      "name": "Store Credit",
+      "description": "Buy one shop item for free.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "general",
+        "sendable"
+      ]
+    },
+    {
+      "id": "booster_shot",
+      "name": "Booster Shot",
+      "description": "Boost the player's damage",
+      "stacking": "",
+      "type": "passive",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "potion_of_regeneration",
+      "name": "Potion of Regeneration",
+      "description": "Regenerate HP for 30 seconds.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "shop",
+        "sendable"
+      ]
+    },
+    {
+      "id": "snowball",
+      "name": "Snowball",
+      "description": "Throw at an enemy to freeze it",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "sendable"
+      ]
+    },
+    {
+      "id": "lime_bomb",
+      "name": "Lime Bomb",
+      "description": "Explodes into a healing lime field.",
+      "stacking": "",
+      "type": "holdable",
+      "pools": [
+        "shop",
+        "sendable"
+      ]
+    }
+  ]
+}

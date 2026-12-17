@@ -66,8 +66,8 @@
 
   /* ---------- the links ---------- */
   var path=location.pathname.replace(/\/index\.html$/,'/'), home=path==='/';
-  var LINKS=[['/enemies.html','Enemies'],['/how-to-play.html','How to play'],['/streamers.html','Streamers'],['/news.html','News']];
-  function on(h){ return path===h||(h==='/enemies.html'&&/^\/(enemy|maker)\.html$/.test(path)); }
+  var LINKS=[['/enemies.html','Enemies'],['/how-to-play.html','How to play'],['/guides.html','Guides'],['/streamers.html','Streamers'],['/news.html','News']];
+  function on(h){ return path===h||(h==='/enemies.html'&&/^\/(enemy|maker)\.html$|^\/enemies\//.test(path))||(h==='/guides.html'&&/^\/(guides\/|items\.html)/.test(path)); }   /* (Guides 2026-12-17: the guides and the item encyclopedia) */
   nav.classList.add('cdn'); nav.setAttribute('aria-label','Site');
   nav.innerHTML='<a class="cdn-play'+(home?' on':'')+'" href="/"'+(home?' aria-current="page"':'')+'>Play</a>'+
     '<span class="cdn-lw" id="cdnlw"><button type="button" class="cdn-lv" id="cdnlv" aria-haspopup="true" aria-expanded="false"><i class="cdn-ld"></i>Live<i class="cdn-ln" id="cdnln" hidden></i></button>'+

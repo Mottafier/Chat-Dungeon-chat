@@ -125,9 +125,51 @@ kbd{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp
 .mail{display:inline-flex;align-items:center;font-family:var(--body);font-weight:600;font-size:19px;color:var(--sign)!important;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:10px 16px 8px;margin:2px 0 14px;text-decoration:none}
 .mail:hover{border-color:var(--edge)}
 
+/* ---------- Guides, item encyclopedia, enemy field guide (2026-12-17, AdSense content) ---------- */
+.byline{font-size:14px;color:var(--parch-dim);margin:-4px 0 22px}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:6px 0 10px}
+.gcard{display:flex;flex-direction:column;gap:6px;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:16px 16px 14px;text-decoration:none;color:var(--parch)}
+.gcard:hover{border-color:var(--edge);color:var(--parch)}
+.gcard b{font-family:var(--display);font-weight:700;font-size:19px;color:var(--sign)}
+.gcard span{font-size:15px;line-height:1.5;color:var(--parch-dim)}
+.tip{background:var(--slab);border:2px solid var(--mortar);border-left:4px solid var(--flame);border-radius:4px;padding:12px 16px;margin:8px 0 16px}
+.dw .tip p{margin:0}
+.items{display:flex;flex-direction:column;gap:12px;margin:6px 0 8px}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:14px 16px}
+.item img{width:64px;height:64px;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 100%,#2a1d33 0,#130e1b 70%);border:2px solid #000;border-radius:3px}
+.dw .item h3{font-size:19px;margin:0 0 2px;scroll-margin-top:70px}
+.item .kind{font-family:var(--display);font-size:13px;letter-spacing:.06em;color:var(--parch-dim);margin:0 0 6px}
+.dw .item p{font-size:15.5px;margin:0 0 6px}
+.dw .item .said{color:var(--sign)}
+.fg{display:flex;flex-direction:column;gap:12px;margin:6px 0 8px}
+.fge{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:14px 16px;text-decoration:none;color:var(--parch)}
+a.fge:hover{border-color:var(--edge);color:var(--parch)}
+.fge img{width:96px;height:96px;image-rendering:pixelated;background:radial-gradient(ellipse at 50% 100%,#2a1d33 0,#130e1b 70%);border:2px solid #000;border-radius:3px}
+.fge .nm{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;font-size:19px;color:var(--sign)}
+.fge .say{-webkit-line-clamp:2;margin:4px 0}
+.fge .why{font-size:14.5px;line-height:1.45;color:var(--parch-dim)}
+.beat{background:#16221a;border:2px solid #2f5a37;border-radius:4px;padding:12px 16px;margin:8px 0 16px}
+.dw .beat p{margin:0}
+.beat b{font-family:var(--display);color:#9be28a;letter-spacing:.03em}
+.fgs{background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:14px 18px 10px;margin:0 0 22px}
+.dw .fgs h2{margin:0 0 6px;font-size:19px}
+.dw .fgs p{max-width:none;font-size:15px}
+.fgs a{white-space:nowrap;margin-right:4px} .fgs a:not(.all):after{content:" ·";color:var(--parch-dim)}
+/* home: what the game is, under the first screen (phones and tablets scroll to it; on a PC the game is the whole window) */
+.whatis{max-width:1080px;margin:0 auto;padding:34px 20px 10px}
+.whatis h2{font-family:var(--display);font-weight:700;font-size:28px;color:var(--sign);margin:0 0 10px}
+.whatis h3{font-family:var(--display);font-weight:700;font-size:19px;color:var(--flame);margin:18px 0 6px}
+.whatis p{font-size:16px;line-height:1.65;color:var(--parch);max-width:66ch;margin:0 0 12px}
+.whatis .links{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.whatis .links a{font-family:var(--display);font-size:16px;color:var(--parch);background:var(--slab);border:2px solid var(--mortar);border-radius:3px;padding:7px 14px 6px;text-decoration:none}
+@media (max-width:760px){
+  .item{grid-template-columns:52px minmax(0,1fr);gap:12px} .item img{width:48px;height:48px}
+  .fge{grid-template-columns:64px minmax(0,1fr);gap:12px} .fge img{width:64px;height:64px}
+}
+
 /* ---------- footer ---------- */
 .ft{border-top:2px solid #000;box-shadow:inset 0 2px 0 var(--mortar);background:#100c17;margin-top:44px}
-.ft .in{max-width:1080px;margin:0 auto;padding:26px 24px 28px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:24px}
+.ft .in{max-width:1080px;margin:0 auto;padding:26px 24px 28px;display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:24px}
 .ft b{display:block;font-family:var(--display);font-size:14px;letter-spacing:.06em;color:var(--parch-dim);margin-bottom:8px}
 .ft a{display:block;font-size:15px;color:var(--parch);text-decoration:none;padding:3px 0}
 .ft a:hover{color:var(--sign)}

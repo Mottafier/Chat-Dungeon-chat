@@ -1,0 +1,1438 @@
+[
+ {
+  "id": 300,
+  "slug": "biscuit",
+  "name": "Biscuit",
+  "request": "Biscuit, Kneader of Worlds “A gigantic fluffy cat mistakes you for a blanket. Every time it makes biscuits, earthquakes split the battlefield. It purrs so loudly your armor vibrates off. Defeat it before it gets comfortable and you legally cannot move.”",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "deadly",
+  "why": "Earthquake fissures split the room, a purr strips armor, and the sit-down pins him for good if she isn't beaten in time.",
+  "canon": "Biscuit, the gigantic fluffy cat from the 'Kneader of Worlds' meme: a loaf-shaped monster who mistakes you for a blanket. Her kneading splits battlefields, her purr shakes armor off, and she gets comfortable and pins you.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Biscuit Knead",
+    "description": "Kneads the floor with a huge paw, splitting the battlefield with a fissure."
+   },
+   {
+    "name": "Purr Engine",
+    "description": "A purr so loud it vibrates your armor clean off."
+   },
+   {
+    "name": "Paw Swipe",
+    "description": "A lazy but heavy swat of a giant paw."
+   },
+   {
+    "name": "Loaf Sit",
+    "description": "Leaps up and sits right on you, flattening everything below."
+   },
+   {
+    "name": "Getting Comfortable",
+    "description": "After 45 seconds of kneading, you are legally pinned in place."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 309,
+  "slug": "forbidden-loaf",
+  "name": "Forbidden Loaf",
+  "request": "The Forbidden Loaf “An ordinary-looking cat loaf blocks the doorway. No visible legs. No visible weapons. Every attack disappears into its fluff. At half health, it slowly rises to reveal sixteen tiny muscular human legs wearing matching sneakers.”",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "tough",
+  "why": "Every hit vanishes into its fluff until half health, then sixteen legs charge and kick.",
+  "canon": "Not a known character. An original meme creature: an ordinary cat loaf that is secretly sixteen-legged muscle under the fluff. Chat's words: it blocks doorways, takes no hits, and at half health it rises on sixteen human legs in matching sneakers.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Fluff Smother",
+    "description": "Brushes against him and smothers him in fluff"
+   },
+   {
+    "name": "Forbidden Rise",
+    "description": "At half health the loaf rises and sixteen legs unfold beneath it"
+   },
+   {
+    "name": "Sixteen Kicks",
+    "description": "All sixteen legs kick out at once"
+   },
+   {
+    "name": "Stampede Charge",
+    "description": "Sixteen sneakers sprint at him in a blur"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 307,
+  "slug": "sir-pounce",
+  "name": "Sir Pounce",
+  "request": "Sir Pounce, Destroyer of Important Objects “An armored cat sits beside a shelf containing your health potion, your legendary weapon, and the moon. Each turn, it slowly pushes one closer to the edge while maintaining direct eye contact. Saying ‘NO’ makes it act twice.”",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "tough",
+  "why": "Armored, hard to get past, and it destroys your health potion and can drop the moon on you.",
+  "canon": "Sir Pounce, Destroyer of Important Objects: a viral meme cat in armor who sits by a shelf and shoves your most precious things off the edge while staring you down. Here it is tough: it nudges your health potion off the shelf and shatters it, shouts a NO back at it to make it act twice, and can call down the moon.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Paw Swat",
+    "description": "A heavy armored paw swipe that knocks you back."
+   },
+   {
+    "name": "Armored Lunge",
+    "description": "Charges straight at you in a steel-plated lunge."
+   },
+   {
+    "name": "THE MOON",
+    "description": "Sir Pounce pushes the moon off the shelf. It falls slowly from the sky and punches through the ceiling."
+   },
+   {
+    "name": "Shelf Push",
+    "description": "Nudges one of your things one step closer to the edge."
+   },
+   {
+    "name": "Shout NO",
+    "description": "Saying NO makes it act twice: it pushes twice more."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 305,
+  "slug": "trench-cats",
+  "name": "Trench Cats",
+  "request": "Three Cats in a Trench Coat “A suspicious merchant named Definitely Human challenges you to a duel. The top cat casts spells, the middle cat swings a sword, and the bottom cat keeps chasing its own tail. Their coordination improves dramatically whenever someone mentions tuna.”",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Three cats with a spell, a sword and a spin, each a real hit, but slow and easy to step away from.",
+  "canon": "Fan-made stack of three cats in a trench coat, under a merchant called Definitely Human. Normal duelist: top cat casts, middle cat fights with a sword, bottom cat chases its tail. Tuna makes them work as one.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Arcane Barrage",
+    "description": "The top cat casts a fan of purple arcane bolts."
+   },
+   {
+    "name": "Trench Slash",
+    "description": "The middle cat swings its sword in a wide arc."
+   },
+   {
+    "name": "Tail Chase",
+    "description": "The bottom cat spins chasing its own tail, hitting everything near it."
+   },
+   {
+    "name": "Tuna Synergy",
+    "description": "Hearing tuna, the three cats fight as one, faster and angrier."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 306,
+  "slug": "the-orange-one",
+  "name": "The Orange One",
+  "request": "The Orange One “An orange cat has swallowed the dungeon’s only brain cell and gained forbidden intelligence for exactly thirty seconds. It can predict every attack but keeps wasting turns trying to bite its reflection. Nobody knows what happens when the timer ends, including the cat.”",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Small, quick and dodges shots by predicting them, with a sharp claw swipe; the 30 second smarts make it a real fight, though it wastes turns on its reflection.",
+  "canon": "Original: an orange tabby with the dungeon's only brain cell, borrowed forbidden intelligence for exactly 30 seconds. It predicts every attack but keeps biting its own reflection. Afterward, nobody knows.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Predicted Pounce",
+    "description": "Sees the swipe coming and lands one of its own with a claw."
+   },
+   {
+    "name": "Reflection Snap",
+    "description": "Spots its reflection and wastes a turn biting at it."
+   },
+   {
+    "name": "Thirty Seconds",
+    "description": "Forbidden intelligence for 30 seconds, then the brain cell is gone."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 281,
+  "slug": "big-ugly-cat",
+  "name": "Big Ugly Cat",
+  "request": "Big ugly cat, cat flys is very fast and every 5 seconds spawns ugly kittens who suicide bomb on the player. cat has 400 hp",
+  "creator": "jarrodbailey",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Very fast flyer with 400 HP that calls in exploding kittens every 5 seconds.",
+  "canon": "Original: a big ugly flying cat, very fast and nasty, that calls in kitten bombs every 5 seconds.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Kitten Drop",
+    "description": "Every 5 seconds it yowls and calls in ugly kittens that charge and blow up on the player."
+   },
+   {
+    "name": "Kitten Boom",
+    "description": "A kitten leaps at the player and explodes."
+   },
+   {
+    "name": "Claw Swipe",
+    "description": "A nasty swipe of its claws."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 248,
+  "slug": "giant-cat",
+  "name": "Giant Cat",
+  "request": "spawn giant cat",
+  "creator": "RosieCutieCat",
+  "streamer": "boopertv",
+  "danger": "tough",
+  "why": "Huge swipes up close, a pounce that crosses the room and shakes the floor, and a yowl that shoves him back.",
+  "canon": "Not a known character: a giant house cat, lazy and huge, that swipes hard up close and launches a crushing pounce from across the room.",
+  "created": "2026-12-09",
+  "moves": [
+   {
+    "name": "Claw Swipe",
+    "description": "Rakes both giant paws through the air in front of it."
+   },
+   {
+    "name": "Crushing Pounce",
+    "description": "Crouches, leaps across the room onto him and slams the floor."
+   },
+   {
+    "name": "Yowl",
+    "description": "Throws its head back and yowls in a blast of sound that shoves him away."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 256,
+  "slug": "laser-cat",
+  "name": "Laser Cat",
+  "request": "cat with lazer eyes",
+  "creator": "RosieCutieCat",
+  "streamer": "boopertv",
+  "danger": "normal",
+  "why": "Small and quick to dart off, with eye lasers that reach him from across the room.",
+  "canon": "A black cat whose eyes fire laser beams: a meme-level oddity, not a famous character. Its signature is a glaring laser from both eyes, fired from a distance.",
+  "created": "2026-12-09",
+  "moves": [
+   {
+    "name": "Laser Glare",
+    "description": "Narrows its eyes and fires a red laser beam from both eyes."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 290,
+  "slug": "fireball-cat",
+  "name": "Fireball Cat",
+  "request": "two flying fireball shooting cats",
+  "creator": "shadowpawstv",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Flies out of reach and fires burning fireballs from range; takes real effort to bring down.",
+  "canon": "A fantasy flying cat that breathes fireballs; a cat-sized fire mage on wings, sharp and fiery. Chat asked for two, flying and shooting fireballs.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Fireball",
+    "description": "Spits a single fireball that sets its target alight"
+   },
+   {
+    "name": "Fire Spread",
+    "description": "Coughs out three fireballs in a fan"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 57,
+  "slug": "laser-beaked-goose-in-a-frog-helmet",
+  "name": "Laser-Beaked Goose In A Frog Helmet",
+  "request": "a goose with a laserbeam beak and a frog helmet that decides your fate",
+  "creator": "mottatester",
+  "streamer": "mottafierr",
+  "danger": "deadly",
+  "why": "Telegraphed laser that kills outright half the time; dodgeable, but a coin flip on your life.",
+  "canon": "",
+  "created": "2026-11-23",
+  "moves": [
+   {
+    "name": "Fate Beam",
+    "description": "Its beak fires a telegraphed laser that kills Mott outright on a coin flip."
+   },
+   {
+    "name": "Honk Peck",
+    "description": "A hard peck with the goose's beak."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 215,
+  "slug": "doom-snail",
+  "name": "Doom Snail",
+  "request": "A immortal snail that follows the player, if it touches the player they instantly die",
+  "creator": "the_game_a_saur",
+  "streamer": "mottafierr",
+  "danger": "deadly",
+  "why": "One touch kills him outright; slow, so he can walk away, but it never dies and always comes after him.",
+  "canon": "Not a known character: a snail that cannot die and kills by touch. It creeps after Mott at a crawl, and anything it touches is destroyed.",
+  "created": "2026-12-06",
+  "moves": [
+   {
+    "name": "Deadly Slime Kiss",
+    "description": "Touching Mott kills him outright."
+   },
+   {
+    "name": "Undying Shell",
+    "description": "Its shell knits itself back to full health every few seconds."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 453,
+  "slug": "big-bang",
+  "name": "Big Bang",
+  "request": "Big bang",
+  "creator": "skinnnydih",
+  "streamer": "ultradan_",
+  "danger": "god",
+  "why": "Its whole-map instant-kill explosion only stops if he destroys 2600 HP of floating singularity during its 20 s charge, while dodging spirals, stars and black holes.",
+  "canon": "The Big Bang: the moment the entire universe burst out of a single infinitely hot, dense point. Nothing has ever been more powerful. Built as a blazing singularity that is about to explode.",
+  "created": "2026-12-17",
+  "moves": [
+   {
+    "name": "BIG BANG",
+    "description": "Charges for 20 seconds, then explodes in an instant-kill blast that covers the whole map"
+   },
+   {
+    "name": "Cosmic Inflation",
+    "description": "Space itself swells outward in a giant ring"
+   },
+   {
+    "name": "Galaxy Spiral",
+    "description": "Flings out a spinning spiral of newborn matter"
+   },
+   {
+    "name": "First Stars",
+    "description": "The first stars ever born drift down and burst"
+   },
+   {
+    "name": "Primordial Black Hole",
+    "description": "A black hole left over from the birth of the universe drags him in"
+   },
+   {
+    "name": "Matter Rain",
+    "description": "Burning chunks of the young universe crash down"
+   },
+   {
+    "name": "Infinitely Hot",
+    "description": "Always burning with the heat of creation"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 208,
+  "slug": "the-weeping-god",
+  "name": "The Weeping God",
+  "request": "A legendary guy, a god who cry",
+  "creator": "Mottafierr",
+  "streamer": "mottafierr",
+  "danger": "god",
+  "why": "A 6 m legendary deity that floods the floor, grabs and hurls, and rains homing tears; huge health.",
+  "canon": "An original weeping god: a legendary sorrow deity whose tears flood the world. Its story: it has cried since the first dawn, and every tear it sheds is a flood or a storm. Signature moves: Sorrow Flood, Grief Grab, Weeping Wail, Heartbreak Bolts, tear rain.",
+  "created": "2026-12-05",
+  "moves": [
+   {
+    "name": "Tear Rain",
+    "description": "Sheds a sky-wide rain of heavy tears onto Mott."
+   },
+   {
+    "name": "Sorrow Flood",
+    "description": "The god wails and a wall of tears sweeps across the floor, carrying Mott away."
+   },
+   {
+    "name": "Grief Grab",
+    "description": "Great weeping hands clasp Mott, lift him and hurl him down."
+   },
+   {
+    "name": "Weeping Wail",
+    "description": "A shockwave of sobbing bursts out from the god and throws Mott back."
+   },
+   {
+    "name": "Heartbreak Bolts",
+    "description": "Homing tears fired in a fan that chase Mott."
+   },
+   {
+    "name": "Sob",
+    "description": "Sobs quietly, the air misting with tears."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 136,
+  "slug": "lord-bones",
+  "name": "Lord Bones",
+  "request": "The lord of bones",
+  "creator": "toast_jr247",
+  "streamer": "mottafierr",
+  "danger": "deadly",
+  "why": "Slow giant caster: a scythe cleave, fans of bone shards, grave hands that grab his ankles, and skeletons he keeps raising.",
+  "canon": "",
+  "created": "2026-11-29",
+  "moves": [
+   {
+    "name": "Lord Bones",
+    "description": "Announces himself on arrival."
+   },
+   {
+    "name": "Bone Cleave",
+    "description": "A wide sweep of his bone scythe at close range."
+   },
+   {
+    "name": "Shard Storm",
+    "description": "Throws a fan of jagged bone shards at Mott."
+   },
+   {
+    "name": "Grave Hands",
+    "description": "The ground turns to grave earth and skeletal hands burst up to grab Mott's ankles."
+   },
+   {
+    "name": "Call the Dead",
+    "description": "Raises two skeletons from the ground to fight for him."
+   },
+   {
+    "name": "Lord Rises",
+    "description": "Below half health he roars and his bones glow dark with fury."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 129,
+  "slug": "anchor-ray",
+  "name": "Anchor Ray",
+  "request": "A newscaster from arkasas that throws spech bubbles at the player dealing massive mottas and yknow stuff",
+  "creator": "shanethemaneeee",
+  "streamer": "mottafierr",
+  "danger": "deadly",
+  "why": "Keeps its distance and lobs fans and homing bursts of 26-damage speech bubbles, plus a mic swing and a shockwave.",
+  "canon": "",
+  "created": "2026-11-29",
+  "moves": [
+   {
+    "name": "Breaking News Volley",
+    "description": "Hurls a fan of five speech bubbles that curl toward Mott."
+   },
+   {
+    "name": "Hard-Hitting Question",
+    "description": "Swings his mic like a question he will not let go of."
+   },
+   {
+    "name": "Live Shockwave",
+    "description": "Shouts into the mic and a ring of sound rolls out across the floor."
+   },
+   {
+    "name": "Hot Take Burst",
+    "description": "Bursts of homing speech bubbles chase Mott from afar."
+   },
+   {
+    "name": "Y'know, Folks",
+    "description": "His catchphrase, on air."
+   },
+   {
+    "name": "Ratings Surge",
+    "description": "Below half health he goes into overdrive and gets angrier on air."
+   },
+   {
+    "name": "Sign Off",
+    "description": "Last words before he goes off the air."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 83,
+  "slug": "mortar-brick",
+  "name": "Mortar Brick",
+  "request": "Make a god tier ultimate powerful tiny brick in the wall",
+  "creator": "Mottafierr",
+  "streamer": "mottafierr",
+  "danger": "god",
+  "why": "Tiny flying brick that is hard to hit, dive-bombs, walls him in with brick cages, plants mines and shatters into shrapnel when killed.",
+  "canon": "",
+  "created": "2026-11-28",
+  "moves": [
+   {
+    "name": "Mortar Volley",
+    "description": "Hurls a fan of brick chunks at Mott."
+   },
+   {
+    "name": "Dive Bomb",
+    "description": "Rises, then drops straight onto Mott and blasts the ground."
+   },
+   {
+    "name": "Brick Cage",
+    "description": "Builds a brick ring around Mott that holds him in."
+   },
+   {
+    "name": "Rubble Mines",
+    "description": "Scatters a field of brick mines near Mott."
+   },
+   {
+    "name": "Hard Knock",
+    "description": "A brick slam at point blank."
+   },
+   {
+    "name": "Crumble Rage",
+    "description": "Glows with rage and shouts its last defiance."
+   },
+   {
+    "name": "Shatter",
+    "description": "Breaks apart into a ring of flying brick chunks."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 80,
+  "slug": "giant-foot",
+  "name": "Giant Foot",
+  "request": "Make a magical giant foot that is super powerful",
+  "creator": "Mottafierr",
+  "streamer": "mottafierr",
+  "danger": "tough",
+  "why": "Huge hovering magic foot: stomps, bolt fans, floor fissures and kicks, with lots of health and slow, telegraphed attacks.",
+  "canon": "",
+  "created": "2026-11-28",
+  "moves": [
+   {
+    "name": "Heel Stomp",
+    "description": "Hovers over the target, slams down and sends a shockwave rolling across the floor."
+   },
+   {
+    "name": "Toe Bolts",
+    "description": "Wiggles its toes and fires a fan of violet magic bolts."
+   },
+   {
+    "name": "Fissure Stomp",
+    "description": "Stamps the floor, tearing it open in a line of fire toward Mott."
+   },
+   {
+    "name": "Mighty Kick",
+    "description": "Winds up and charges in a straight line, kicking whatever it passes."
+   },
+   {
+    "name": "Rage Step",
+    "description": "Glows fiercely and stomps faster below half health."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 348,
+  "slug": "dragon",
+  "name": "Dragon",
+  "request": "a dragon with 9000 health points that spanws little goblins weilding spears",
+  "creator": "boopertv",
+  "streamer": "chieflegendtv",
+  "danger": "deadly",
+  "why": "9000 HP flying fire-breather with a burning breath cone, a crushing meteor dive and endless goblin spearmen.",
+  "canon": "A dragon: a huge fire-breathing flying lizard of folklore, here given 9000 HP as chat asked, and it calls in its own little goblin spearmen.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Fire Breath",
+    "description": "Rears back and sprays a long cone of fire."
+   },
+   {
+    "name": "Claw Swipe",
+    "description": "Swipes a huge clawed foreleg."
+   },
+   {
+    "name": "Meteor Dive",
+    "description": "Dives from the sky onto him and crashes down, shattering the floor."
+   },
+   {
+    "name": "Call the Spearmen",
+    "description": "Calls in a band of goblin spearmen."
+   },
+   {
+    "name": "Spear Jab",
+    "description": "A goblin spearman jabs with its spear."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 352,
+  "slug": "goblin-lord",
+  "name": "Goblin Lord",
+  "request": "Spawn a 9,000 health goblins lord w side goblins that deals 4x damage per hit",
+  "creator": "camdowner",
+  "streamer": "chieflegendtv",
+  "danger": "deadly",
+  "why": "9000 HP takes hundreds of shots, a 32-damage club swing, and he keeps calling in goblins.",
+  "canon": "Goblin Lord: a bloated goblin warlord who rallies his gang and smashes with a club. Here: 9000 HP, and every hit he lands does 4x his normal damage (32).",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Waaagh Call",
+    "description": "He roars and calls in four goblins."
+   },
+   {
+    "name": "Club Smash",
+    "description": "A telegraphed two-handed club smash that shakes the floor and throws him back."
+   },
+   {
+    "name": "Goblin Call",
+    "description": "Calls two more goblins to his side."
+   },
+   {
+    "name": "Last Stand",
+    "description": "Below half health he goes into a rage and calls in three more goblins."
+   },
+   {
+    "name": "Goblin Stab",
+    "description": "A quick dagger jab from a goblin."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 361,
+  "slug": "giant-potato",
+  "name": "Giant Potato",
+  "request": "Giant potato with 5000 hp that hops around when it lands it does a massive area damage",
+  "creator": "moohsis",
+  "streamer": "chieflegendtv",
+  "danger": "deadly",
+  "why": "5000 HP, and every hop ends in a massive blast that wrecks the floor and throws him into the air.",
+  "canon": "A giant potato, an ordinary spud blown up to monster size; chat gave it 5000 HP and has it hopping around, with every landing doing massive area damage.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Spud Slam",
+    "description": "Leaps high onto the player and lands with a massive ground-shaking area blast."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 347,
+  "slug": "giant-skeletons",
+  "name": "Giant Skeletons",
+  "request": "Skeleton army but made as giants",
+  "creator": "camdowner",
+  "streamer": "chieflegendtv",
+  "danger": "tough",
+  "why": "Giant undead that swing clubs, hurl bones and stomp the floor to pieces; a whole army of them marching in.",
+  "canon": "Skeleton warriors from dungeon lore, scaled up to giants: a marching horde of huge undead bone brutes with clubs, who hurl bones and stomp the ground.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Bone Club Smash",
+    "description": "Winds up and swings a giant bone club in a wide arc."
+   },
+   {
+    "name": "Bone Hurl",
+    "description": "Hurls a fan of giant thighbones at him from range."
+   },
+   {
+    "name": "Bone-Crusher Stomp",
+    "description": "Stamps the ground so hard the floor breaks and the shock throws him back."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 435,
+  "slug": "eye-cyclops",
+  "name": "Eye Cyclops",
+  "request": "A cyclops but it’s all Eye",
+  "creator": "evobig_log",
+  "streamer": "boopertv",
+  "danger": "tough",
+  "why": "Giant brute with a wall-melting glare beam, a shockwave stomp and a heavy club; big but easy-to-hit target.",
+  "canon": "A cyclops (Greek myth, one-eyed giant like Polyphemus), but its entire body is one giant eyeball standing on giant legs and arms. Brutish strength plus a withering glare.",
+  "created": "2026-12-16",
+  "moves": [
+   {
+    "name": "Death Glare",
+    "description": "The whole eyeball charges up and fires a huge sweeping glare beam that burns through walls."
+   },
+   {
+    "name": "Eyeball Stomp",
+    "description": "Leaps up and crashes down onto boopertv, sending out a shockwave."
+   },
+   {
+    "name": "Club Smash",
+    "description": "Swings its giant wooden club in a wide arc."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 439,
+  "slug": "hairless-gorilla",
+  "name": "Hairless Gorilla",
+  "request": "a big hairless gorilla",
+  "creator": "mb_05_",
+  "streamer": "boopertv",
+  "danger": "tough",
+  "why": "Huge, fast-charging brute that grabs, throws and shockwaves with lots of health.",
+  "canon": "A real gorilla, the biggest living ape, but completely hairless: bare wrinkled grey-black skin over huge muscles. Chest beats, knuckle-walks, bluff charges and smashes.",
+  "created": "2026-12-16",
+  "moves": [
+   {
+    "name": "Chest Pound",
+    "description": "Beats its bare chest, then slams both fists down sending a shockwave out across the floor."
+   },
+   {
+    "name": "Haymaker",
+    "description": "Swings a huge fist at boopertv, knocking him across the room."
+   },
+   {
+    "name": "Ape Toss",
+    "description": "Grabs boopertv in both hands, shakes him and hurls him away."
+   },
+   {
+    "name": "Bluff Charge",
+    "description": "Charges on its knuckles in a straight line, flattening what's in the way."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 357,
+  "slug": "big-gorilla",
+  "name": "Big Gorilla",
+  "request": "Big gorilla",
+  "creator": "eraserdusts",
+  "streamer": "chieflegendtv",
+  "danger": "normal",
+  "why": "A huge, hard-hitting silverback whose swipes and ground slam can knock him around, but it is slow and easy to step away from.",
+  "canon": "A huge silverback gorilla: a territorial jungle ape, far stronger than a man, with ground-shaking swipes and a fierce chest-pounding charge. Not a named character, so built as a big, powerful silverback.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Knuckle Swipe",
+    "description": "A wide arm swipe that batters whatever is in front of it."
+   },
+   {
+    "name": "Ground Slam",
+    "description": "Rears up, pounds the floor and shakes the ground in a shockwave."
+   },
+   {
+    "name": "Chest Pound",
+    "description": "Beats its chest, roaring, to show who rules the jungle."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 262,
+  "slug": "angry-pickle",
+  "name": "Angry Pickle",
+  "request": "Spawn a giant angry pickle with a baseball bat",
+  "creator": "moohsis",
+  "streamer": "boopertv",
+  "danger": "tough",
+  "why": "Giant and brutal: bat swings, ground pounds and charges, with lots of health.",
+  "canon": "A giant angry pickle, a fan-made food monster: slow, sour, and furious, swinging a bat like a home-run hitter.",
+  "created": "2026-12-10",
+  "moves": [
+   {
+    "name": "Bat Swing",
+    "description": "Winds up and swings the bat in a wide arc."
+   },
+   {
+    "name": "Pickle Pound",
+    "description": "Raises the bat and slams the ground around him."
+   },
+   {
+    "name": "Bat Rush",
+    "description": "Charges at him with the bat cocked back."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 297,
+  "slug": "giant-goblet",
+  "name": "Giant Goblet",
+  "request": "giant goblet 2000 Hitpoints cannot move summons minigauntlets every 2 seconds with wings that shoot darts dealing 1 damage, minigauntlets have 1 hp",
+  "creator": "jarrodbailey",
+  "streamer": "mecha0turtle",
+  "danger": "tough",
+  "why": "Tanky 2000 HP stationary summoner that calls a minigauntlet every 2 seconds, each shooting darts; never moves, so you can walk away from it.",
+  "canon": "A giant gold goblet, a stationary chalice that summons tiny flying gauntlets. No canon: built as chat asked.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Summon Minigauntlet",
+    "description": "Every 2 seconds calls in a tiny minigauntlet with wings that shoots darts."
+   },
+   {
+    "name": "Dart Volley",
+    "description": "Minigauntlet flaps its wings and shoots one dart, 1 damage. Minigauntlets have 1 HP."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 287,
+  "slug": "orc-shaman",
+  "name": "Orc Shaman",
+  "request": "Orc Shaman that hurls fireballs, dealing 3 damage per hit. The Orc Shaman also summons a Spirit Wolf every 15 seconds. Each Spirit Wolf attacks for 3 damage.",
+  "creator": "jarrodbailey",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Fireballs from range and a summon every 15 s, but slow and fragile up close.",
+  "canon": "Orc Shaman: a hunched orc caster who hurls fireballs and calls spirit wolves to his side. Chat's numbers: fireballs hit for 3, each Spirit Wolf bites for 3, a summon every 15 s.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Fireball",
+    "description": "Hurls a fireball at mecha0turtle for 3 damage."
+   },
+   {
+    "name": "Call Spirit Wolf",
+    "description": "Summons a Spirit Wolf every 15 seconds."
+   },
+   {
+    "name": "Spirit Bite",
+    "description": "The Spirit Wolf bites for 3 damage."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 294,
+  "slug": "orc-farseer",
+  "name": "Orc Farseer",
+  "request": "Orc farseer riding wolf - strategy runs from player summoning Spirit wolfs and shooting lightning orc farseer is tanky with low dps spirit wolfs deal moderate damage and have low hp",
+  "creator": "jarrodbailey",
+  "streamer": "mecha0turtle",
+  "danger": "normal",
+  "why": "Very tanky and slow to hurt, but lightning at range and wolf summons wear you down.",
+  "canon": "Orc Farseer (Warcraft orc shaman) riding a spirit wolf: a tanky, slow-casting caster who hits from range with lightning and calls spirit wolves to bite.",
+  "created": "2026-12-11",
+  "moves": [
+   {
+    "name": "Lightning Bolt",
+    "description": "Hurls a crackling lightning bolt at mecha0turtle from range."
+   },
+   {
+    "name": "Call Spirit Wolves",
+    "description": "Calls three spirit wolves out of the ground to fight for him."
+   },
+   {
+    "name": "Spirit Bite",
+    "description": "A spirit wolf snaps at mecha0turtle."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 346,
+  "slug": "goblin-drill",
+  "name": "Goblin Drill",
+  "request": "Goblin drill that spawns goblins with daggers",
+  "creator": "eraserdusts",
+  "streamer": "chieflegendtv",
+  "danger": "normal",
+  "why": "Tracked drill that rams hard and keeps spilling out dagger goblins every few seconds.",
+  "canon": "A goblin-piloted mining drill: a rattling tracked digging machine with a spinning drill nose, where the goblin crew pours out of the cockpit hatch to stab whatever gets in the way.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Dagger Crew",
+    "description": "Spits out two dagger goblins from the cockpit hatch"
+   },
+   {
+    "name": "Drill Ram",
+    "description": "Winds up and charges headfirst with the spinning drill nose"
+   },
+   {
+    "name": "Dagger Stab",
+    "description": "A goblin's quick dagger stab"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 359,
+  "slug": "armored-knight",
+  "name": "Armored Knight",
+  "request": "Knight that takes no damage while it is walking and can only take damage when it is not moving. It attacks through charge attacks",
+  "creator": "eraserdusts",
+  "streamer": "chieflegendtv",
+  "danger": "normal",
+  "why": "Charges with a lance that knocks him back, and only takes damage when it stands still.",
+  "canon": "A generic armored medieval knight: steel plate, a visor, a red tabard and a lance for charging. Chat asked that it take no damage while walking and only take damage while standing still, and that its only attacks are charges.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Walk Guard",
+    "description": "While it marches, a shield of steel keeps soaking every hit."
+   },
+   {
+    "name": "Lance Charge",
+    "description": "Lowers its lance and charges straight at him."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 444,
+  "slug": "frankenstein",
+  "name": "Frankenstein",
+  "request": "FRANKENSTEIN",
+  "creator": "silv3rwashereyt",
+  "streamer": "ultradan_",
+  "danger": "normal",
+  "why": "Huge, slow, close target with real reach from grabs and stomps; a fair fight for a careful player.",
+  "canon": "Frankenstein's creature (Mary Shelley's novel and the Universal green-skinned, flat-headed, neck-bolted monster): a stitched-together undead giant of enormous strength, lumbering, powered by lightning. Here: a normal-tier brute with lightning-charged grabs and stomps, sized and tough as the story has him.",
+  "created": "2026-12-17",
+  "moves": [
+   {
+    "name": "Charged",
+    "description": "Crackling with stolen lightning."
+   },
+   {
+    "name": "Lumbering Punch",
+    "description": "A heavy stitched fist swung in front of him."
+   },
+   {
+    "name": "Electric Grab",
+    "description": "He clamps his bolted hands on you and lifts you off your feet, then throws you."
+   },
+   {
+    "name": "Thunder Stomp",
+    "description": "He hammers the floor so hard the ground jolts and bursts up beneath you."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 446,
+  "slug": "sentry",
+  "name": "Sentry",
+  "request": "sentry",
+  "creator": "rod917_",
+  "streamer": "ultradan_",
+  "danger": "normal",
+  "why": "Stationary turret that bursts bullets at range; easy to flank and break behind cover.",
+  "canon": "A sentry gun: an automated turret on a tripod that tracks intruders with a red sensor eye and sprays bullets at them.",
+  "created": "2026-12-17",
+  "moves": [
+   {
+    "name": "Target Acquired",
+    "description": "Beeps and swivels toward ultradan_ when it powers on."
+   },
+   {
+    "name": "Sentry Fire",
+    "description": "Locks on with a warning beep, then hoses a burst of bullets at him."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 385,
+  "slug": "demon",
+  "name": "Demon",
+  "request": "demon",
+  "creator": "bobross420haymakersuprme",
+  "streamer": "bobross420haymakersuprme",
+  "danger": "normal",
+  "why": "Claws up close and a hellfire bolt at range; a fair fight for a steady player.",
+  "canon": "A generic demon: a horned red fiend of hell with claws, bat wings, a tail and fire in its hands. Nothing special in its story, so it's a proper normal-tier fight.",
+  "created": "2026-12-15",
+  "moves": [
+   {
+    "name": "Hellfire Bolt",
+    "description": "Hurls a ball of hellfire at him from its clawed hand."
+   },
+   {
+    "name": "Claw Swipe",
+    "description": "Rakes both claws across him up close."
+   },
+   {
+    "name": "Infernal Greeting",
+    "description": "Laughs as it rises from the fire."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 429,
+  "slug": "hungry-giant",
+  "name": "Hungry Giant",
+  "request": "giant being that eats",
+  "creator": "iiakuwp",
+  "streamer": "c4reapem",
+  "danger": "tough",
+  "why": "A giant with huge health, slow but heavy attacks and a grab that swallows and throws him, plus a shockwave that smashes the level.",
+  "canon": "An original hungry giant: a huge, slow, ogre-like eater that stomps through the dungeon and swallows whatever it finds, including you.",
+  "created": "2026-12-16",
+  "moves": [
+   {
+    "name": "Gulp Grab",
+    "description": "Roars, then snatches c4reapem in its fist and swallows him whole before spitting him out."
+   },
+   {
+    "name": "Belly Stomp",
+    "description": "Stamps the floor and sends a shockwave rolling out that throws and smashes everything near it."
+   },
+   {
+    "name": "Fist Smash",
+    "description": "A big overhand smash with one fist."
+   },
+   {
+    "name": "Snack Time",
+    "description": "Hunts down health packs, potions and lemons lying on the floor and gobbles them up, healing itself."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 415,
+  "slug": "hungry-burger",
+  "name": "Hungry Burger",
+  "request": "a burger that eats the player",
+  "creator": "DGJpool",
+  "streamer": "kinggreasee",
+  "danger": "normal",
+  "why": "Hops in to bite and can gulp him down whole, but it is slow and easy to shoot.",
+  "canon": "A hamburger come to life: no famous powers, just a hungry bun with teeth that hops at you, bites, and swallows you whole.",
+  "created": "2026-12-15",
+  "moves": [
+   {
+    "name": "Snap Bite",
+    "description": "Winds up, then bites with its jaws."
+   },
+   {
+    "name": "Gulp Down",
+    "description": "Leaps up and swallows the player whole."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 364,
+  "slug": "potato-party",
+  "name": "Potato Party",
+  "request": "aggressive potato party",
+  "creator": "lacyl_cy",
+  "streamer": "chieflegendtv",
+  "danger": "normal",
+  "why": "A hopping gang of small spuds that body-slam and lob potato chunks; each one is weak, but together they hit hard.",
+  "canon": "A rowdy gang of angry potatoes in party hats: small, hard little spuds that hop in and headbutt, and pelt him with chunks of potato.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Spud Slam",
+    "description": "Hops up and body-slams him with its hard potato head."
+   },
+   {
+    "name": "Tater Toss",
+    "description": "Spits a chunk of raw potato at him."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 373,
+  "slug": "im-home-house",
+  "name": "Im Home House",
+  "request": "A house enemy that teleports the player to its front door saying \"Im home!\"",
+  "creator": "shanethemaneeee",
+  "streamer": "chieflegendtv",
+  "danger": "normal",
+  "why": "Big still target, but it keeps yanking him to its door and slamming it on him",
+  "canon": "A plain suburban house, but alive and hostile: it pulls the player to its front door, saying \"Im home!\"",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Im Home!",
+    "description": "Warps chieflegendtv to its front door, calls out 'Im home!' and slams the door on him"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 380,
+  "slug": "dwarf-flamer",
+  "name": "Dwarf Flamer",
+  "request": "Dwarf with a flamethrower",
+  "creator": "gabagolol",
+  "streamer": "boopertv",
+  "danger": "normal",
+  "why": "Short-range fire cone that burns and a club-like nozzle bash; a fair target that is slow and stout.",
+  "canon": "A generic fantasy dwarf: a stout underground miner who has strapped a fuel-tank flamethrower to his back. Not a named character; a normal fight with a short-range fire cone and a nozzle bash up close.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Flame Breath",
+    "description": "Turns the flamethrower nozzle on him and sprays a cone of fire that burns."
+   },
+   {
+    "name": "Nozzle Bash",
+    "description": "Swings the flamethrower nozzle like a club at anything that gets too close."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 263,
+  "slug": "ice-penguin",
+  "name": "Ice Penguin",
+  "request": "herd of penguins that slide around and make ice",
+  "creator": "Mottafierr",
+  "streamer": "boopertv",
+  "danger": "normal",
+  "why": "A herd that slides into him and leaves slippery ice everywhere, a fair fight but a real nuisance in numbers.",
+  "canon": "A herd of penguins that slide around and leave ice wherever they go. Not a known character: a flock of small waddling birds that belly-slide and smear slippery ice.",
+  "created": "2026-12-10",
+  "moves": [
+   {
+    "name": "Belly Slide",
+    "description": "Winds up, then belly-slides at him across the ice, knocking him back and slowing him."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 259,
+  "slug": "zombie-jockey",
+  "name": "Zombie Jockey",
+  "request": "A baby zombie riding a giant chicken",
+  "creator": "moohsis",
+  "streamer": "boopertv",
+  "danger": "normal",
+  "why": "A big slow hen that lobs eggs and charges, with an undead rider.",
+  "canon": "A baby zombie riding a giant chicken: a fantasy meme of an undead kid perched on a huge, cranky hen that lobs eggs and charges.",
+  "created": "2026-12-10",
+  "moves": [
+   {
+    "name": "Egg Lob",
+    "description": "The chicken lobs a rotten egg at him"
+   },
+   {
+    "name": "Peck",
+    "description": "A quick peck from the chicken's beak"
+   },
+   {
+    "name": "Flap Charge",
+    "description": "The chicken charges at him, flapping wildly"
+   },
+   {
+    "name": "Brains",
+    "description": "The zombie greets him"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 34,
+  "slug": "killer-clown",
+  "name": "Killer Clown",
+  "request": "make a killer clown",
+  "creator": "gvdsasrg",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "Telegraphed knife swing with bleed; creeps closer only while Mott looks away.",
+  "canon": "",
+  "created": "2026-11-20",
+  "moves": [
+   {
+    "name": "Knife Slash",
+    "description": "Winds up, then swings a bloody kitchen knife in a wide arc and leaves a bleeding cut."
+   },
+   {
+    "name": "Creepy Greeting",
+    "description": "Giggles and greets Mott when it appears."
+   },
+   {
+    "name": "Last Laugh",
+    "description": "Cackles its last words as it goes down."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 94,
+  "slug": "glitchmass",
+  "name": "Glitchmass",
+  "request": "Large glitchy mass that shoots out bullets from all around",
+  "creator": "clashinmybut",
+  "streamer": "mottafierr",
+  "danger": "tough",
+  "why": "Big floating glitch mass that sprays bullet rings and spirals from every side, hard to get out of range of.",
+  "canon": "",
+  "created": "2026-11-29",
+  "moves": [
+   {
+    "name": "Glitch Ring",
+    "description": "Glitches out a ring of bullets from all around its body."
+   },
+   {
+    "name": "Static Spray",
+    "description": "Spins and sprays a spiral of bullets outward in every direction."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 133,
+  "slug": "lemon-tree",
+  "name": "Lemon Tree",
+  "request": "Lemon tree",
+  "creator": "toast_jr247",
+  "streamer": "mottafierr",
+  "danger": "tough",
+  "why": "A stationary tree that pelts Mott with lemon volleys and rain and swats him with a heavy branch; lots of health to chew through.",
+  "canon": "",
+  "created": "2026-11-29",
+  "moves": [
+   {
+    "name": "Lemon Volley",
+    "description": "Winds up and flings a fan of lemons at Mott"
+   },
+   {
+    "name": "Sour Rain",
+    "description": "Lemons rain down on Mott's spot from the sky"
+   },
+   {
+    "name": "Branch Slam",
+    "description": "Swings a heavy branch at anything close"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 143,
+  "slug": "pesky-demon",
+  "name": "Pesky Demon",
+  "request": "A little demon that really just annoys the player",
+  "creator": "toast_jr247",
+  "streamer": "mottafierr",
+  "danger": "harmless",
+  "why": "Tiny jabs for 3 HP, mostly just a flying pest.",
+  "canon": "",
+  "created": "2026-11-30",
+  "moves": [
+   {
+    "name": "Poke",
+    "description": "Winds up and jabs Mott with its little pitchfork."
+   },
+   {
+    "name": "Cackle",
+    "description": "Taunts Mott with a giggly cackle."
+   },
+   {
+    "name": "Reload Jeer",
+    "description": "Mocks Mott every time he reloads."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 145,
+  "slug": "bone-dragon",
+  "name": "Bone Dragon",
+  "request": "A skeleton dragon that duplicates every 5 seconds with infinite hp but does 0 damage",
+  "creator": "toast_jr247",
+  "streamer": "mottafierr",
+  "danger": "harmless",
+  "why": "Deals zero damage and can't be killed; it only multiplies every 5 seconds, so the crowd is the only threat.",
+  "canon": "",
+  "created": "2026-11-30",
+  "moves": [
+   {
+    "name": "Duplicate",
+    "description": "Every 5 seconds it duplicates itself into a full copy."
+   },
+   {
+    "name": "Re-bone",
+    "description": "It knits its bones back together, healing to full every 2 seconds."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 166,
+  "slug": "hard-claus",
+  "name": "Hard Claus",
+  "request": "santa clause with a construction hat",
+  "creator": "Mottafierr",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "Slow foreman with a fan of lobbed presents from range; easy to step around, but a real fight.",
+  "canon": "",
+  "created": "2026-12-01",
+  "moves": [
+   {
+    "name": "Present Toss",
+    "description": "Winds up and lobs a fan of wrapped presents at Mott."
+   },
+   {
+    "name": "Ho Ho Ho",
+    "description": "Greets Mott with a jolly laugh."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 195,
+  "slug": "unmovable-house",
+  "name": "Unmovable House",
+  "request": "A house that has infinite hp and blocks the way",
+  "creator": "shanethemaneeee",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "Can never be destroyed and blocks the path, shoving anyone who walks into it.",
+  "canon": "A plain wooden house that will not move and will not break; it just stands in the way and shoves whoever bumps into it.",
+  "created": "2026-12-02",
+  "moves": [
+   {
+    "name": "Patch Up",
+    "description": "Patches itself back to full every 2 seconds."
+   },
+   {
+    "name": "Doorstep Shove",
+    "description": "Whoever bumps into it gets shoved back out of the way."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 338,
+  "slug": "dark-sword",
+  "name": "Dark Sword",
+  "request": "Flying Dark sword enemy that becomes a weapon when defeated that is a one shot kill 1/50 of the time",
+  "creator": "elfchris7",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "A flying blade that slashes and lunges hard, but is big and easy to hit.",
+  "canon": "A cursed dark sword that flies on its own and slashes at intruders; when beaten it falls and becomes a weapon that kills in one hit 1 time in 50.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Shadow Aura",
+    "description": "Always wreathed in dark energy"
+   },
+   {
+    "name": "Dark Slash",
+    "description": "Swoops in and slashes in a wide arc"
+   },
+   {
+    "name": "Blade Lunge",
+    "description": "Points its tip at you and stabs forward in a straight line"
+   },
+   {
+    "name": "Becomes A Weapon",
+    "description": "Falls to the floor and becomes a weapon that one-shots 1 in 50 times"
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 344,
+  "slug": "healing-potion",
+  "name": "Healing Potion",
+  "request": "Healing potion enemy that heals you when destroyed",
+  "creator": "elfchris7",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "It's small and hops around, and its cork shots and splash slams hurt, but it's fragile.",
+  "canon": "A classic red healing potion flask come to life as a hopping enemy. When it shatters, it heals the player.",
+  "created": "2026-12-14",
+  "moves": [
+   {
+    "name": "Cork Pop",
+    "description": "Shakes itself and fires its cork at him like a champagne bottle."
+   },
+   {
+    "name": "Fizzy Splash",
+    "description": "Jumps up and slams down, splashing out bubbling red potion."
+   },
+   {
+    "name": "Healing Burst",
+    "description": "When it shatters, the potion inside heals mottafierr."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 443,
+  "slug": "grapeman",
+  "name": "Grapeman",
+  "request": "grapeman",
+  "creator": "Mottafierr",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "Slow and squishy, but his grape volleys chip at you from range and he takes a fair number of shots.",
+  "canon": "Grapeman: a humanoid man built from a bunch of purple grapes with a leaf on his head. Slow and squishy, he pelts you with grapes.",
+  "created": "2026-12-17",
+  "moves": [
+   {
+    "name": "Grape Volley",
+    "description": "Winds up and flings a fan of three grapes at mottafierr."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 30,
+  "slug": "cheese-goblin",
+  "name": "Cheese Goblin",
+  "request": "a goblin made of cheese",
+  "creator": "",
+  "streamer": "mottafierr",
+  "danger": "weak",
+  "why": "Slow claw swipe at melee range, easy to step away from.",
+  "canon": "",
+  "created": "2026-11-19",
+  "moves": [
+   {
+    "name": "Cheese Claw Swipe",
+    "description": "Winds up and swipes its cheesy claws in a short arc."
+   }
+  ],
+  "sprite": true
+ },
+ {
+  "id": 171,
+  "slug": "rhody-rewinder",
+  "name": "Rhody Rewinder",
+  "request": "A rhode island flag who can rewind time 10 seconds",
+  "creator": "shanethemaneeee",
+  "streamer": "mottafierr",
+  "danger": "normal",
+  "why": "Rewinding Mott 10 seconds undoes his progress and wastes his time, though its hits do little on their own.",
+  "canon": "A Rhode Island state flag brought to life: navy field, white disk with 13 gold stars around a gold anchor, and a gold HOPE ribbon. Its power here is rewinding time 10 seconds, which it uses to pull Mott back along the path he just walked.",
+  "created": "2026-12-02",
+  "moves": [
+   {
+    "name": "Ten Second Rewind",
+    "description": "Winds up, then rewinds time 10 seconds, dragging Mott back along the path he just took."
+   }
+  ],
+  "sprite": true
+ }
+]

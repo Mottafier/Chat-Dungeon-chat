@@ -1,12 +1,74 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://chatdungeon.io/</loc></url>
-  <url><loc>https://chatdungeon.io/how-to-play.html</loc></url>
-  <url><loc>https://chatdungeon.io/enemies.html</loc></url>
-  <url><loc>https://chatdungeon.io/streamers.html</loc></url>
-  <url><loc>https://chatdungeon.io/news.html</loc></url>
   <url><loc>https://chatdungeon.io/about.html</loc></url>
   <url><loc>https://chatdungeon.io/contact.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/anchor-ray.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/angry-pickle.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/armored-knight.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/big-bang.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/big-gorilla.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/big-ugly-cat.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/biscuit.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/bone-dragon.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/cheese-goblin.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/dark-sword.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/demon.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/doom-snail.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/dragon.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/dwarf-flamer.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/eye-cyclops.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/field-guide.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/fireball-cat.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/forbidden-loaf.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/frankenstein.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/giant-cat.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/giant-foot.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/giant-goblet.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/giant-potato.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/giant-skeletons.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/glitchmass.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/goblin-drill.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/goblin-lord.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/grapeman.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/hairless-gorilla.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/hard-claus.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/healing-potion.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/hungry-burger.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/hungry-giant.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/ice-penguin.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/im-home-house.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/killer-clown.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/laser-beaked-goose-in-a-frog-helmet.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/laser-cat.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/lemon-tree.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/lord-bones.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/mortar-brick.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/orc-farseer.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/orc-shaman.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/pesky-demon.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/potato-party.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/rhody-rewinder.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/sentry.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/sir-pounce.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/the-orange-one.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/the-weeping-god.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/trench-cats.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/unmovable-house.html</loc></url>
+  <url><loc>https://chatdungeon.io/enemies/zombie-jockey.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/daily-dungeon.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/first-run.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/how-enemies-are-made.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/printers.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/rooms.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/stream-setup.html</loc></url>
+  <url><loc>https://chatdungeon.io/guides/winning-lines.html</loc></url>
+  <url><loc>https://chatdungeon.io/how-to-play.html</loc></url>
+  <url><loc>https://chatdungeon.io/items.html</loc></url>
+  <url><loc>https://chatdungeon.io/news.html</loc></url>
   <url><loc>https://chatdungeon.io/privacy.html</loc></url>
+  <url><loc>https://chatdungeon.io/streamers.html</loc></url>
   <url><loc>https://chatdungeon.io/terms.html</loc></url>
 </urlset>
