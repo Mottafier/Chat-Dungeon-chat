@@ -1063,7 +1063,9 @@
      ChatDungeonio bot's (his PC: Tools/chat_node/host.js asks with the bot's login). Only the door: his room still opens
      only while Twitch says live. */
   var OWNER = 'mottafierr', OWNER_BOT = 'chatdungeonio';
-  function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT); }
+  /* (2026-12-16, Mott: "make it so my channel mottafierr can always bypass the having to be live thing". A chat linked by
+     its name has no sign-in to check, so his channel linked that way counts as his too.) */
+  function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT || !!codeLink(channel)); }
   function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
