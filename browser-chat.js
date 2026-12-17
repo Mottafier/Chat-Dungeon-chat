@@ -39,6 +39,11 @@
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
+  /* a channel's own bots too (boopertv 2026-12-17: Stream Sniper kept picking boopersbot): Twitch's "bot-badge", or a
+     login ending in "bot" (boopersbot, feetbot_, streamlootsbot2). Never shown or read, like BOTS. */
+  function isBot(login, tags){
+    return !!BOTS[login] || /bot[_\d]*$/.test(login) || /(^|,)bot-badge\//.test((tags && (tags['source-badges'] || tags.badges)) || '');
+  }
   /* chat.py chatter_only: plainly not a request, never read (keep in step) */
   var REACTION = ('lol lul lel lmao lmfao kek kekw xd haha hahaha ha hah omg omfg wtf rip gg ggs w l bruh bro pog poggers pogchamp lets go letsgo ' +
     'nice nooo no yes yo ayo sheesh wow damn dang oof f monkas pepega omegalul icant dead im ded crying clip it that lmaoo true real fr ong same ' +
@@ -1331,7 +1336,7 @@
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
     if(!liveOk() && !(tags && tags['cd-test'] === '1')) return;   /* (not live: chat isn't read at all; the PC's own test chat still is) */
-    if(BOTS[login]) return;
+    if(isBot(login, tags)) return;
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
     noteChatter(login, 'twitch');
     tags = tags || {};
