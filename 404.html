@@ -1442,6 +1442,9 @@ html.lobby .stabs [data-side=prompts]{display:none}
 .wb-stage.down .wb-three{height:228px}
 .wb-box{position:relative;z-index:2;display:block;margin:0;padding:0;border:0;background:none;line-height:0;cursor:pointer}
 .wb.lock .wb-box{cursor:default}
+.wb-x{position:absolute;top:14px;right:14px;z-index:4;width:44px;height:44px;border:2px solid var(--mortar);border-radius:4px;background:var(--slab);color:var(--parch);font-size:28px;line-height:1;cursor:pointer}
+.wb-x:hover{color:#fff;border-color:var(--parch-dim)}
+.wb.lock .wb-x{display:none}   /* (2026-12-17 test: on a phone the box had no way out but signing in) */
 .wb-box img{display:block;width:160px;height:160px;image-rendering:pixelated;transform-origin:50% 92%;filter:drop-shadow(0 8px 0 rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(255,201,58,.55))}
 .wb-box.fall{animation:wbfall .76s cubic-bezier(.5,0,.9,.6) both}
 .wb-box.fall img{animation:wbland .3s cubic-bezier(.3,1.6,.5,1) .5s both}
@@ -2604,9 +2607,32 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         if(r.registered&&r.mine){ locked=true; enter(c,r.name||n); } else { store('cdTok',null); store('cdTokName',null); locked=false; enter(c,''); }
       }).catch(function(){ locked=true; enter(c,n); }); }
     if(LOBBY){ go(''); return; }
-    if(want&&want.toLowerCase()!==String(ON.twitch||'').toLowerCase())
-      rpc('room_for',{q_twitch:want}).then(function(x){ if(x&&typeof x==='string') go(x); else { channel=ON.twitch||''; go(c0); } }).catch(function(){ channel=ON.twitch||''; go(c0); });
-    else go(c0); }
+    /* (2026-12-17 onboarding test: /live/<unknown>, /anything and /live all showed mottafierr's room and chat with no word
+       that the name was wrong. Now they say so and point to who is live. A lookup that fails on the network still goes in.) */
+    if(!want){ noStreamer(''); return; }
+    if(want.toLowerCase()!==String(ON.twitch||'').toLowerCase())
+      rpc('room_for',{q_twitch:want}).then(function(x){ if(x&&typeof x==='string') go(x); else noStreamer(want); }).catch(function(){ channel=ON.twitch||''; go(c0); });
+    else go(c0);
+    offlineNote(); }
+  /* a stream page for a name the dungeon doesn't know */
+  function noStreamer(w){ channel=''; if($('offnote')) $('offnote').remove(); try{ document.title=(w?w+' · ':'')+'Not found · Chat Dungeon'; }catch(e){}
+    var d=document.createElement('div'); d.id='nostreamer';
+    d.style.cssText='position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--pit);padding:24px;box-sizing:border-box';
+    d.innerHTML='<div class="card" style="max-width:420px;text-align:center;align-items:center">'+
+      '<a href="/" style="display:flex;gap:8px;align-items:center;color:var(--parch-dim);text-decoration:none;font-family:var(--display);font-size:18px"><img src="/favicon.svg" width="22" height="22" alt="">Chat Dungeon</a>'+
+      '<div style="font-family:var(--display);font-size:30px;line-height:1.05;color:var(--parch)">'+(w?'No dungeon for '+esc(w):'No streamer here')+'</div>'+
+      '<div style="color:var(--parch-dim);font-size:15px">'+(w?'Nobody called '+esc(w)+' has played Chat Dungeon yet.':'This address doesn\'t point to a streamer.')+'</div>'+
+      '<a href="/" style="margin-top:8px;display:inline-block;background:var(--flame);color:#1a1206;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:4px">See who\'s live</a></div>';
+    document.body.appendChild(d); }
+  /* an offline stream page said nothing (the chat kept old "SEND ENEMIES NOW" lines): a slim line under the top bar */
+  function offlineNote(){ if(!channel) return;
+    rpc('live_dungeons').then(function(r){ if(!channel||$('nostreamer')) return; var ch=String(channel).toLowerCase();
+      if((r||[]).some(function(x){ return x&&String(x.twitch||'').toLowerCase()===ch; })) return;
+      var others=(r||[]).filter(function(x){ return x&&x.twitch; }).length;
+      var n=document.createElement('div'); n.id='offnote'; n.setAttribute('role','status');
+      n.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:4;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:8px 14px;font-size:14px;color:var(--parch);box-shadow:0 4px 0 #000;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis';
+      n.innerHTML=esc(channel)+' is offline. '+(others?'<a href="/" style="color:var(--flame)">'+others+(others===1?' dungeon is':' dungeons are')+' live</a>':'<a href="/" style="color:var(--flame)">Find a stream</a>');
+      document.body.appendChild(n); }).catch(function(){}); }
   function wantStream(){ try{ return localStorage.getItem('cdStream')!=='off'; }catch(e){ return true; } }
   var streamGen=0, twLoad=null;
   function showStream(on,keepChoice){
@@ -3810,9 +3836,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
         .then(function(){ wbClose(true); }); },
       function(){ WB.busy=false; b.classList.remove('on'); h2.textContent='Couldn’t open it. Pick again.'; }); }
   function wbOpen(){ var w=$('wb'); if(!w){ w=document.createElement('div'); w.className='wb'; w.id='wb'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Your free item box');
-      w.innerHTML='<div class="wb-stage"><span class="wb-rays" aria-hidden="true"></span><h2></h2><div class="wb-three"></div><button type="button" class="wb-box" aria-label="Open the item box">'+wbImg(160)+'</button><div class="wb-hint"></div></div>'; document.body.appendChild(w);
+      w.innerHTML='<div class="wb-stage"><span class="wb-rays" aria-hidden="true"></span><h2></h2><div class="wb-three"></div><button type="button" class="wb-box" aria-label="Open the item box">'+wbImg(160)+'</button><div class="wb-hint"></div></div><button type="button" class="wb-x" aria-label="Close">&times;</button>'; document.body.appendChild(w);
       w.addEventListener('mousedown',function(e){ if(e.target===w&&WB.stage==='box') wbClose(true); });
-      w.addEventListener('click',function(e){ if(e.target.closest('#wbtw')){ twConnect(true); return; } if(e.target.closest('.wb-box')){ wbUnbox(); return; } var b=e.target.closest('button.wb-pk'); if(b) wbPick(b); }); }
+      w.addEventListener('click',function(e){ if(e.target.closest('.wb-x')){ if(WB.stage==='box') wbClose(true); return; } if(e.target.closest('#wbtw')){ twConnect(true); return; } if(e.target.closest('.wb-box')){ wbUnbox(); return; } var b=e.target.closest('button.wb-pk'); if(b) wbPick(b); }); }
     var st=w.querySelector('.wb-stage'), box=w.querySelector('.wb-box'); w.className='wb'; st.className='wb-stage'; box.className='wb-box'; box.querySelector('img').src='data:image/png;base64,'+WB_BOX;
     w.querySelector('h2').textContent=''; w.querySelector('h2').className=''; w.querySelector('h2').style.color=''; w.querySelector('.wb-three').innerHTML=''; w.querySelector('.wb-hint').innerHTML='';
     w.hidden=false; WB.got=''; WB.busy=false; WB.stage='box'; WB.sig=''; clearInterval(WB.iv); wbPost({cd:'giftlock',on:false});
