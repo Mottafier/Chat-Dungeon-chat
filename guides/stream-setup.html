@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Stream setup: Chat Dungeon in OBS · Chat Dungeon</title>
-<meta name="description" content="How to stream Chat Dungeon on Twitch: linking your chat, the ChatDungeonio bot, capturing the browser game in OBS with sound, and tips for a smooth stream.">
+<title>Stream setup · Chat Dungeon</title>
+<meta name="description" content="How to stream Chat Dungeon: link your chat, the bot, and capturing the browser game in OBS.">
 <link rel="canonical" href="https://chatdungeon.io/guides/stream-setup.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chat Dungeon">
-<meta property="og:title" content="Stream setup: Chat Dungeon in OBS · Chat Dungeon">
-<meta property="og:description" content="How to stream Chat Dungeon on Twitch: linking your chat, the ChatDungeonio bot, capturing the browser game in OBS with sound, and tips for a smooth stream.">
+<meta property="og:title" content="Stream setup · Chat Dungeon">
+<meta property="og:description" content="How to stream Chat Dungeon: link your chat, the bot, and capturing the browser game in OBS.">
 <meta property="og:image" content="https://chatdungeon.io/preview.jpg">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
@@ -34,50 +34,40 @@
 <div class="dw"><div class="cols"><article>
 <div class="crumb"><a href="/guides.html">Guides</a> &rsaquo; Stream setup</div>
 <h1>Stream setup</h1>
-<p class="byline">By Mottafier · Updated December 17, 2026</p>
-<p class="lede">Chat Dungeon runs in your browser, so setting it up for a stream is the same as capturing any browser window. This guide covers linking your chat, the bot, OBS and a few things that make the stream go smoother.</p>
-
-<h2 id="link">1. Link your chat</h2>
-<p>Open chatdungeon.io on the computer you stream from. Type your Twitch channel name where the game asks for it, or sign in with Twitch from the top bar. There is no waitlist and no key to request. The game only reads your chat while you are live.</p>
-<p>When you go live, the first door of the dungeon stays shut until your chat types <span class="cmd">!open</span>. It is a simple way to show chat that they are in control from the first second.</p>
-
-<h2 id="bot">2. The ChatDungeonio bot</h2>
-<p>When you sign in with Twitch, you allow the ChatDungeonio bot to post in your channel. It posts the calls for enemies, so chat knows when to type. It does not need to be a moderator. The game also shows the call on screen, so your chat sees it on stream even if they don't read chat.</p>
-<p>If your channel only lets verified accounts chat, the bot is verified, so it can still post. If you ever see the bot's lines missing, sign in again with Twitch on the site, which re-grants the permission.</p>
-
-<h2 id="obs">3. Capture it in OBS</h2>
-<ol>
-<li>Open the game in Chrome, Edge or another Chromium browser and make the window the size you stream at. Pressing <kbd>F11</kbd> for full screen gives the cleanest picture.</li>
-<li>In OBS, add a <b>Window Capture</b> source and pick the browser window. If the picture is black, change the capture method to <b>Windows 10 (1903 and up)</b>.</li>
-<li>For sound, add an <b>Application Audio Capture</b> source for the browser, or let your desktop audio pick it up. Enemy fight music plays from the enemies themselves, so the sound tells your viewers a lot.</li>
-<li>Check that hardware acceleration is on in your browser settings. Without it the game runs on the processor and will stutter.</li>
-</ol>
-<div class="tip"><p>The game takes your mouse when you click into it. Press <kbd>Esc</kbd> to get it back, for example to read chat or change a scene. The game pauses until you click back in.</p></div>
-
-<h2 id="layout">4. Your layout</h2>
-<p>The roulette and the winning card both appear inside the game picture, so you don't need a chat overlay for the game to make sense. If you use one, keep it away from the top of the screen, where the roulette spins, and the bottom middle, where your health and hotbar are.</p>
-
-<h2 id="viewers">5. What your viewers can do</h2>
-<p>While you are live, your stream gets its own page on chatdungeon.io with your stream and its chat side by side. Viewers there earn Juice by watching and can spend it to send things into your dungeon. They can also keep quick lines ready for the roulette. It is worth telling chat about it once per stream.</p>
-<p>Share the <a href="/guides/winning-lines.html">guide to lines that win</a> with your chat if they are new. Better lines make better enemies, and better enemies make a better stream.</p>
-
-<h2 id="smooth">6. Tips for a smooth stream</h2>
+<h2 id="link">Link your chat</h2>
 <ul>
-<li>Close other heavy tabs. The game, OBS and a browser full of videos all compete for the same computer.</li>
-<li>Play one practice run off stream so you know the controls before chat starts throwing things at you.</li>
-<li>Play the <a href="/guides/daily-dungeon.html">Daily Dungeon</a>. Everyone gets the same dungeon, so your score is something to compare with other streamers.</li>
-<li>Something broken? Email <a href="mailto:mottafier@gmail.com">mottafier@gmail.com</a> and a person will read it.</li>
+<li>Open chatdungeon.io and type your Twitch channel name, or sign in with Twitch.</li>
+<li>No waitlist, no key.</li>
+<li>Chat opens the first door with <span class="cmd">!open</span> while you're live.</li>
 </ul>
-<p>More questions? See the <a href="/streamers.html">streamer FAQ</a>.</p>
-<a class="cta" href="/">Set up your dungeon</a>
+<h2 id="bot">The bot</h2>
+<p>Signing in lets the ChatDungeonio bot post the enemy calls in your chat. No mod needed. The call also shows on screen. Bot lines missing? Sign in with Twitch again.</p>
+<h2 id="obs">OBS</h2>
+<ol>
+<li>Use Chrome, Edge or another Chromium browser. <kbd>F11</kbd> for full screen.</li>
+<li>Add a <b>Window Capture</b> of the browser. Black screen? Set capture method to <b>Windows 10 (1903 and up)</b>.</li>
+<li>Add <b>Application Audio Capture</b> for the browser, or use desktop audio.</li>
+<li>Turn on hardware acceleration in the browser.</li>
+</ol>
+<p><kbd>Esc</kbd> gives you your mouse back and pauses. Click to resume.</p>
+<h2 id="layout">Layout</h2>
+<p>The roulette and winner card are in the game picture. Keep overlays off the top middle (roulette) and bottom middle (health and hotbar).</p>
+<h2 id="viewers">Viewers</h2>
+<p>While you're live, your stream gets a page on chatdungeon.io. Viewers there earn Juice and send things into your dungeon.</p>
+<h2 id="smooth">Tips</h2>
+<ul>
+<li>Close heavy tabs.</li>
+<li>Do one run off stream first.</li>
+<li>Problems: <a href="mailto:mottafier@gmail.com">mottafier@gmail.com</a></li>
+</ul>
 </article>
-<aside class="side"><nav class="toc" aria-label="On this page"><b>ON THIS PAGE</b><a href="#link">Link your chat</a><a href="#bot">The bot</a><a href="#obs">Capture it in OBS</a><a href="#layout">Your layout</a><a href="#viewers">Your viewers</a><a href="#smooth">Tips</a></nav></aside>
+<aside class="side"><nav class="toc" aria-label="On this page"><b>ON THIS PAGE</b><a href="#link">Link your chat</a><a href="#bot">The bot</a><a href="#obs">OBS</a><a href="#layout">Layout</a><a href="#viewers">Viewers</a><a href="#smooth">Tips</a></nav></aside>
 </div></div>
 </main>
 <footer class="ft"><div class="in">
   <div><div class="lg"><img src="/favicon.svg" width="24" height="24" alt="" style="image-rendering:pixelated">Chat Dungeon</div><p>Chat types the enemies. You have to survive them.</p><p style="margin-top:10px">&copy; 2026 Mottafier</p></div>
-  <div><b>THE GAME</b><a href="/">Play</a><a href="/how-to-play.html">How to play</a><a href="/guides/daily-dungeon.html">The Daily Dungeon</a><a href="/items.html">Items</a><a href="/enemies.html">Enemies</a><a href="/enemies/field-guide.html">Enemy field guide</a></div>
-  <div><b>GUIDES</b><a href="/guides.html">All guides</a><a href="/guides/first-run.html">Your first run</a><a href="/guides/rooms.html">Rooms and events</a><a href="/guides/printers.html">Printers and chats</a><a href="/guides/winning-lines.html">Lines that win</a><a href="/guides/how-enemies-are-made.html">How enemies are made</a></div>
+  <div><b>THE GAME</b><a href="/">Play</a><a href="/how-to-play.html">How to play</a><a href="/guides/daily-dungeon.html">The Daily Dungeon</a><a href="/items.html">Items</a><a href="/enemies.html">Enemies</a><a href="/enemies/field-guide.html">Field guide</a></div>
+  <div><b>GUIDES</b><a href="/guides.html">All guides</a><a href="/guides/first-run.html">Your first run</a><a href="/guides/rooms.html">Rooms</a><a href="/guides/printers.html">Printers</a><a href="/guides/winning-lines.html">Writing chat lines</a><a href="/guides/how-enemies-are-made.html">How enemies are made</a></div>
   <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/guides/stream-setup.html">Stream setup</a><a href="/news.html">Patch notes</a></div>
   <div><b>SITE</b><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
 </div></footer>

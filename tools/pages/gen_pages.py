@@ -53,28 +53,22 @@ def items():
             desc = it["description"].replace("[sender]", "a viewer")
             rows = ['<p class="said">%s</p>' % E(desc)]
             if (it.get("stacking") or "").strip():
-                rows.append('<p><b>More copies:</b> %s</p>' % E(it["stacking"].strip()))
+                rows.append('<p><b>More copies:</b> %s</p>' % E(it["stacking"].replace(" (already stacks in game)", "").strip()))
             rc = it.get("recharge")
             if kind == "active" and isinstance(rc, (int, float)):
                 rows.append('<p><b>Recharge:</b> %s</p>' % ("one use" if rc < 0 else "%g seconds" % rc))
             if tips.get(it["id"]):
                 rows.append('<p><b>Tip:</b> %s</p>' % E(tips[it["id"]]))
             body.append('<div class="item"><img src="/img/items/%s.png" width="64" height="64" alt="%s, pixel art" loading="lazy">'
-                        '<div><h3 id="%s">%s</h3><p class="kind">%s ITEM</p>%s</div></div>'
-                        % (E(it["id"]), E(it["name"]), E(it["id"]), E(it["name"]), label.upper(), "".join(rows)))
+                        '<div><h3 id="%s">%s</h3>%s</div></div>'
+                        % (E(it["id"]), E(it["name"]), E(it["id"]), E(it["name"]), "".join(rows)))
         body.append("</div>")
     n = len(data)
     page = ('<div class="dw"><div class="cols"><article>\n<div class="crumb"><a href="/guides.html">Guides</a> &rsaquo; Items</div>\n'
-            '<h1>Item encyclopedia</h1>\n<p class="byline">By Mottafier · Updated December 17, 2026</p>\n'
-            '<p class="lede">Every one of the %d items you can find, buy or print in Chat Dungeon, what it does, what happens when '
-            'you stack it and how to get the most out of it.</p>\n'
-            '<p>Items come from chests, shops, corner markets and printers, and a few are sent in by viewers from the stream\'s page. '
-            'They only last for the run you find them in. Most passive items stack, so a second copy makes the effect stronger. '
-            'Weapons that chat makes are not listed here, because every one of them is different: see '
-            '<a href="/guides/printers.html">item printers</a> and <a href="/guides/rooms.html#clown">the clown\'s booth</a>.</p>\n'
+            '<h1>Items</h1>\n<p class="lede">All %d items. Found in chests, shops, markets and printers. They last one run. Most passive items stack.</p>\n'
             '%s\n</article>\n<aside class="side"><nav class="toc" aria-label="On this page"><b>ON THIS PAGE</b>%s</nav></aside>\n</div></div>\n'
             % (n, "\n".join(body), "".join(toc)))
-    frag("items.html", {"title": "Item encyclopedia: every item · Chat Dungeon",
+    frag("items.html", {"title": "Items · Chat Dungeon",
                         "desc": "Every item in Chat Dungeon: passive, holdable and active items, what each one does, how they stack, and tips for using them.",
                         "nav": "guides"}, page)
 
@@ -116,16 +110,12 @@ def enemies():
                        % (e["creator"] or "Chat", e["request"][:110].rstrip(), k)),
               "nav": "enemies"}, body)
     page = ('<div class="dw narrow">\n<div class="crumb"><a href="/enemies.html">Enemies</a> &rsaquo; Field guide</div>\n'
-            '<h1>Enemy field guide</h1>\n<p class="byline">By Mottafier · Updated December 17, 2026</p>\n'
-            '<p class="lede">Every enemy in Chat Dungeon started as one line in a Twitch chat. These are some of our favourites from real '
-            'streams, with what chat typed, what the dungeon made of it and how to beat it.</p>\n'
-            '<p>Stars show how dangerous an enemy is, from zero (harmless) to five (good luck). Enemies like these come back as guardians in '
-            'fight rooms, so you might meet one in your own run. The full, always-growing list is on the <a href="/enemies.html">enemies page</a>, '
-            'and <a href="/guides/how-enemies-are-made.html">how enemies are made</a> explains where they come from.</p>\n'
+            '<h1>Enemy field guide</h1>\n<p class="lede">Enemies chat made on real streams, and how to beat them. Stars go from 0 to 5. '
+            'All enemies: <a href="/enemies.html">enemies page</a>.</p>\n'
             '<div class="fg">%s</div>\n</div>\n' % "".join(cards))
     strip = "".join('<a href="/enemies/%s.html">%s</a>' % (e["slug"], E(e["name"])) for e in snap[:16])
     (GEN / "fieldguide_strip.inc").write_text(
-        '<section class="fgs"><h2>Field guide</h2><p>Hand-picked enemies from real streams, with every move and how to beat each one: '
+        '<section class="fgs"><h2>Field guide</h2><p>How to beat them: '
         '%s <a class="all" href="/enemies/field-guide.html">See all %d &rsaquo;</a></p></section>' % (strip, len(snap)), encoding="utf-8")
     frag("enemies/field-guide.html", {"title": "Enemy field guide · Chat Dungeon",
                                       "desc": "Hand-picked Chat Dungeon enemies from real Twitch streams: what chat typed, what the dungeon made of it, every move and how to beat each one.",
