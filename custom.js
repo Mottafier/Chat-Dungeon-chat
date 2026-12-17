@@ -1,8 +1,8 @@
-/* Chat Dungeon: the Customize side tab. A viewer picks how their chatbox looks in the dungeon (the card their line
-   rides on: pinned on a door, building at the top of the screen, building an enemy with the orb).
-   Loaded by the streamer page (404.html), which hands over its helpers as window.CDX.
-   Nothing shows until the database answers chatbox_state with on:true, or the page is opened with ?custom=demo
-   (pretend, nothing saved; add &own=all to own everything).
+/* Chat Dungeon: the chatbox, and the screen where a viewer makes it their own. The chatbox is the card a viewer's line
+   rides on in the dungeon: pinned on a door, in the roulette, building at the top of the screen, building an enemy.
+   Loaded by the streamer page (404.html), which hands over its helpers as window.CDX. window.CDCUSTOM.open() shows the
+   screen (the name menu's Customize; the site's popup opens it as tab 'custom'). ?custom=demo pretends (nothing saved;
+   add &own=all to own everything).
    Database: chatbox_state(q_name,q_token) -> {on, color:'#rrggbb', frame, effect, bg, owned:['frame:gold',...], all:bool}
              chatbox_set(q_name,q_token,q_color,q_frame,q_effect,q_bg) -> the same shape. Errors: 'locked', 'bad color', 'no account'.
    Every look is drawn in code, one coarse pixel at a time, by the ENGINE below. The engine touches no page: the game's
@@ -364,38 +364,39 @@
   root.CDBOX=ENGINE;                         /* the challenges draw their chatbox rewards with the same engine */
   if(typeof document==='undefined') return;
 
-  /* ================================================================ THE TAB */
+  /* ================================================================ THE SCREEN
+     (Mott 2026-12-16: players customize their chatbox on the site again, on the big Customize screen the enemy cards
+     have, mockup https://claude.ai/artifact/T4xZ6HJLF2cdZdsRTizF8F, "except it needs to show a big chat instead".)
+     A big chat, in the middle of the wall, exactly as the dungeon draws it. Three stone buttons beside it hold just its
+     frame, its background and its effect, each with an arm that reaches the part it changes. A button opens a tray with
+     the options for that one part: only the looks the player owns (nothing is locked), each shown as the part alone.
+     A look goes on the chat when it is clicked, never on hover. Colour is a row of chips under the chat. Tapping the
+     chat shows another line. The layout and the motion are the Customize card's own (prompts.css, .cc-*); what is
+     the chatbox's alone is in custom.css (.cz-*).
+     It is a popup of its own on a stream page (the name menu's Customize) and the whole page of the site's popup
+     (404.html ?lobby, tab 'custom'). */
   var SRC=document.currentScript&&document.currentScript.src||'/custom.js';
   if(!root.CDX){ document.addEventListener('cdx',function go(){ document.removeEventListener('cdx',go); var sc=document.createElement('script'); sc.src=SRC; document.head.appendChild(sc); }); return; }
   if(root.CDCUSTOM) return;
   (function(){ var m=SRC.match(/[?&]v=([\w.-]+)/), l=document.createElement('link'); l.rel='stylesheet'; l.href=SRC.replace(/custom\.js.*$/,'')+'custom.css?v='+(m?m[1]:'1'); document.head.appendChild(l); })();
 
   var X=root.CDX, Q=location.search, DEMO=/[?&]custom=demo\b/.test(Q), OWNALL=/[?&]own=all\b/.test(Q);
-  var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches, PXS=2;        /* one coarse pixel = 2 screen pixels */
-  var view=document.querySelector('.sview[data-view="custom"]'), tab=document.querySelector('.stabs [data-side="custom"]');
-  if(!view||!tab) return;
-  /* a red dot on the tab until it's first opened (Mott 2026-12-01: it draws new players to it, so they find they can
-     change their look). Remembered in this browser; a browser that keeps nothing shows no dot. */
-  var SEEN='cdCustSeen';
-  function seen(){ try{ return !!localStorage.getItem(SEEN); }catch(e){ return true; } }
-  function dotSync(){ var d=tab.querySelector('.cz-new');
-    if(!tab.hidden&&view.hidden&&!seen()){ if(!d){ d=document.createElement('i'); d.className='dot tnew cz-new'; d.setAttribute('aria-hidden','true'); tab.appendChild(d); } }
-    else if(d) d.remove(); }
-  new MutationObserver(function(){ if(!view.hidden){ try{ localStorage.setItem(SEEN,'1'); }catch(e){} } dotSync(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
+  var still=root.matchMedia('(prefers-reduced-motion:reduce)').matches, PXS=4;        /* one coarse pixel of the big chat = 4 screen pixels */
   var LINES=['a goose with a gun','a wizard made of soup','ten thousand bees','a very polite dragon','the moon, but angry'];
-  /* Every pick changes only its own thing (Mott 2026-12-03: picking the Default frame used to wipe your background and
-     effect). Default with nothing else on it is the old card itself (CSS, .cz-classic); with a background or an effect
-     it is the ENGINE's 'default' pixel frame: purple card and lilac light, pattern and effect in your colour. The one
-     pick that still moves a frame: a colour on the bare old card, which has no colour to show, puts you on Glow. */
-  var CLASSIC={card:[33,15,64],rim:[191,140,255],glow:[191,140,255],name:'#d9b8ff'};
-  var TFRAMES=FRAMES;
-  var GROUPS=[['frame','Frame',TFRAMES],['bg','Background',BGS],['effect','Effect',FX]];
-  var S={on:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,tryOn:{},line:0,shown:null,built:false};
+  /* Every pick changes only its own thing (Mott 2026-12-03). Default with nothing else on it is the game's own chat
+     card (CSS, .cz-classic); with a background or an effect it is the ENGINE's 'default' pixel frame: purple card and
+     lilac light, pattern and effect in your colour. The one pick that still moves a frame: a colour on the bare old
+     card, which has no colour to show, puts you on Glow. */
+  var CLASSIC={glow:[191,140,255],name:'#d9b8ff'};
+  var PARTS=[['frame','Frame',FRAMES],['bg','Background',BGS],['effect','Effect',FX]];
+  var S={on:false,got:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,line:0,shown:null,shownT:null,part:''};
+  function $(id){ return document.getElementById(id); }
   function me(){ return X.me||''; }
+  function signedIn(){ return !!me()&&!(X.pts&&X.pts.guest); }
   function startColor(name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return BASICS[n%BASICS.length]; }
-  function owns(g,id){ var set=g==='frame'?TFRAMES:g==='bg'?BGS:FX; return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
-  function look(){ var L={frame:S.tryOn.frame||S.frame,bg:S.tryOn.bg||S.bg,effect:S.tryOn.effect||S.effect};
-    L.classic=L.frame==='default'&&L.bg==='plain'&&L.effect==='none'; L.box=L.frame; return L; }
+  function setOf(g){ return g==='frame'?FRAMES:g==='bg'?BGS:FX; }
+  function owns(g,id){ var set=setOf(g); return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
+  function look(){ var L={frame:S.frame,bg:S.bg,effect:S.effect}; L.classic=L.frame==='default'&&L.bg==='plain'&&L.effect==='none'; return L; }
 
   var demo={color:'',frame:'default',bg:'plain',effect:'none'};
   var api={
@@ -405,116 +406,151 @@
       return X.rpc('chatbox_set',X.withTok({q_name:me(),q_color:S.color,q_frame:S.frame,q_effect:S.effect,q_bg:S.bg})); }
   };
 
-  /* ---------- canvases ---------- */
+  /* ---------- one part, drawn alone: {B: the picture, Z: its zoom}; sm = the small one for a button ----------
+     A frame sits on a blank: a dark, colourless chatbox with the faint ghost of a name and a line, so the frame is the
+     only thing with colour. A background is the bare pattern. An effect plays round the same ghost chatbox, thicker
+     than on a real one so it reads at a glance (on its button: on the bare plate). */
+  var BLANK=[23,21,29], GHOST=[44,41,54], RIM=[72,68,86];
+  function ghost(B,G){ var x, y, y1=G.y+Math.round(G.h*.5)-2, y2=y1+3, i, c;
+    for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) if(ringAt(x,y,G)===-1){ i=(y*B.w+x)*4; c=BLANK;
+      if(y===y1&&x>=G.x+3&&x<G.x+G.w-3&&x!==G.x+3+Math.round(G.w*.28)) c=GHOST;
+      if(y===y2&&x>=G.x+3&&x<G.x+Math.round(G.w*.62)) c=GHOST;
+      B.d[i]=c[0]; B.d[i+1]=c[1]; B.d[i+2]=c[2]; B.d[i+3]=255; } }
+  function part(g,id,color,t,sm){ var T=tones(rgb(color||'#ffb23a')), B, G, x, y, k, c;
+    if(g==='bg'){ B=new Buf(sm?24:36,sm?12:15); var bg=BGS[id];
+      for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ if(bg.pic){ B.put(x,y,bg.pic(x,y,B.w,B.h),1); continue; }
+        k=bg.at(x,y); c=k>1?mix(mix(T.card,T.c,.62),T.hi,Math.min(1,k-1)):k?mix(T.card,T.c,k*.62):T.card; B.put(x,y,c,1); }
+      if(bg.pic&&bg.deco){ try{ bg.deco(B,{x:-1,y:B.h-7,w:B.w,h:B.h-11},T); }catch(e){} }
+      return {B:B,Z:sm?3:4}; }
+    G={x:M,y:M,w:sm?22:34,h:sm?11:14}; B=new Buf(G.w+2*M,G.h+2*M);
+    if(g==='frame'){ paint(B,G,{frame:id,bg:'plain'},T); ghost(B,G);
+      var F=FRAMES[id]; if(F&&F.deco){ try{ F.deco(B,G,T); }catch(e){} } return {B:B,Z:3}; }
+    if(!sm){ ghost(B,G); for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ var L=ringAt(x,y,G); if(L>=0&&L<=1) B.put(x,y,L?[10,8,14]:RIM,1); } }
+    var tt=t==null?2.3:t; try{ for(k=0;k<3;k++){ FX[id].draw(B,G,T,tt+k*1.37); FX[id].draw(B,G,T,tt+k*1.37); } }catch(e){} return {B:B,Z:3}; }
+  function blit(cv,o){ if(cv.width!==o.B.w||cv.height!==o.B.h){ cv.width=o.B.w; cv.height=o.B.h; cv.style.width=o.B.w*o.Z+'px'; cv.style.height=o.B.h*o.Z+'px'; } var cx=cv.getContext('2d'), im=cx.createImageData(o.B.w,o.B.h); im.data.set(o.B.d); cx.putImageData(im,0,0); }
+  function parts(t){ var r=scr(); if(!r) return; [].forEach.call(r.querySelectorAll('canvas.cc-pc'+(t==null?'':'.effect')),function(cv){ blit(cv,part(cv.getAttribute('data-g'),cv.getAttribute('data-id'),S.color,t,cv.classList.contains('sm'))); }); }
+
+  /* ---------- the popup ---------- */
   function Layer(cv){ this.cv=cv; this.ctx=cv.getContext('2d'); this.B=null; this.img=null; }
-  Layer.prototype.size=function(w,h,z){ if(this.B&&this.B.w===w&&this.B.h===h) return; z=z||PXS; this.cv.width=w; this.cv.height=h; this.cv.style.width=w*z+'px'; this.cv.style.height=h*z+'px'; this.B=new Buf(w,h); this.img=this.ctx.createImageData(w,h); };
+  Layer.prototype.size=function(w,h){ if(this.B&&this.B.w===w&&this.B.h===h) return; this.cv.width=w; this.cv.height=h; this.cv.style.width=w*PXS+'px'; this.cv.style.height=h*PXS+'px'; this.B=new Buf(w,h); this.img=this.ctx.createImageData(w,h); };
   Layer.prototype.show=function(){ this.img.data.set(this.B.d); this.ctx.putImageData(this.img,0,0); };
+  var el={}, sample={G:null,back:null,fx:null,dirty:true}, raf=0, t0=0, partsAt=0, failed=false;
+  function pop(){ return $('czpop'); }
+  function scr(){ return document.querySelector('#czpop .cc'); }
+  var TICK='<svg width="12" height="10" viewBox="0 0 6 5" style="shape-rendering:crispEdges;vertical-align:-1px" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1H5zM4 1h1v1H4zM3 2h1v1H3zM0 2h1v1H0zM1 3h1v1H1zM2 3h1v1H2z"/></svg>';
 
-  var el={}, sample={G:null,back:null,fx:null,dirty:true}, minis=[], wall={cv:null,ctx:null,img:null,w:0,h:0,base:null,next:0};
+  function open(){ if(pop()) return; if(root.CDPROMPTS&&root.CDPROMPTS.shut) root.CDPROMPTS.shut();
+    var w=document.createElement('div'); w.className='pq-pop-w'; w.id='czpop'; S.part=''; failed=false;
+    w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Your chatbox"><div class="pq-hd"><h1>'+X.pix('palette',24)+'Your chatbox</h1><span class="pq-saved" id="czsaved" role="status"></span><button type="button" class="pq-x" data-close aria-label="Close">×</button></div><div class="pq-bd"></div></div>';
+    document.body.appendChild(w); document.documentElement.classList.add('pq-open');
+    w.querySelector('.pq-dim').addEventListener('click',close);
+    w.addEventListener('click',click); document.addEventListener('keydown',key);
+    draw(); if(signedIn()||DEMO) poll(); }
+  function shut(){ var w=pop(); if(!w) return; w.remove(); document.documentElement.classList.remove('pq-open'); document.removeEventListener('keydown',key); if(raf){ cancelAnimationFrame(raf); raf=0; } el={}; sample.G=null; }
+  function close(){ shut(); if(X.lobby) X.lobbyClose(); }
+  function key(e){ if(e.key!=='Escape') return; if(S.part) setPart(''); else close(); }
 
-  function build(){ if(S.built) return; S.built=true;
-    var h='<div class="cz-stage"><canvas class="cz-wall" aria-hidden="true"></canvas>'+
-      '<button type="button" class="cz-box" aria-label="Your chatbox"><canvas class="cz-back" aria-hidden="true"></canvas><span class="cz-txt"><b></b><span></span></span><canvas class="cz-fx" aria-hidden="true"></canvas></button>'+
-      '</div>';
-    h+='<h3>Color</h3><div class="cz-sw" role="radiogroup" aria-label="Color">';
-    BASICS.forEach(function(c){ h+='<button type="button" role="radio" class="cz-c" data-c="'+c+'" style="--c:'+c+'" aria-label="'+c+'"></button>'; });
-    h+='</div>';
-    GROUPS.forEach(function(g){ h+='<h3>'+g[1]+'</h3><div class="cz-grid" data-g="'+g[0]+'">';
-      Object.keys(g[2]).forEach(function(id){ h+='<button type="button" class="cz-t" data-id="'+id+'"><canvas aria-hidden="true"></canvas><span class="cz-n">'+X.esc(g[2][id].name)+'</span><span class="cz-k">'+X.pix('lock',24)+'</span></button>'; });
-      h+='</div>'; });
-    view.innerHTML=h;
-    el.stage=view.querySelector('.cz-stage'); el.box=view.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span'); 
-    sample.back=new Layer(view.querySelector('.cz-back')); sample.fx=new Layer(view.querySelector('.cz-fx'));
-    wall.cv=view.querySelector('.cz-wall'); wall.ctx=wall.cv.getContext('2d');
-    /* the tiles are drawn three times life size, and each kind shows only what it changes: a frame on a stub of a box,
-       a background as a whole swatch of the pattern, an effect at full strength on the ghost of a box */
-    [].forEach.call(view.querySelectorAll('.cz-t'),function(b){ var g=b.parentNode.getAttribute('data-g'), L=new Layer(b.querySelector('canvas'));
-      L.size(34,g==='bg'?16:20,3); b.classList.add('cz-'+g);
-      minis.push({g:g,id:b.getAttribute('data-id'),btn:b,L:L,G:g==='frame'?{x:6,y:9,w:22,h:7}:{x:7,y:8,w:20,h:6},back:new Buf(L.B.w,L.B.h),dirty:true}); });
-    view.addEventListener('click',click);
-    root.addEventListener('resize',function(){ fit(); });
-    new MutationObserver(function(){ if(!view.hidden){ words(); run(); } else leave(); }).observe(view,{attributes:true,attributeFilter:['hidden']});
-  }
+  function tray(){ var g=S.part; if(!g) return '';
+    var set=setOf(g), ids=Object.keys(set).filter(function(id){ return owns(g,id)||S[g]===id; }), nm=PARTS.filter(function(P){ return P[0]===g; })[0][1];
+    return '<div class="cc-th"><h2>'+nm+'</h2><span>'+ids.length+' in your collection</span><button type="button" class="pq-x" data-shut aria-label="Close">×</button></div><div class="cc-opts">'+
+      ids.map(function(id){ var on=S[g]===id; return '<button type="button" class="cc-opt'+(on?' on':'')+'" data-opt="'+g+':'+id+'"'+(on?' aria-pressed="true"':'')+'>'+(on?'<i class="on-chip">'+TICK+' Wearing</i>':'')+'<canvas class="cc-pc '+g+'" data-g="'+g+'" data-id="'+id+'"></canvas><span class="nm">'+X.esc(set[id].name||id)+'</span></button>'; }).join('')+
+      '<p class="cc-more">Get more from <a href="#" data-goto="quests">Quests</a> and the <a href="#" data-goto="shop">Shop</a></p></div>'; }
+  function tagHtml(P){ var id=S[P[0]]; return '<button type="button" class="cc-tag'+(S.part===P[0]?' on':'')+'" data-part="'+P[0]+'" aria-label="'+P[1]+': '+X.esc(P[2][id]&&P[2][id].name||id)+'" title="'+P[1]+'"><span class="sm"><canvas class="cc-pc sm '+P[0]+'" data-g="'+P[0]+'" data-id="'+id+'"></canvas></span></button>'; }
+  function draw(){ var w=pop(); if(!w) return; var bd=w.querySelector('.pq-bd');
+    if(!signedIn()&&!DEMO){ bd.innerHTML='<div class="pq-out"><p>Sign in with Twitch to make your chatbox your own.</p><button type="button" class="twbtn" id="cztw">'+(X.twg||'')+'<span>Sign in with Twitch</span></button></div>'; $('cztw').addEventListener('click',function(){ X.twConnect(); }); return; }
+    if(!S.on){ bd.innerHTML='<p class="pq-none cz-wait">'+(failed||S.got?'Couldn’t load your chatbox. Try again in a moment.':'Loading…')+'</p>'; return; }
+    bd.innerHTML='<div class="cc-w"><div class="cc cz'+(S.part?' open':'')+'"><div class="cc-wall wall"><div class="cc-main"><div class="cc-cl"><svg class="cc-lines" aria-hidden="true"></svg>'+
+      '<div class="cc-tags">'+PARTS.map(tagHtml).join('')+'</div>'+
+      '<div class="cc-cardw"><div id="czbig"><button type="button" class="cz-box" aria-label="Your chatbox. Show another line"><canvas class="cz-back" aria-hidden="true"></canvas><span class="cz-txt"><b></b><span></span></span><canvas class="cz-fx" aria-hidden="true"></canvas></button></div></div></div>'+
+      '<div class="cc-sw" role="radiogroup" aria-label="Color">'+BASICS.map(function(c){ return '<button type="button" role="radio" style="background:'+c+'" data-c="'+c+'" aria-label="Color '+c+'"></button>'; }).join('')+'</div>'+
+      '</div><div class="cc-tray"><div class="cc-tin">'+tray()+'</div></div></div></div></div>';
+    el.box=bd.querySelector('.cz-box'); el.name=el.box.querySelector('b'); el.said=el.box.querySelector('.cz-txt span');
+    sample.back=new Layer(bd.querySelector('.cz-back')); sample.fx=new Layer(bd.querySelector('.cz-fx')); sample.G=null; S.shown=null; S.shownT=null;
+    marks(); words(); parts(); lines(); run(); }
+
+  /* the arms: from each button to the part of the chat it changes */
+  function lines(){ var r=scr(); if(!r||!el.box) return; var sv=r.querySelector('.cc-lines'), cl=r.querySelector('.cc-cl');
+    var c=cl.getBoundingClientRect(), b=el.box.getBoundingClientRect(), phone=getComputedStyle(cl).flexDirection.indexOf('column')===0, h='';
+    var at=phone?{frame:[.05,1],bg:[.5,.72],effect:[.96,1.1]}:{frame:[0,.16],bg:[.07,.5],effect:[-.03,.94]};
+    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ var q=t.getBoundingClientRect(), g=t.getAttribute('data-part'), a=at[g], x1, y1, x2=Math.round(b.left-c.left+(!phone&&g==='bg'?16:b.width*a[0])), y2=Math.round(b.top-c.top+b.height*a[1]), d;   /* (the background's arm stops in the chat's own margin, clear of its words) */
+      if(phone){ x1=Math.round(q.left-c.left+q.width/2); y1=Math.round(q.top-c.top); d='M'+x1+' '+y1+'V'+(y1-10)+'H'+x2+'V'+y2; }
+      else { x1=Math.round(q.right-c.left); y1=Math.round(q.top-c.top+q.height/2); d='M'+x1+' '+y1+'H'+Math.round(x1+(b.left-c.left-x1)*.45)+'V'+y2+'H'+x2; }
+      h+='<g class="'+(S.part===g?'on':'')+'" data-g="'+g+'"><path class="o" d="'+d+'"/><path class="i" d="'+d+'"/><rect class="d" x="'+(x2-7)+'" y="'+(y2-7)+'" width="14" height="14"/></g>'; });
+    sv.innerHTML=h; }
+  var rz=0; root.addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ if(scr()){ fit(); lines(); } },180); });
+
+  /* opening, closing or changing the tray never rebuilds the screen: the tray pushes in, the chat and its buttons
+     slide, lean into the move and settle; closing pulls it all back */
+  var shutT=0;
+  function kick(e,c){ e.classList.remove('lean-l','lean-r','in','out','swapin'); void e.offsetWidth; e.classList.add(c); }
+  function setPart(g){ var r=scr(); if(!r) return; var was=S.part; S.part=g; clearTimeout(shutT);
+    var tin=r.querySelector('.cc-tin'), cl=r.querySelector('.cc-cl');
+    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ t.classList.toggle('on',t.getAttribute('data-part')===g); });
+    [].forEach.call(r.querySelectorAll('.cc-lines g'),function(n){ n.setAttribute('class',n.getAttribute('data-g')===g?'on':''); });
+    if(g){ tin.innerHTML=tray(); parts(); if(!was){ r.classList.add('open'); kick(cl,'lean-l'); kick(tin,'in'); } else kick(tin,'swapin'); }
+    else if(was){ r.classList.remove('open'); kick(cl,'lean-r'); kick(tin,'out'); shutT=setTimeout(function(){ if(!S.part&&tin.isConnected) tin.innerHTML=''; },460); } }
 
   /* ---------- picking ---------- */
-  function click(e){ var c=e.target.closest('.cz-c'), t=e.target.closest('.cz-t');
-    if(c){ setColor(c.getAttribute('data-c')); return; }
-    if(t){ var g=t.parentNode.getAttribute('data-g'), id=t.getAttribute('data-id');
-      if(owns(g,id)){ delete S.tryOn[g]; if(S[g]!==id){ S[g]=id; save(); } }
-      else { S.tryOn[g]=id; X.once(t.querySelector('.cz-k'),'cz-shake',400); }
-      marks(); pop(); return; }
-    if(e.target.closest('.cz-box')){ S.line=(S.line+1)%LINES.length; words(); pop(); } }
-  function setColor(hx){ var L=look(); if(S.color===hx&&!L.classic) return; S.color=hx; if(L.classic&&!S.tryOn.frame) S.frame='plain'; minis.forEach(function(m){ m.dirty=true; }); marks(); pop(); save(); }
-  function pop(){ sample.dirty=true; if(!still) X.once(el.box,'cz-pop',320); }
+  function click(e){ var go=e.target.closest('[data-goto]');
+    if(go){ e.preventDefault(); var where=go.getAttribute('data-goto'); if(X.lobby){ X.lobbyTab(where); return; }   /* (the popup's own tab; it puts this screen away) */
+      shut(); if(where==='shop'){ var sb=$('shopbtn'); if(sb) sb.click(); } else if(X.sideTab) X.sideTab(where,true); return; }
+    var t=e.target.closest('[data-close],[data-shut],[data-part],[data-opt],[data-c],.cz-box'); if(!t) return;
+    if(t.hasAttribute('data-close')){ close(); return; }
+    if(t.hasAttribute('data-shut')){ setPart(''); return; }
+    if(t.hasAttribute('data-part')){ var g=t.getAttribute('data-part'); setPart(S.part===g?'':g); return; }
+    if(t.hasAttribute('data-c')){ setColor(t.getAttribute('data-c')); return; }
+    if(t.hasAttribute('data-opt')){ var a=t.getAttribute('data-opt').split(':'); if(S[a[0]]===a[1]||!owns(a[0],a[1])) return; S[a[0]]=a[1]; worn(a[0]); save(); return; }
+    S.line=(S.line+1)%LINES.length; words(); swap(); }
+  function setColor(hx){ var L=look(); if(S.color===hx&&!L.classic) return; S.color=hx; if(L.classic) S.frame='plain'; worn(''); save(); }
+  /* the look is on the chat at once: it flashes and lands with a small pop, and the arm of the part that changed lights up */
+  function swap(){ sample.dirty=true; var b=$('czbig'); if(b&&!still){ b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); } }
+  function worn(g){ var r=scr(); if(!r) return;
+    PARTS.forEach(function(P){ var t=r.querySelector('.cc-tag[data-part="'+P[0]+'"]'), cv=t&&t.querySelector('canvas'), id=S[P[0]]; if(!cv) return; cv.setAttribute('data-id',id); t.setAttribute('aria-label',P[1]+': '+(P[2][id]&&P[2][id].name||id)); });
+    if(S.part){ var sc=r.querySelector('.cc-opts'), st=sc?[sc.scrollTop,sc.scrollLeft]:null; r.querySelector('.cc-tin').innerHTML=tray(); sc=r.querySelector('.cc-opts'); if(sc&&st){ sc.scrollTop=st[0]; sc.scrollLeft=st[1]; } }
+    marks(); parts(); swap();
+    if(g){ var ln=r.querySelector('.cc-lines g[data-g="'+g+'"]'); if(ln){ ln.setAttribute('class',(S.part===g?'on ':'')+'zap'); setTimeout(function(){ if(ln.isConnected) ln.setAttribute('class',S.part===g?'on':''); },480); } } }
   var saveT=0;
-  function save(){ clearTimeout(saveT); saveT=setTimeout(function(){ if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
-    api.set().then(function(r){ if(r&&r.on!==undefined&&!saveT) stateIn(r,true); }).catch(unsaved); saveT=0; },500); }
-  /* a save the database refused must never look saved: the sample goes back to what is really stored */
-  function unsaved(){ if(!S.built) return;
+  function said(t){ var s=$('czsaved'); if(s) s.textContent=t; }
+  function save(){ clearTimeout(saveT); said(''); saveT=setTimeout(function(){ saveT=0; if(!DEMO&&typeof X.needAccount==='function'&&!X.account){ X.needAccount(save); return; }
+    api.set().then(function(r){ if(saveT) return; if(r&&r.on!==undefined) stateIn(r,true); said('Saved'); }).catch(unsaved); },500); }
+  /* a save the database refused must never look saved: the chat goes back to what is really stored */
+  function unsaved(e){ said(String(e&&e.message||'')==='locked'?'You don’t own that look yet.':'Couldn’t save. Try again.');
     api.state().then(function(r){ if(!saveT) stateIn(r,false); }).catch(function(){}); }
 
-  function marks(){ var L=look();
-    [].forEach.call(view.querySelectorAll('.cz-c'),function(b){ b.setAttribute('aria-checked',!L.classic&&b.getAttribute('data-c')===S.color?'true':'false'); });
+  function marks(){ var r=scr(); if(!r||!el.box) return; var L=look();
+    [].forEach.call(r.querySelectorAll('.cc-sw button'),function(b){ var on=!L.classic&&b.getAttribute('data-c')===S.color; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); });
     el.box.classList.toggle('cz-classic',L.classic);
-    minis.forEach(function(m){ var own=owns(m.g,m.id), on=(m.g==='frame'?(L.classic?'default':L.box):L[m.g])===m.id; m.btn.classList.toggle('on',on); m.btn.classList.toggle('locked',!own); m.btn.hidden=!own&&!!GROUPS.filter(function(g){ return g[0]===m.g; })[0][2][m.id].excl; m.btn.setAttribute('aria-pressed',on?'true':'false'); });
-    var pr=((BGS[L.bg]&&BGS[L.bg].padR)||0)*PXS+'px'; if(el.box.style.getPropertyValue('--padr')!==pr){ el.box.style.setProperty('--padr',pr); fit(); }
+    var pr=((BGS[L.bg]&&BGS[L.bg].padR)||0)*PXS+'px'; if(el.box.style.getPropertyValue('--padr')!==pr){ el.box.style.setProperty('--padr',pr); fit(); lines(); }
     sample.dirty=true; }
-  function words(){ el.name.textContent=(X.pts&&X.pts.guest?'Guest':me())||'you'; el.said.textContent=': '+LINES[S.line]; fit(); }
+  function words(){ if(!el.box) return; el.name.textContent=me()||'you'; el.said.textContent=': '+LINES[S.line]; fit(); }
 
-  /* ---------- drawing ---------- */
-  function fit(){ if(!S.built||view.hidden) return; var w=Math.ceil(el.box.offsetWidth/PXS), h=Math.ceil(el.box.offsetHeight/PXS); if(!w||!h) return;
-    sample.G={x:M,y:M,w:w,h:h}; sample.back.size(w+2*M,h+2*M); sample.fx.size(w+2*M,h+2*M); sample.dirty=true;
-    var sw=Math.ceil(el.stage.clientWidth/4), sh=Math.ceil(el.stage.clientHeight/4); if(sw!==wall.w||sh!==wall.h) bricks(sw,sh); }
-  /* the stage wall: the house bricks, lit only by the chatbox's own glow */
-  var STONES=[[156,134,96],[143,122,86],[163,141,102],[134,114,79],[150,128,90],[128,110,80]], MORTAR=[52,43,30];
-  function bricks(w,h){ wall.w=w; wall.h=h; wall.cv.width=w; wall.cv.height=h; wall.img=wall.ctx.createImageData(w,h); wall.base=new Uint8ClampedArray(w*h*3); var BW=12, BH=6, x, y;
-    for(y=0;y<h;y++) for(x=0;x<w;x++){ var row=Math.floor(y/BH), xo=x+(row&1?BW/2:0), col=Math.floor(xo/BW), edge=(y%BH===BH-1)||(xo%BW===BW-1), c=edge?MORTAR:STONES[Math.floor(hash(row,col)*STONES.length)], n=edge?1:.9+hash(x,y)*.2, i=(y*w+x)*3;
-      wall.base[i]=c[0]*n; wall.base[i+1]=c[1]*n; wall.base[i+2]=c[2]*n; } wall.next=0; }
-  function lightWall(c,t){ if(!wall.img) return; var w=wall.w, h=wall.h, d=wall.img.data, b=wall.base, cx=w/2, cy=h/2+Math.sin(t*1.6)*.75, fl=1+(still?0:Math.sin(t*9.1)*.03+Math.sin(t*23)*.02), x, y;
-    for(y=0;y<h;y++) for(x=0;x<w;x++){ var dx=(x-cx)/(w*.5), dy=(y-cy)/(h*.62), q=dx*dx+dy*dy, g=Math.max(0,1-q), k=Math.floor(g*g*fl*6)/6, i=(y*w+x)*3, o=(y*w+x)*4, a=.13+k*.2;
-      d[o]=b[i]*(a+k*.72*c[0]/255); d[o+1]=b[i+1]*(a+k*.72*c[1]/255); d[o+2]=b[i+2]*(a+k*.72*c[2]/255); d[o+3]=255; }
-    wall.ctx.putImageData(wall.img,0,0); }
-
-  var raf=0, t0=0;
-  function run(){ if(raf||view.hidden||!S.built) return; raf=requestAnimationFrame(frame); }
-  function leave(){ if(raf){ cancelAnimationFrame(raf); raf=0; } if(Object.keys(S.tryOn).length){ S.tryOn={}; marks(); } }
-  function frame(now){ raf=0; if(view.hidden) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, L=look(), dflt=L.frame==='default', target=dflt?CLASSIC.glow:rgb(S.color), moving=false, i;
-    if(!S.shown) S.shown=target.slice();
-    for(i=0;i<3;i++){ var dlt=target[i]-S.shown[i]; if(Math.abs(dlt)>1){ S.shown[i]+=dlt*(still?1:.22); moving=true; } else S.shown[i]=target[i]; }
-    var mine=rgb(S.color); if(!S.shownT) S.shownT=mine.slice();
-    for(i=0;i<3;i++){ var d2=mine[i]-S.shownT[i]; if(Math.abs(d2)>1){ S.shownT[i]+=d2*(still?1:.22); moving=true; } else S.shownT[i]=mine[i]; }
-    var T=tones(S.shown), TT=tones(S.shownT);   /* T: the sample's glow and the wall's light (lilac on Default); TT: always your colour */
-    if(moving||sample.dirty){ if(sample.G){ var B=sample.back.B; B.clear(); paint(B,sample.G,{frame:L.box,bg:L.bg},dflt?TT:T); sample.back.show(); sample.dirty=false; }
-      el.name.style.color=dflt?CLASSIC.name:hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 9px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
-    if(sample.G){ var F=sample.fx.B; F.clear(); if(!L.classic) (FX[L.effect]||FX.none).draw(F,sample.G,dflt?TT:T,t); sample.fx.show(); }
-    if(now>=wall.next||moving){ lightWall(T.c,t); wall.next=now+66; }
-    minis.forEach(function(m){ var B=m.back, x, y, k;
-      if(moving||m.dirty){ B.clear();
-        if(m.id==='default'&&m.g==='frame'){ var g=m.G;      /* the old card: deep purple with a soft lilac glow, round corners */
-          for(y=g.y-1;y<=g.y+g.h;y++) for(x=g.x-1;x<=g.x+g.w;x++){ var ex=(x===g.x-1||x===g.x+g.w), ey=(y===g.y-1||y===g.y+g.h); if(ex&&ey) continue;
-            B.put(x,y,(ex||ey||((x===g.x||x===g.x+g.w-1)&&(y===g.y||y===g.y+g.h-1)))?CLASSIC.rim:CLASSIC.card); } }
-        else if(m.g==='frame'){ var F=FRAMES[m.id], dim=tones(mix(TT.c,[38,33,28],.82)), L, c;      /* the frame itself in full colour, on a dim ghost of a box (no glow in your colour behind it) */
-          paint(B,m.G,{frame:'plain',bg:'plain'},dim);
-          for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ L=ringAt(x,y,m.G); if(L>=0&&L<=2){ c=F.ring(L,x,y,m.G,TT); if(c) B.put(x,y,c); } }
-          if(F.deco) F.deco(B,m.G,TT); }
-        else if(m.g==='bg'&&BGS[m.id].pic){ var bgp=BGS[m.id]; for(y=0;y<B.h;y++) for(x=0;x<B.w;x++) B.put(x,y,bgp.pic(x,y,B.w,B.h)); bgp.deco(B,{x:-1,y:9,w:B.w,h:B.h-11},TT); }
-        else if(m.g==='bg'){ for(y=0;y<B.h;y++) for(x=0;x<B.w;x++){ k=BGS[m.id].at(x,y); B.put(x,y,k>1?mix(mix(TT.card,TT.c,.8),TT.hi,Math.min(1,k-1)):k?mix(TT.card,TT.c,Math.min(1,k*.8)):TT.card); } }
-        else paint(B,m.G,{frame:'plain',bg:'plain'},tones(mix(TT.c,[38,33,28],.82)));
-        m.dirty=false; if(m.g!=='effect'){ m.L.B.d.set(B.d); m.L.show(); } }
-      if(m.g==='effect'){ m.L.B.d.set(B.d); FX[m.id].draw(m.L.B,m.G,TT,t+m.G.w); m.L.show(); } });
+  /* ---------- drawing the big chat ---------- */
+  function fit(){ if(!el.box) return; var w=Math.ceil(el.box.offsetWidth/PXS), h=Math.ceil(el.box.offsetHeight/PXS); if(!w||!h) return;
+    sample.G={x:M,y:M,w:w,h:h}; sample.back.size(w+2*M,h+2*M); sample.fx.size(w+2*M,h+2*M); sample.dirty=true; }
+  function run(){ if(raf||!el.box) return; raf=requestAnimationFrame(frame); }
+  function frame(now){ raf=0; if(!el.box||!el.box.isConnected) return; if(!t0) t0=now; var t=still?1.7:(now-t0)/1000, L=look(), dflt=L.frame==='default', target=dflt?CLASSIC.glow:rgb(S.color), mine=rgb(S.color), moving=false, i, d;
+    if(!sample.G) fit();
+    if(!S.shown) S.shown=target.slice(); if(!S.shownT) S.shownT=mine.slice();
+    for(i=0;i<3;i++){ d=target[i]-S.shown[i]; if(Math.abs(d)>1){ S.shown[i]+=d*(still?1:.22); moving=true; } else S.shown[i]=target[i]; }
+    for(i=0;i<3;i++){ d=mine[i]-S.shownT[i]; if(Math.abs(d)>1){ S.shownT[i]+=d*(still?1:.22); moving=true; } else S.shownT[i]=mine[i]; }
+    var T=tones(S.shown), TT=tones(S.shownT);   /* T: the chat's glow (lilac on Default); TT: always your colour */
+    if(sample.G){
+      if(moving||sample.dirty){ var B=sample.back.B; B.clear(); paint(B,sample.G,{frame:L.frame,bg:L.bg},dflt?TT:T); sample.back.show(); sample.dirty=false;
+        el.name.style.color=dflt?CLASSIC.name:hex(T.name); sample.back.cv.style.filter='drop-shadow(0 0 16px rgba('+Math.round(T.c[0])+','+Math.round(T.c[1])+','+Math.round(T.c[2])+',.55))'; }
+      var F=sample.fx.B; F.clear(); if(!L.classic) (FX[L.effect]||FX.none).draw(F,sample.G,dflt?TT:T,t); sample.fx.show(); }
+    if(!still&&now-partsAt>90&&!document.hidden){ partsAt=now; parts(2.3+t); }   /* (the effects in the buttons and the tray move too) */
     if(!still||moving) run(); }
 
   /* ---------- the database's answer ---------- */
-  /* (Mott 2026-12-15: the chatbox screen is off the site: looks dress a maker's enemy cards only, in My enemies. Its tab
-     never shows. This file still keeps what the viewer owns, for the Shop, and the engine that draws every look.) */
-  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on);
-    if(!S.on) return;
-    if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=TFRAMES[r.frame]?r.frame:'default'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
+  function stateIn(r,quiet){ r=r&&r.length?r[0]:r; var was=S.on; S.on=!!(r&&r.on); S.got=true;
+    if(!S.on){ draw(); return; }
+    if(!quiet||!was){ if(/^#[0-9a-f]{6}$/i.test(r.color||'')) S.color=r.color.toLowerCase(); S.frame=FRAMES[r.frame]?r.frame:'default'; S.bg=BGS[r.bg]?r.bg:'plain'; S.effect=FX[r.effect]?r.effect:'none'; }
     S.all=!!r.all; S.owned={}; (r.owned||[]).forEach(function(k){ S.owned[k]=1; });
-    build(); words(); marks(); minis.forEach(function(m){ m.dirty=true; }); if(!view.hidden){ fit(); run(); } }
-  function poll(){ if(saveT) return; api.state().then(function(r){ stateIn(r,S.on); }).catch(function(){}); }
+    if(!pop()) return;
+    if(!scr()) draw(); else if(!quiet||!was) worn(''); }
+  function poll(){ if(saveT) return; api.state().then(function(r){ failed=false; stateIn(r,S.on); }).catch(function(){ failed=true; if(pop()&&!S.on) draw(); }); }
 
-  root.CDCUSTOM={S:S,poll:poll,ENGINE:ENGINE};
-  poll(); setInterval(function(){ if(!document.hidden&&(!S.on||view.hidden)) poll(); },90000);
-  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.shown=null; S.shownT=null; poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
+  root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,ENGINE:ENGINE};
+  poll(); setInterval(function(){ if(!document.hidden&&(!S.on||!pop())) poll(); },90000);
+  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.got=false; S.shown=null; S.shownT=null; if(pop()) draw(); poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
 })(typeof window!=='undefined'?window:this);
