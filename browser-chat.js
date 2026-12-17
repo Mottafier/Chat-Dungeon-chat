@@ -709,9 +709,25 @@
     var named = character.replace(/[^A-Za-z0-9 '\-]/g, '').split(/\s+/).filter(Boolean).map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
     if(named) design.name = named.slice(0, 48);
   }
+  /* (Mott 2026-12-17, a busy stream: the box spun "sooo long" because every line of the window, up to 60, went to the one
+     reader call and its answer grows with each line. The read takes at most READ_MAX lines, fairly: every chatter's first
+     line before anyone's second, chatters in a random order, then back in the order they were said, so "a chatter's first
+     idea counts" still holds. Lines left out simply aren't in this draw, as lines past WINDOW_MAX never were.) */
+  var READ_MAX = 25, READ_PER_CHATTER = 3;
+  function fairFew(lines){
+    if(lines.length <= READ_MAX) return lines;
+    var by = {}, order = [];
+    lines.forEach(function(x){ var u = String(x.user || '').toLowerCase(); if(!by[u]){ by[u] = []; order.push(u); } by[u].push(x); });
+    for(var i = order.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    var keep = [];
+    for(var r = 0; r < READ_PER_CHATTER && keep.length < READ_MAX; r++)
+      order.forEach(function(u){ if(keep.length < READ_MAX && by[u][r]) keep.push(by[u][r]); });
+    log('window: ' + lines.length + ' lines from ' + order.length + ' chatters, reading ' + keep.length);
+    return lines.filter(function(x){ return keep.indexOf(x) >= 0; });
+  }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
-    var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
+    var lines = fairFew(pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX));
     pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
     if(!lines.length){ log('window: nobody sent a line'); report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
