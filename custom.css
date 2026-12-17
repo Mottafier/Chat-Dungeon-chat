@@ -36,6 +36,8 @@
   .cz-box{font-size:21px;min-height:64px}
   .cc.cz .cc-sw{margin:20px 0 0}
   .cc.cz .cc-cl{gap:40px;width:100%}
-  .cc.cz .cc-tags{gap:20px}
-  .cc.cz .cc-tag{width:80px;height:58px}
+  .cc.cz .cc-tags{gap:14px;padding:0}
+  /* (the pictures in the buttons stay full size on a phone: Mott 2026-12-16, they "look so small on mobile") */
+  .cc.cz .cc-tag{width:min(108px,calc(33cqw - 16px));height:80px}
+  .cc.cz .cc-tag .sm{zoom:1}
 }
