@@ -1819,6 +1819,7 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
         <button type="button" class="tbb acct" id="acctbtn" hidden aria-haspopup="true" aria-expanded="false" aria-controls="acctmenu" title="Account"><span data-px="user:24"></span><span class="nm" id="acctname"></span><svg class="caret" viewBox="0 0 9 9" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 2h9v2H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0z" fill="currentColor"/></svg></button>
         <button type="button" class="tbb gear" id="tbgear" title="Settings" aria-label="Settings" aria-pressed="false"><span data-px="gear:24"></span></button>
         <div class="menu" id="acctmenu" hidden role="menu">
+          <button type="button" role="menuitem" id="mcustom">Customize</button>
           <button type="button" role="menuitem" id="mmine">My enemies</button>
           <button type="button" role="menuitem" id="mprompts">My prompts</button>
           <button type="button" role="menuitem" id="mquests" hidden>Quests</button>
@@ -1899,7 +1900,6 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
             <button type="button" role="tab" data-side="rewards" aria-selected="false"><span data-px="drop:24"></span>Drops</button>
             <button type="button" role="tab" data-side="prompts" aria-selected="false" title="Prompts" hidden><span data-px="cards:24"></span>Prompts</button>
             <button type="button" role="tab" data-side="shop" aria-selected="false"><span data-px="cart:24"></span>Shop</button>
-            <button type="button" role="tab" data-side="custom" aria-selected="false" title="Customize" hidden><span data-px="palette:24"></span>Customize</button>
             <button type="button" role="tab" data-side="avatar" aria-selected="false"><span data-px="face:24"></span>Avatar</button>
             <button type="button" role="tab" data-side="account" aria-selected="false" class="ic" title="Account and settings" aria-label="Account and settings" hidden><span data-px="gear:24"></span>Account</button>
           </div>
@@ -1938,7 +1938,6 @@ html.lobby #shopbtn,html:not(.lobby) .stabs [data-side=shop]{display:none!import
             </div>
             </div>
           </div>
-          <div class="sview custv" data-view="custom" hidden></div>
           <div class="sview cardv" data-view="cards" hidden>
             <div class="cvhead"><h3><span data-px="cards:24"></span>All cards</h3><button type="button" class="plaque" id="cvback">Back</button></div>
             <p class="dim" id="cvnote"></p>
@@ -3716,23 +3715,29 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      top bar matches), and closes on Escape. The page can ask for another tab or a fresh count with a message. &connect
      goes straight to Twitch's sign-in for a guest. 'originals' is prompts.js's Originals screen filling the popup, with
      &card=<prompt> to open straight on that prompt's Customize card (a maker's own page asks for that). ---- */
-  var LOBBY_SIDES=/^(shop|collection|bag|prompts|quests|account|originals|gift)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
+  var LOBBY_SIDES=/^(shop|custom|collection|bag|prompts|quests|account|originals|gift)$/, lobbyWant='shop', lobbyCard='', lobbyConnect=false, lobbyBot=false;
   if(LOBBY) try{ var lq=new URLSearchParams(location.search), lt=String(lq.get('tab')||'').toLowerCase(); if(LOBBY_SIDES.test(lt)) lobbyWant=lt; lobbyCard=String(lq.get('card')||'').slice(0,200); lobbyConnect=lq.has('connect'); lobbyBot=lq.has('allowbot'); }catch(e){}
   /* The homepage lists Quests only once the database has said quests are on, so the popup trusts it and opens Quests at
      once (unless quests.js has already been told they're off): quests.js fills it when its own answer comes, and sends the
-     popup to the Shop if they're off. Customize and Bag wait for their scripts as long as it takes (30 s at most), unless
+     popup to the Shop if they're off. Bag waits for its script as long as it takes (30 s at most), unless
      another tab has been asked for or clicked since. (It used to give up after 5 s and open the Shop: a slow answer from
      the database sent Quests to the Shop.) */
   var lobbySeq=0;
-  function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', root=document.documentElement;
+  function lobbyTab(t,card){ if(!LOBBY_SIDES.test(t)) t='shop'; var n=0, seq=++lobbySeq, orig=t==='originals', cust=t==='custom', root=document.documentElement;
     /* Originals lies over the popup's page (which hides under it, so the Shop never flashes first), and the popup grows
        for it. It opens once prompts.js is in and the page knows who is signed in. Any other tab puts it away. */
     var pq=t==='prompts', gift=t==='gift';
-    root.classList.toggle('lob-orig',orig); root.classList.toggle('lob-pq',pq||gift); root.classList.toggle('lob-gift',gift);
-    if(gift){ sideTab('shop'); if(window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut(); try{ window.parent.postMessage({cd:'big',on:false},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){} wbOpen(); return; }
+    root.classList.toggle('lob-orig',orig||cust); root.classList.toggle('lob-pq',pq||gift); root.classList.toggle('lob-gift',gift);
+    if(gift){ sideTab('shop'); if(window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut(); if(window.CDCUSTOM) window.CDCUSTOM.shut(); try{ window.parent.postMessage({cd:'big',on:false},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){} wbOpen(); return; }
     wbClose();
-    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
+    if(window.parent!==window) try{ window.parent.postMessage({cd:'big',on:orig||cust},location.origin); window.parent.postMessage({cd:'at',tab:t},location.origin); }catch(e){}
     if(!orig&&window.CDPROMPTS&&window.CDPROMPTS.shut) window.CDPROMPTS.shut();
+    if(!cust&&window.CDCUSTOM) window.CDCUSTOM.shut();
+    /* Customize (2026-12-16): the chatbox screen (custom.js) fills the popup the way Originals does */
+    if(cust){ sideTab('shop');
+      (function waitC(){ if(seq!==lobbySeq) return; var C=window.CDCUSTOM;
+        if(C&&C.open&&(pts.known||!me||n>=40)){ C.open(); return; }
+        if(++n<120) setTimeout(waitC,250); else lobbyTab('shop'); })(); return; }
     /* My prompts (2026-12-15): the quick prompts, to see and edit with nobody live. prompts.js lays them over the page. */
     if(pq){ sideTab('shop');
       (function waitP(){ if(seq!==lobbySeq) return; var P=window.CDPROMPTS;
@@ -3827,7 +3832,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||e.source!==window.parent) return; var d=e.data||{};
       if(d.cd==='tab'){ lobbyTab(String(d.tab||''),String(d.card||'').slice(0,200)); myPoints(); }
       else if(d.cd==='refresh') myPoints(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&!/^(opening|pick|got)$/.test(WB.stage)&&!$('pqpop')/*(Originals answers its own Escape)*/&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('paywrap').hidden&&!/^(opening|pick|got)$/.test(WB.stage)&&!$('pqpop')&&!$('czpop')/*(Originals and Customize answer their own Escape)*/&&window.parent!==window) try{ window.parent.postMessage({cd:'close'},location.origin); }catch(x){} });
   }
   /* ?tab=shop|deck|make|rewards|account|avatar (links from the homepage) opens that panel once the room is up, then leaves the address */
   (function(){ var want=''; try{ var q=new URLSearchParams(location.search); want=String(q.get('tab')||'').toLowerCase(); if(want){ q.delete('tab'); var rest=q.toString(); history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash); } }catch(e){}
@@ -3841,7 +3846,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      called after every store tab change, onSide(t) after every side tab change, if one sets them. */
   window.CDX={rpc:rpc,withTok:withTok,pix:pix,esc:esc,cardHtml:cardHtml,cardArt:cardArt,fitName:fitName,pTab:pTab,sideTab:sideTab,pmsg:pmsg,layout:layout,once:once,store:store,load:load,
     needAccount:needAccount,twitchNeeded:twitchNeeded,twConnect:function(){ twConnect(true); },twNudge:twNudge,twg:TWG,myPoints:myPoints,drawPoints:drawPoints,smsg:smsg,setRubies:function(n){ setRubies(n); drawTop(); },gainRubies:function(n,why){ n=n|0; if(n<=0||!pts.known) return; gain.why=why||''; setRubies(pts.rubies+n); drawTop(); },phone:function(){ return phoneMq.matches; },
-    get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
+    get me(){ return me; }, get pts(){ return pts; }, get room(){ return code; }, get channel(){ return channel; }, get account(){ return !!(pts.account||locked); }, get guest(){ return !!isGuest(); }, get cards(){ return cards; }, get ptNow(){ return ptNow; }, get sideNow(){ return sideNow; }, get roomOpen(){ return roomOpen; },
     cardsIn:cardsIn,
     /* for drops.js (the Drops tab's own jars) */
     meters:meters,meterIn:meterIn,meterPoll:meterPoll,fly:fly,burst:burst,sun:SUN_SVG,outOfPower:outOfPower,spendErr:function(e){ return SPEND_ERR[String(e&&e.message||'')]||srvErr(e); },
@@ -4066,7 +4071,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       E.paint(B,G,st,T); if(a[0]==='effect'&&E.FX[a[1]]) E.FX[a[1]].draw(B,G,T,1.3);
       var ctx=cv.getContext('2d'), im=ctx.createImageData(34,20); im.data.set(B.d); ctx.putImageData(im,0,0); }); }
   /* a bought look is wearable at once (Mott 2026-12-06: no refresh): custom.js learns it is owned, and the look flies to
-     the name menu, where My enemies lives (2026-12-15: the chatbox Customize tab is gone; looks dress enemy cards). In
+     the name menu, where Customize and My enemies live (a look dresses your chatbox and your enemy cards). In
      the site's popup the page outside flies it to its own name menu. */
   function lookGot(o,b){ try{ var C=window.CDCUSTOM; if(C){ C.S.owned[o.item]=1; C.poll(); } }catch(e){}
     var src=(/src="([^"]+)"/.exec(sfLook(o.item))||[])[1]||'', pv=$('sfpv'), from=pv&&pv.offsetParent?pv:b, tab=$('acctbtn');
@@ -4199,6 +4204,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     [].forEach.call(document.querySelectorAll('#sfmn .dleft'),function(s){ var t=s.getAttribute('data-ends'); if(new Date(t)<=Date.now()) due=true; else s.textContent=dealLeft(t); });
     if(due&&Date.now()-deals.at>5000) dealsLoad(); },1000);
   $('chestbtn').addEventListener('click',function(){ once(this,'no',450); smsg('Locked. Coming soon.'); });
+  /* Customize: your chatbox, on the big screen (custom.js) */
+  $('mcustom').addEventListener('click',function(){ closeMenu(); if(window.CDCUSTOM) window.CDCUSTOM.open(); });
   /* My enemies: the signed-in maker's own page, where each card has Customize */
   $('mmine').addEventListener('click',function(){ closeMenu(); location.href='/maker.html?who='+encodeURIComponent(String(me||'')); });
   $('tbgear').addEventListener('click',function(e){ e.stopPropagation(); closeMenu(); if(sideNow==='account') sideTab('chat'); else sideTab('account',true); });
@@ -4352,11 +4359,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 })();
 </script>
 <script defer src="/nav.js?v=1"></script>
-<script defer src="/custom.js?v=26"></script>
+<script defer src="/custom.js?v=30"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=37"></script>
+<script defer src="/prompts.js?v=38"></script>
 <script defer src="/quests.js?v=25"></script>
-<script defer src="/drops.js?v=24"></script>
+<script defer src="/drops.js?v=25"></script>
 <script defer src="/inv.js?v=6"></script>
 <script src="/track.js?v=4" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
