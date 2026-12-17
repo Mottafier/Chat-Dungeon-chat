@@ -65,7 +65,7 @@
   }
   function reportFlush(keep){
     if(!reports.length || (!keep && Date.now() - reportAt < 10000)) return;
-    var k = keyNow(); if(!k) return;   /* (no key yet: they wait for one) */
+    var k = load(keyName()); if(!k) return;   /* (no key yet: they wait for one) */
     reportAt = Date.now();
     rpc('roulette_report', { stream_key: k, rows: reports.splice(0, 20) }, keep);
   }
@@ -504,8 +504,6 @@
             function(e){ clearTimeout(t); return { ok: false, status: 0, error: String(e && e.message || e) }; });
   }
   function keyName(ch){ return 'cdStreamKey:' + (ch || channel); }
-  /* the stream key in use now: a chat code / channel-name link keeps its key in sessionStorage (cdCodeLink), not under keyName() */
-  function keyNow(){ var cl = codeLink(channel); return cl ? cl.key : load(keyName()); }
   function streamKey(fresh, ch){
     var cl = codeLink(ch || channel);
     if(cl){ if(!fresh) return Promise.resolve(cl.key); codeLinkEnd('key refused'); return Promise.resolve(''); }   /* (a code link's key can't be made again here) */
@@ -575,7 +573,7 @@
   function banner(kind, seconds, gun, noChat){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
   /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
      "Roulette is open. Tap one to enter." and counts down */
-  function phase(kind, seconds){ var k = keyNow(); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
+  function phase(kind, seconds){ var k = load(keyName()); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
@@ -709,25 +707,9 @@
     var named = character.replace(/[^A-Za-z0-9 '\-]/g, '').split(/\s+/).filter(Boolean).map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
     if(named) design.name = named.slice(0, 48);
   }
-  /* (Mott 2026-12-17, a busy stream: the box spun "sooo long" because every line of the window, up to 60, went to the one
-     reader call and its answer grows with each line. The read takes at most READ_MAX lines, fairly: every chatter's first
-     line before anyone's second, chatters in a random order, then back in the order they were said, so "a chatter's first
-     idea counts" still holds. Lines left out simply aren't in this draw, as lines past WINDOW_MAX never were.) */
-  var READ_MAX = 25, READ_PER_CHATTER = 3;
-  function fairFew(lines){
-    if(lines.length <= READ_MAX) return lines;
-    var by = {}, order = [];
-    lines.forEach(function(x){ var u = String(x.user || '').toLowerCase(); if(!by[u]){ by[u] = []; order.push(u); } by[u].push(x); });
-    for(var i = order.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
-    var keep = [];
-    for(var r = 0; r < READ_PER_CHATTER && keep.length < READ_MAX; r++)
-      order.forEach(function(u){ if(keep.length < READ_MAX && by[u][r]) keep.push(by[u][r]); });
-    log('window: ' + lines.length + ' lines from ' + order.length + ' chatters, reading ' + keep.length);
-    return lines.filter(function(x){ return keep.indexOf(x) >= 0; });
-  }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
-    var lines = fairFew(pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX));
+    var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
     pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
     if(!lines.length){ log('window: nobody sent a line'); report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
@@ -753,7 +735,7 @@
     var wins = recentWins();
     fresh = fresh.filter(function(i){ if(i.line.test || !wins[winKey(i.line.words)]) return true; drop(i.line, 'this prompt is resting: it won here in the last 20 minutes'); return false; });
     var live = fresh.filter(function(i){ return !i.line.test; });
-    if(live.length){ var k = keyNow();
+    if(live.length){ var k = load(keyName());
       var ent = k ? await Promise.race([rpc('prompt_entries', { stream_key: k, rows: live.map(function(i){ return { user: i.line.login || i.line.user, text: i.line.words }; }) }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]) : null;
       if(gs.run !== run) return { pick: null, others: [] };
       if(Array.isArray(ent)){ var rest = {}; live.forEach(function(i, n){ var e = ent[n]; if(e && e.resting) rest[i.line.id] = Math.ceil((e.left | 0) / 60); });
@@ -821,7 +803,7 @@
      designed: the words as the designer was sent them (the server counts a win only against a design it answered,
      found by those words; the prompt itself stays under the words as typed) */
   function promptWon(pick, creation, designed){
-    var k = keyNow(); if(!k) return Promise.resolve(null);
+    var k = load(keyName()); if(!k) return Promise.resolve(null);
     var row = { user: pick.login || pick.user, text: pick.words }; if(+creation > 0) row.creation = +creation; if(designed && designed !== row.text) row.designed = String(designed).slice(0, 500);
     return Promise.race([rpc('prompt_won', { stream_key: k, rows: [row] }).then(function(a){ return Array.isArray(a) ? a[0] : null; }).catch(function(){ return null; }), sleep(5000).then(function(){ return null; })]);
   }
@@ -830,7 +812,7 @@
   /* (the game sends each event once, so a kill whose call fails is kept and tried again, at most every 30 s and 5 times) */
   var killsLeft = [], killAt = 0;
   function killNote(events){
-    var k = keyNow(); if(!k) return;
+    var k = load(keyName()); if(!k) return;
     (events || []).forEach(function(e){
       if(e && e.what === 'kill_streamer' && String(e.text || '').trim()) killsLeft.push({ text: String(e.text).trim().slice(0, 500), tries: 0 }); });
     var fresh = !!(events && events.length);
@@ -1084,7 +1066,7 @@
   /* (2026-12-16, Mott: "make it so my channel mottafierr can always bypass the having to be live thing". A chat linked by
      its name has no sign-in to check, so his channel linked that way counts as his too.) */
   function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT || !!codeLink(channel)); }
-  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = keyNow(); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = load(keyName()); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
     while(on){
