@@ -146,7 +146,7 @@
   var TABS=/^(shop|custom|collection|prompts|quests|account|originals|gift)$/, sc=box.querySelector('.sc'), fr=null, lastFocus=null, cardNow='';
   /* (one size for every tab, so the box never jumps as you move between them; only the two Customize screens, your chatbox's and a card's, grow it) */
   /* (the welcome box is no tab: the popup goes bare for it, a see-through page with only the box, in the middle of the screen) */
-  function size(tab){ box.classList.toggle('big',tab==='originals'||tab==='custom'); box.classList.toggle('bare',tab==='gift'); if(tab!=='gift') giftLock=false; tabsDraw(); }
+  function size(tab){ box.classList.toggle('wide',tab==='originals'||tab==='custom'); box.classList.toggle('bare',tab==='gift'); if(tab!=='gift') giftLock=false; tabsDraw(); }
   /* a fresh frame on a tab. card: the prompt Originals should open on its Customize card (tab 'originals') */
   function frame(tab,card,connect){ if(fr) fr.remove(); box.classList.remove('ready'); fr=document.createElement('iframe'); fr.title='Shop'; fr.setAttribute('allow','payment *');
     fr.src='/404.html?lobby&tab='+tab+(card?'&card='+encodeURIComponent(card):'')+(connect?'&connect':'')+(connect==='bot'?'&allowbot':'');
@@ -171,7 +171,7 @@
     if(d.cd==='giftlock'){ giftLock=!!d.on&&tabNow==='gift'; return; }   /* (the box is open: nothing closes it until a look is picked) */
     if(d.cd==='close'){ giftLock=false; close(); return; }
     /* Originals opened or closed inside the popup: the box grows for it, and goes back */
-    if(d.cd==='big'){ box.classList.toggle('big',!!d.on); return; }
+    if(d.cd==='big'){ box.classList.toggle('wide',!!d.on); return; }   /* (the class is 'wide': the text pages' site.css has a .big of its own, which held the popup at 340 px) */
     /* the frame moved to another panel by itself (a link inside it) */
     if(d.cd==='at'){ if(TABS.test(String(d.tab||''))){ tabNow=String(d.tab); tabsDraw(); } return; }
     /* a look bought in the popup flies to the name menu, where My enemies lives (Mott 2026-12-06) */

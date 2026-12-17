@@ -22,7 +22,7 @@
   var esc=K.esc, N=K.N, $=function(id){ return document.getElementById(id); };
   var tabs=$('ptabs'), store=$('pstore'); if(!tabs||!store) return;
   function me(){ return String(X.me||'').toLowerCase(); }
-  function signedIn(){ return !!(X.account&&me()&&!(X.pts&&X.pts.guest)); }
+  function signedIn(){ return !!(X.account&&me()&&!X.guest); }
 
   /* ---------------------------------------------------------------- pixel icons */
   var ICO={clock:['..wwwww..','.wdddddw.','wdddwdddw','wdddwdddw','wdddwwwdw','wdddddddw','wdddddddw','.wdddddw.','..wwwww..'],

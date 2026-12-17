@@ -181,7 +181,7 @@
         +'<span class="dp-art"><span class="dp-sh"></span>'+(enemy?X.cardArt({sprite:c.sprite,name:c.text},96):pic?X.cardArt({sprite:c.sprite,name:c.name},96):'<span class="dp-ico">'+X.pix(c.icon||k[1],60)+'</span>')+'</span>'
         +(enemy?'<span class="dp-cap" style="--who:'+nameCol(c.by)+'"><b>'+esc(c.by||'chat')+'</b><span>'+esc(c.text||'')+'</span></span>'
                :'<span class="dp-cap thing'+(pic?' dp-pic':'')+'"><b>'+esc(c.name||'')+'</b><span>'+esc(c.text||'')+'</span></span>')
-        +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.pts&&X.pts.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
+        +'<span class="dp-lid"><span class="dp-label"><span class="dp-li">'+X.pix(k[1],24)+'</span><small>FROM</small><b>'+esc(X.guest?'Guest':(X.me||'you'))+'</b><i></i></span></span></button>'; });
     h+='</div>'; el.pick.innerHTML=h; el.pick.hidden=false; el.root.classList.add('swap','picking');
     [].forEach.call(el.pick.querySelectorAll('.dp-art .cspr'),trim);
     [].forEach.call(el.pick.querySelectorAll('.dp-cap.dp-pic span'),fitWords);

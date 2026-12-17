@@ -392,7 +392,7 @@
   var S={on:false,got:false,color:'#ffb23a',frame:'default',bg:'plain',effect:'none',owned:{},all:false,line:0,shown:null,shownT:null,part:''};
   function $(id){ return document.getElementById(id); }
   function me(){ return X.me||''; }
-  function signedIn(){ return !!me()&&!(X.pts&&X.pts.guest); }
+  function signedIn(){ return !!(X.account&&me()&&!X.guest); }   /* (a guest has a name and a token too, but no chatbox of their own) */
   function startColor(name){ var n=0, i; name=String(name||'you').toLowerCase(); for(i=0;i<name.length;i++) n=(n*31+name.charCodeAt(i))>>>0; return BASICS[n%BASICS.length]; }
   function setOf(g){ return g==='frame'?FRAMES:g==='bg'?BGS:FX; }
   function owns(g,id){ var set=setOf(g); return !!(S.all||(set[id]&&set[id].free)||S.owned[g+':'+id]); }
@@ -553,5 +553,6 @@
 
   root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,ENGINE:ENGINE};
   poll(); setInterval(function(){ if(!document.hidden&&(!S.on||!pop())) poll(); },90000);
-  var wasMe=me(), early=0; setInterval(function(){ var n=me(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.got=false; S.shown=null; S.shownT=null; if(pop()) draw(); poll(); } else if(n&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
+  function who(){ return me()+'|'+signedIn(); }
+  var wasMe=who(), early=0; setInterval(function(){ var n=who(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.got=false; S.shown=null; S.shownT=null; if(pop()) draw(); poll(); } else if(signedIn()&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
 })(typeof window!=='undefined'?window:this);
