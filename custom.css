@@ -1,8 +1,12 @@
 /* Chat Dungeon: the chatbox Customize screen (custom.js). The layout, the stone buttons, their arms, the tray and the
    motion are the Customize card's (prompts.css, .cc-*); here is only what the chatbox needs: the big chat itself. */
-.cc.cz{--chat:min(440px,calc(50cqw - 190px))}
+.cc.cz{--chat:min(520px,calc(50cqw - 70px))}
+/* the three buttons: a row over the chat, on every size */
+.cc.cz .cc-cl{flex-direction:column;align-items:center;gap:54px}
+.cc.cz .cc-tags{flex-direction:row;justify-content:center;align-self:auto;width:auto;padding:0;gap:26px}
+.cc.cz .cc-tag{flex:none;width:112px;height:84px;padding:0}
 #czbig{display:flex;align-items:center;justify-content:center;width:var(--chat);min-height:170px}
-.cc.cz .cc-sw{margin-top:40px}
+.cc.cz .cc-sw{margin:34px 0 0}
 .cz-wait{margin:auto}
 
 /* the big chat: a chat line in your box, four screen pixels to each of the game's */
@@ -24,12 +28,14 @@
 @keyframes czswap{0%{transform:scale(.94);filter:brightness(3) saturate(.2)}35%{filter:brightness(1.5)}60%{transform:scale(1.035)}100%{transform:scale(1);filter:none}}
 @media (prefers-reduced-motion:reduce){ #czbig.swap .cz-box{animation:none} }
 
-@container (max-width:1150px){ .cc.cz{--chat:clamp(230px,calc(50cqw - 160px),340px)} .cz-box{font-size:23px;padding:16px calc(24px + var(--padr)) 16px 24px} }
-/* phone: the chat on top, the three buttons in a row under it pointing up */
+@container (max-width:1150px){ .cc.cz{--chat:clamp(250px,calc(50cqw - 50px),440px)} .cz-box{font-size:23px;padding:16px calc(24px + var(--padr)) 16px 24px} }
+/* phone: the same, smaller; the options slide along the bottom */
 @container (max-width:820px){
   .cc.cz{--chat:min(88cqw,400px)}
-  #czbig{min-height:120px}
+  #czbig{min-height:110px}
   .cz-box{font-size:21px;min-height:64px}
-  .cc.cz .cc-sw{margin:22px 0 0}
-  .cc.cz .cc-cl{gap:34px}
+  .cc.cz .cc-sw{margin:20px 0 0}
+  .cc.cz .cc-cl{gap:40px;width:100%}
+  .cc.cz .cc-tags{gap:20px}
+  .cc.cz .cc-tag{width:80px;height:58px}
 }

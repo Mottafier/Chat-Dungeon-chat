@@ -367,7 +367,7 @@
   /* ================================================================ THE SCREEN
      (Mott 2026-12-16: players customize their chatbox on the site again, on the big Customize screen the enemy cards
      have, mockup https://claude.ai/artifact/T4xZ6HJLF2cdZdsRTizF8F, "except it needs to show a big chat instead".)
-     A big chat, in the middle of the wall, exactly as the dungeon draws it. Three stone buttons beside it hold just its
+     A big chat, in the middle of the wall, exactly as the dungeon draws it. Three stone buttons in a row over it hold just its
      frame, its background and its effect, each with an arm that reaches the part it changes. A button opens a tray with
      the options for that one part: only the looks the player owns (nothing is locked), each shown as the part alone.
      A look goes on the chat when it is clicked, never on hover. Colour is a row of chips under the chat. Tapping the
@@ -468,13 +468,14 @@
     sample.back=new Layer(bd.querySelector('.cz-back')); sample.fx=new Layer(bd.querySelector('.cz-fx')); sample.G=null; S.shown=null; S.shownT=null;
     marks(); words(); parts(); lines(); run(); }
 
-  /* the arms: from each button to the part of the chat it changes */
+  /* the arms: the three buttons sit in a row over the chat, on every size (Mott 2026-12-16: "why not put the clickable
+     boxes on top for both views? more efficient"), and each arm drops to the part of the chat it changes: the frame's
+     to the top edge, the background's into the chat's own margin (clear of its words), the effect's to the air off
+     the top right corner */
   function lines(){ var r=scr(); if(!r||!el.box) return; var sv=r.querySelector('.cc-lines'), cl=r.querySelector('.cc-cl');
-    var c=cl.getBoundingClientRect(), b=el.box.getBoundingClientRect(), phone=getComputedStyle(cl).flexDirection.indexOf('column')===0, h='';
-    var at=phone?{frame:[.05,1],bg:[.5,.72],effect:[.96,1.1]}:{frame:[0,.16],bg:[.07,.5],effect:[-.03,.94]};
-    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ var q=t.getBoundingClientRect(), g=t.getAttribute('data-part'), a=at[g], x1, y1, x2=Math.round(b.left-c.left+(!phone&&g==='bg'?16:b.width*a[0])), y2=Math.round(b.top-c.top+b.height*a[1]), d;   /* (the background's arm stops in the chat's own margin, clear of its words) */
-      if(phone){ x1=Math.round(q.left-c.left+q.width/2); y1=Math.round(q.top-c.top); d='M'+x1+' '+y1+'V'+(y1-10)+'H'+x2+'V'+y2; }
-      else { x1=Math.round(q.right-c.left); y1=Math.round(q.top-c.top+q.height/2); d='M'+x1+' '+y1+'H'+Math.round(x1+(b.left-c.left-x1)*.45)+'V'+y2+'H'+x2; }
+    var c=cl.getBoundingClientRect(), b=el.box.getBoundingClientRect(), h='', at={frame:[.06,0],bg:[.5,0],effect:[.97,0]}, dy={frame:0,bg:15,effect:-20};
+    [].forEach.call(r.querySelectorAll('.cc-tag'),function(t){ var q=t.getBoundingClientRect(), g=t.getAttribute('data-part'), x1=Math.round(q.left-c.left+q.width/2), y1=Math.round(q.bottom-c.top)+5,
+        x2=Math.round(b.left-c.left+b.width*at[g][0]), y2=Math.round(b.top-c.top)+dy[g], ym=Math.round(y1+(Math.round(b.top-c.top)-20-y1)*.5), d='M'+x1+' '+y1+'V'+ym+'H'+x2+'V'+y2;
       h+='<g class="'+(S.part===g?'on':'')+'" data-g="'+g+'"><path class="o" d="'+d+'"/><path class="i" d="'+d+'"/><rect class="d" x="'+(x2-7)+'" y="'+(y2-7)+'" width="14" height="14"/></g>'; });
     sv.innerHTML=h; }
   var rz=0; root.addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ if(scr()){ fit(); lines(); } },180); });
