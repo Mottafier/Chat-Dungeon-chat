@@ -83,7 +83,7 @@ html:not(.invon) #cdinv,html:not(.invon) .iv-sl,html:not(.invon) .iv-tag,html:no
 .iv-liq.iv-full .iv-lv{height:100%}
 
 /* ---- over the page: sparks, the crate, a card in flight, a box that fell in ---- */
-.iv-fx{position:fixed;left:0;top:0;z-index:530;pointer-events:none}
+.iv-fx{position:fixed;left:0;top:0;z-index:530;pointer-events:none;display:none}
 .iv-ship{position:fixed;z-index:500;pointer-events:none}
 .iv-ship img{position:absolute;left:0;top:0}.iv-ship .iv-bk{z-index:0}.iv-ship .iv-fr{z-index:2}.iv-ship .iv-lid{z-index:3;opacity:0}
 .iv-ship .iv-lab{position:absolute;z-index:4;background:#f4ead2;color:#2a1a0c;border:3px solid #000;padding:1px 8px 3px;font:700 20px/1.2 var(--display);display:flex;align-items:center;gap:5px;transform:rotate(-5deg) scale(2.4);opacity:0;white-space:nowrap;max-width:none}

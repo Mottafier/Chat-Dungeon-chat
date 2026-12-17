@@ -149,12 +149,15 @@
 
   /* ================================================================ sparks and juice: one canvas over the whole page */
   var FX=[], fxOn=false;
-  function canvas(){ var c=el.fx; if(c.width!==root.innerWidth||c.height!==root.innerHeight){ c.width=root.innerWidth; c.height=root.innerHeight; } return c.getContext('2d'); }
+  /* (2026-12-17) the canvas is only in the page while something is drawn: even an empty canvas over the Twitch player makes
+     Twitch refuse to autoplay ("style visibility"), so the stream landed paused */
+  function fxIdle(){ if(!fxOn&&!pouring) el.fx.style.display='none'; }
+  function canvas(){ var c=el.fx; c.style.display='block'; if(c.width!==root.innerWidth||c.height!==root.innerHeight){ c.width=root.innerWidth; c.height=root.innerHeight; } return c.getContext('2d'); }
   function dot(g,x,y,s,c){ x=Math.round(x/2)*2; y=Math.round(y/2)*2; g.fillStyle='#000'; g.fillRect(x-2,y-2,s+4,s+4); g.fillStyle=c; g.fillRect(x,y,s,s); }
   function fx(list){ if(still) return; FX=FX.concat(list); if(fxOn) return; fxOn=true; var g=canvas();
     (function f(){ if(pouring){ requestAnimationFrame(f); return; } g.clearRect(0,0,el.fx.width,el.fx.height); for(var i=FX.length-1;i>=0;i--){ var z=FX[i]; z.x+=z.vx; z.y+=z.vy; z.vy+=z.g==null?.3:z.g; z.vx*=.97; if(--z.l<=0){ FX.splice(i,1); continue; }
         g.globalAlpha=Math.min(1,z.l/8); dot(g,z.x,z.y,z.s,z.c); }
-      g.globalAlpha=1; if(FX.length) requestAnimationFrame(f); else { fxOn=false; g.clearRect(0,0,el.fx.width,el.fx.height); } })(); }
+      g.globalAlpha=1; if(FX.length) requestAnimationFrame(f); else { fxOn=false; g.clearRect(0,0,el.fx.width,el.fx.height); fxIdle(); } })(); }
   function ring(x,y,col,n,v){ var L=[], i, an; for(i=0;i<n;i++){ an=i/n*6.283; L.push({x:x,y:y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,g:.1,s:i%2?6:4,c:i%2?'#ffe2a8':col,l:14}); } fx(L); }
   /* the Juice leaves the lit slice of the bar as a stream of drops, arcs over, and fills the card: the level in the card
      is the juice that has landed */
@@ -178,7 +181,7 @@
       if(arr>=total&&!endT){ endT=now; big.style.transform=''; big.classList.add('iv-charge');
         for(i=0;i<18;i++){ var an=i/18*6.283; sp.push({x:p.left+p.width/2,y:p.top+p.height/2,vx:Math.cos(an)*(5+R()*3),vy:Math.sin(an)*(5+R()*3)-2,s:i%2?6:4,c:i%3?'#ffe2a8':'#fff',l:8,free:1}); } }
       if(endT&&now-endT>260&&done){ u.style.transition=''; done(); done=null; }
-      if(endT&&!sp.length&&!done){ g.clearRect(0,0,W,H); pouring=false; return; }
+      if(endT&&!sp.length&&!done){ g.clearRect(0,0,W,H); pouring=false; fxIdle(); return; }
       requestAnimationFrame(frame); })(t0); }); }
 
   /* ================================================================ sending: the Juice fills the card, the card goes
