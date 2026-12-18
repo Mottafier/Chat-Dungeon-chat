@@ -24,7 +24,31 @@
      fresh window; a design already made is still saved, so the same words reuse it next time) */
   var downs = 0;
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
-  var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
+  var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (a fair sample: poolAdd) */
+  /* A FAIR SAMPLE, NEVER MORE THAN POOL_MAX (the 2026-12-17 flood test; then "only the newest" left out everyone who typed
+     early in a busy window): reservoir sampling, every idea heard since the last read has the same chance of being kept,
+     whenever it came, and a window's read takes a fair WINDOW_MAX of those (windowSample). The game's box samples its
+     window the same way (ChatFights.Heard). poolSeen: ideas heard since the last read, kept or not. */
+  var poolSeen = 0;
+  function poolAdd(x){
+    poolSeen++;
+    if(pool.length < POOL_MAX){ pool.push(x); return; }
+    var j = Math.floor(Math.random() * poolSeen); if(j < POOL_MAX) pool[j] = x;
+  }
+  /* the window's ideas from the pool: a fair WINDOW_MAX of them, in the order they were said; the rest of the pool (said
+     before the window) waits for the next */
+  function windowSample(opened){
+    var all = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
+    var seen = poolSeen, now = Date.now(), lines = all;
+    if(all.length > WINDOW_MAX){ var pick = all.slice(); for(var i = pick.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
+      pick = pick.slice(0, WINDOW_MAX); lines = all.filter(function(x){ return pick.indexOf(x) >= 0; }); }
+    pool = pool.filter(function(x){ return x.at < opened; }); poolSeen = pool.length;
+    if(seen > lines.length){   /* (where in the window the read's lines came, 0 its start, 1 now: they should spread across it) */
+      var at = lines.map(function(x){ return Math.max(0, Math.min(1, (x.at - opened) / Math.max(1, now - opened))); }), q = function(p){ return at.length ? at[Math.min(at.length - 1, Math.floor(p * at.length))].toFixed(2) : '-'; };
+      log('window: ' + seen + ' ideas heard, a fair ' + lines.length + ' kept; where they came: p10 ' + q(0.1) + ', median ' + q(0.5) + ', p90 ' + q(0.9) +
+          ', first half ' + at.filter(function(v){ return v < 0.5; }).length + '/' + at.length); }
+    return lines;
+  }
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ reportFlush(true); closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
@@ -499,7 +523,7 @@
     var a = await ask(spec ? { type: 'summon_model', key: key, model: spec } : { type: 'summon_model', key: key, failed: true }, 10000);
     log('WISH: "' + what.slice(0, 60) + '" modelled in ' + Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
   }
-  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; gunDone = 0; log('new run: everything waiting is dropped'); }
+  function newRun(){ pool = []; poolSeen = 0; made = []; printQueue = []; dropQueue = []; gunDone = 0; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -751,8 +775,7 @@
   }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
-    var lines = fairFew(pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX));
-    pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
+    var lines = fairFew(windowSample(opened));
     if(!lines.length){ log('window: nobody sent a line'); report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
     if(gs.run !== run) return { pick: null, others: [] };
@@ -889,8 +912,7 @@
     var opened = await windowOpen(run, true);
     if(gs.run !== run) return;
     if(opened === null){ await none(); return; }
-    var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
-    pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
+    var lines = windowSample(opened);
     if(!lines.length){ log('GUN ROULETTE: nobody sent a line'); report('no_lines', 'gun roulette: nobody sent a line; ' + lastGo); await none(); return; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), gun: true }, 45000);
     if(gs.run !== run) return;
@@ -1087,8 +1109,7 @@
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      pool.push({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
-      if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
+      poolAdd({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
       return r;
     });
   }
