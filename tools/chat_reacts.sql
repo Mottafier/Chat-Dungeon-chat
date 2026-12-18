@@ -120,7 +120,6 @@ declare
     v_ch   text := lower(coalesce(q_channel, ''));
     o      text := '';
     v_from timestamptz;
-    v_at   timestamptz;
     j      jsonb;
 begin
     if v_ch !~ '^[a-z0-9_]{1,25}$' then return jsonb_build_object('at', now(), 'rows', '[]'::jsonb); end if;
@@ -130,15 +129,17 @@ begin
     v_from := case when q_since is null then now() - interval '12 hours'
                    else greatest(q_since, now() - interval '12 hours') - interval '2 seconds' end;
     select coalesce(jsonb_agg(jsonb_build_object('m', x.msg, 'e', x.emote, 'k', x.name, 'n', x.n, 'me', x.me)
-                              order by x.first_at, x.emote), '[]'::jsonb), max(x.changed)
-      into j, v_at
+                              order by x.first_at, x.emote), '[]'::jsonb)
+      into j
       from (select c.msg, c.emote, c.name, c.n, c.first_at, c.changed,
                    (o <> '' and exists (select 1 from private.chat_reacts r
                                          where r.channel = c.channel and r.msg = c.msg and r.emote = c.emote and r.owner = o)) as me
               from private.chat_react_counts c
              where c.channel = v_ch and c.changed > v_from and (q_since is not null or c.n > 0)
              order by c.changed desc limit 400) x;
-    return jsonb_build_object('at', coalesce(greatest(v_at, q_since), now()), 'rows', j);
+    -- (the cursor is this read's own time, not the newest change it saw: with the newest change, every later read
+    --  would send the last 2 s of changes again, to every viewer, until something new happened)
+    return jsonb_build_object('at', now(), 'rows', j);
 end $$;
 revoke all on function public.chat_reacts(text, timestamptz, text, text) from public;
 grant execute on function public.chat_reacts(text, timestamptz, text, text) to anon, authenticated;
