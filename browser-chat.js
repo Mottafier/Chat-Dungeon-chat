@@ -24,7 +24,31 @@
      fresh window; a design already made is still saved, so the same words reuse it next time) */
   var downs = 0;
   var gunDone = 0;        /* the clown's last gun roulette spin run here (the game asks with gunRoulette: see gunRoulette below) */
-  var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (newest last) */
+  var pool = [];          /* lines that could be ideas, unread: {id, user, words, shown, at} (a fair sample: poolAdd) */
+  /* A FAIR SAMPLE, NEVER MORE THAN POOL_MAX (the 2026-12-17 flood test; then "only the newest" left out everyone who typed
+     early in a busy window): reservoir sampling, every idea heard since the last read has the same chance of being kept,
+     whenever it came, and a window's read takes a fair WINDOW_MAX of those (windowSample). The game's box samples its
+     window the same way (ChatFights.Heard). poolSeen: ideas heard since the last read, kept or not. */
+  var poolSeen = 0;
+  function poolAdd(x){
+    poolSeen++;
+    if(pool.length < POOL_MAX){ pool.push(x); return; }
+    var j = Math.floor(Math.random() * poolSeen); if(j < POOL_MAX) pool[j] = x;
+  }
+  /* the window's ideas from the pool: a fair WINDOW_MAX of them, in the order they were said; the rest of the pool (said
+     before the window) waits for the next */
+  function windowSample(opened){
+    var all = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
+    var seen = poolSeen, now = Date.now(), lines = all;
+    if(all.length > WINDOW_MAX){ var pick = all.slice(); for(var i = pick.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
+      pick = pick.slice(0, WINDOW_MAX); lines = all.filter(function(x){ return pick.indexOf(x) >= 0; }); }
+    pool = pool.filter(function(x){ return x.at < opened; }); poolSeen = pool.length;
+    if(seen > lines.length){   /* (where in the window the read's lines came, 0 its start, 1 now: they should spread across it) */
+      var at = lines.map(function(x){ return Math.max(0, Math.min(1, (x.at - opened) / Math.max(1, now - opened))); }), q = function(p){ return at.length ? at[Math.min(at.length - 1, Math.floor(p * at.length))].toFixed(2) : '-'; };
+      log('window: ' + seen + ' ideas heard, a fair ' + lines.length + ' kept; where they came: p10 ' + q(0.1) + ', median ' + q(0.5) + ', p90 ' + q(0.9) +
+          ', first half ' + at.filter(function(v){ return v < 0.5; }).length + '/' + at.length); }
+    return lines;
+  }
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
   window.addEventListener('pagehide', function(){ reportFlush(true); closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
@@ -269,6 +293,7 @@
     if('call' in r) gs.call = r.call === 'event' ? 'curse' : (r.call || '');
     gs.roomFights = !!r.roomFights; gs.building = !!r.building;
     gs.finale = r.finale || ''; gs.frozen = !!r.frozen; gs.chatOff = !!r.chatOff;
+    if('batch' in r) gs.batch = !!r.batch;   /* (this game takes chat_batch: chat goes in batches, chatBatch) */
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
     if(r.ended && !gs.ended) downs++;
@@ -498,7 +523,7 @@
     var a = await ask(spec ? { type: 'summon_model', key: key, model: spec } : { type: 'summon_model', key: key, failed: true }, 10000);
     log('WISH: "' + what.slice(0, 60) + '" modelled in ' + Math.round((Date.now() - started) / 1000) + 's: ' + ((a && a.message) || 'the game is gone'));
   }
-  function newRun(){ pool = []; made = []; printQueue = []; dropQueue = []; gunDone = 0; log('new run: everything waiting is dropped'); }
+  function newRun(){ pool = []; poolSeen = 0; made = []; printQueue = []; dropQueue = []; gunDone = 0; log('new run: everything waiting is dropped'); }
   function stale(id){ return id > 0 && id < gs.run; }   /* (chat.py stale: a line from before this run) */
   /* the timer may count down: the game is in the dungeon on the timer roulette, nothing holds chat, the key works */
   /* the game's pause menu is open (it answers {paused} while it is) */
@@ -567,12 +592,14 @@
           ' (made for app ' + j.client_id + ', scopes ' + (j.scopes || []).join(' ') + '): it can still post if it is a mod there');
     });
   }
+  var BOT_LATEST = 10;   /* (a GO that would say under this many seconds is let go: too late to be any use) */
   function botRefused(r){ return r && (r.error === 'not allowed' || r.error === 'refused' || /channel:bot|authorized the app/i.test(String(r.reason || ''))); }
   function bot(line, seconds, until){
     /* the Chat Dungeon bot's fixed line in this channel; waits its turn on the shared budget while until() holds.
        Never while the channel is not live (Mott 2026-12-15: "the chatbot doesnt work unless live"). */
     if(!liveOk()) return Promise.resolve(false);
-    return keyed('twitch-bot', { line: line, seconds: seconds }, 10000).then(function(r){
+    var secs = typeof seconds === 'function' ? seconds() : seconds;   /* (a function: the seconds left when it goes) */
+    return keyed('twitch-bot', { line: line, seconds: secs }, 10000).then(function(r){
       if(r.ok){ log('bot posted "' + line + '" in #' + channel); botTell('ok'); return true; }
       if(botRefused(r)) botTell(codeLink(channel) ? 'vip' : grantOk === false ? 'grant' : 'refused');   /* (a code link: only VIP gets the bot past chat modes) */
       if(r.wait > 0 && until()) return sleep(Math.min(10, r.wait) * 1000).then(function(){ return bot(line, seconds, until); });
@@ -618,7 +645,11 @@
     var called = Date.now();
     if(noChat) lastGo = 'nobody\'s chat was read (' + noChat + ')';
     else {
-      bot('open', ENEMY_LISTEN, never).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
+      /* (the bot's one line a roulette WAITS ITS TURN on the shared budget while there is still time to send in, saying the
+         seconds that are left: before, a busy minute dropped it; Twitch allows the bot 20 lines / 30 s across every
+         channel, 1 a second per channel: dev.twitch.tv/docs/chat/#rate-limits, 2026-12-17) */
+      var goEnd = Date.now() + ENEMY_LISTEN * 1000;
+      bot('open', function(){ return Math.round((goEnd - Date.now()) / 1000); }, function(){ return gs.run === run && goEnd - Date.now() > BOT_LATEST * 1000; }).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
       lastGo = 'opened on the game\'s clock';
     }
     banner('open', ENEMY_LISTEN, false, noChat);
@@ -744,8 +775,7 @@
   }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run){
-    var lines = fairFew(pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX));
-    pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
+    var lines = fairFew(windowSample(opened));
     if(!lines.length){ log('window: nobody sent a line'); report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
     if(gs.run !== run) return { pick: null, others: [] };
@@ -882,8 +912,7 @@
     var opened = await windowOpen(run, true);
     if(gs.run !== run) return;
     if(opened === null){ await none(); return; }
-    var lines = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).slice(-WINDOW_MAX);
-    pool = pool.filter(function(x){ return x.at < opened; }).slice(-POOL_MAX);
+    var lines = windowSample(opened);
     if(!lines.length){ log('GUN ROULETTE: nobody sent a line'); report('no_lines', 'gun roulette: nobody sent a line; ' + lastGo); await none(); return; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), gun: true }, 45000);
     if(gs.run !== run) return;
@@ -1032,12 +1061,41 @@
     if(!ghosting){ ghosting = true; ghostLoop(); }
   };
 
+  /* ---- chat into the game in BATCHES (the 2026-12-17 flood test: one message a line, and a busy chat's lines queued up
+     behind each other's replies; at 100 a second 40% never got in on the PC). A game that says it takes them (reply
+     "batch") gets every line heard in the last BATCH_MS as one "chat_batch" message, one at a time, and answers each line
+     in order as a "chat" reply would (its id, spoken, genie, starWish, clowned); the reply's own fields (ballot...) go
+     with each. Until a game has said so, line by line as before. At most BATCH_MOST lines a message; past BATCH_QUEUE
+     waiting (the game can't keep up at all) the oldest are let go unheard, so the page never fills its memory. ---- */
+  var BATCH_MS = 100, BATCH_MOST = 400, BATCH_QUEUE = 4000, batchQ = [], batching = false, batchLost = 0;
+  function chatIn(msg){
+    if(!gs.batch) return ask(msg);
+    return new Promise(function(res){
+      batchQ.push({ msg: msg, res: res });
+      while(batchQ.length > BATCH_QUEUE){ batchQ.shift().res(null); batchLost++; }
+      if(!batching){ batching = true; setTimeout(batchSend, BATCH_MS); }
+    });
+  }
+  function batchSend(){
+    var take = batchQ.splice(0, BATCH_MOST);
+    if(!take.length){ batching = false; return; }
+    var lines = take.map(function(x){ var m = x.msg, l = { user: m.user, color: m.color, badges: m.badges, text: m.text }; if(m.emotes) l.emotes = m.emotes; return l; });
+    ask({ type: 'chat_batch', lines: lines }).then(function(r){
+      var got = (r && r.ok && r.lines) || [];
+      take.forEach(function(x, i){ var l = got[i];
+        x.res(l ? { ok: !!l.ok, id: l.id | 0, spoken: !!l.spoken, genie: !!l.genie, starWish: !!l.starWish, clowned: !!l.clowned, ballot: !!(r && r.ballot) } : null); });
+    }, function(){ take.forEach(function(x){ x.res(null); }); }).then(function(){
+      if(batchQ.length) setTimeout(batchSend, BATCH_MS); else batching = false;
+    });
+  }
+  CD.batchStats = function(){ return { queued: batchQ.length, lost: batchLost, on: !!gs.batch }; };   /* (the flood test) */
+
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
   function heard(user, color, badges, text, emotes, replyTo, wish, test, login){
     var call = gs.call, at = Date.now();
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
-    return ask(msg).then(function(r){
+    return chatIn(msg).then(function(r){
       if(!r || !r.ok || !r.id) return r;
       if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
         if(r.starWish) return r;
@@ -1051,8 +1109,7 @@
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      pool.push({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
-      if(pool.length > POOL_MAX) pool.splice(0, pool.length - POOL_MAX);
+      poolAdd({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
       return r;
     });
   }
