@@ -1,5 +1,5 @@
 /* Chat Dungeon: the WEBSITE ROULETTE on a stream page (Mott 2026-12-18). In a website round only enemies sent here count
-   ("A portal has opened on ChatDungeon.io!": only enemies sent there count), so a viewer who just came over from
+   ("Website roulette!": only enemies sent at chatdungeon.io count this round), so a viewer who just came over from
    Twitch chat must see at once where to type one, before anything asks them to sign in:
      1. the bottom of the chat column (where "Connect with Twitch to chat" sits) becomes an orange "Type your enemy" box
         with the round's clock, a few tap-to-fill ideas and Send. Twitch isn't mentioned.
