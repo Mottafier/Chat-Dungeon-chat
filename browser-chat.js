@@ -30,11 +30,12 @@
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
-  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, CALL = 5, ENEMY_LISTEN = 30, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
+  var TIMER = 0, OPEN_WAIT = 30, LOCK_STALE = 6000, WARN = 15, LISTEN = 15, ENEMY_LISTEN = 30, QUIET = 45, BUILD_WAIT = 300, WINDOW_MAX = 60, BOX_SHOWN = 12, POOL_MAX = 200, MIN_LETTERS = 3;
   /* (TIMER 0: chat.py's timer_ticker starts the heads-up the moment the last pick is in, the call itself is the wait;
      BOX_SHOWN chat.py BOX_SHOWN_MAX. Keep these in step with chat.py: the PC and the browser roulettes work the same way.
-     CALL, ENEMY_LISTEN: the ENEMY roulette is called on the game's screen, not by the bot (Mott, 2026-12-15: "we can't
-     rely on the bot"): CALL s of the game's "Chat, send your enemies!" popup, then ENEMY_LISTEN s of window, long enough
+     ENEMY_LISTEN: the ENEMY roulette is called on the game's screen, not by the bot (Mott, 2026-12-15: "we can't
+     rely on the bot"). The window is open from the moment the game's "Chat, send your enemies!" call shows (Mott,
+     2026-12-16: the countdown and the collecting start at once, so nobody fires early), ENEMY_LISTEN s, long enough
      for viewers behind a stream delay. WARN and LISTEN are the clown's gun roulette, which still waits for the bot.) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
@@ -602,21 +603,19 @@
      not on a timer of our own. GO waits its turn on the shared bot budget (Twitch: 20 lines / 30 s for ALL channels,
      public.bot_slot keeps it) for up to OPEN_WAIT s; the heads-up never waits. */
   var lastGo = '';
-  /* The ENEMY roulette runs on the game's own clock. The game shows its call for CALL s (pool_window warn), then the
-     window is open for ENEMY_LISTEN s (open), then closed. Nothing waits for the bot: channels in followers-only or
-     phone-verified mode drop its lines, and the game's screen is the cue. The bot's GO is still posted where it can be,
-     once, as an extra (never retried: a late "30 seconds!" would be wrong). Lines count from the moment the call
-     shows, so a viewer with no delay who types during the call is in the draw. */
+  /* The ENEMY roulette runs on the game's own clock. There is no heads-up: the window is open for ENEMY_LISTEN s
+     (pool_window open) from the moment the game's call shows, the call's big words being the first seconds of the
+     window itself, then closed. Nothing waits for the bot: channels in followers-only or phone-verified mode drop its
+     lines, and the game's screen is the cue. The bot's GO is still posted where it can be, once, as an extra (never
+     retried: a late "30 seconds!" would be wrong). */
   /* noChat: nobody's chat is read in this window, and the game's box says why instead of showing chats ('unlinked':
      no Twitch chat linked, "No chat linked"; 'offline': linked but not live, "Must be live to read chat"). The call
      and the countdown run all the same (Mott 2026-12-15); the bot stays quiet and the draw is empty. */
   async function enemyWindow(run, noChat){
-    var d = downs, died = function(){ return downs !== d; }, stop = function(){ return gunWanted() || died(); }, called = Date.now(), up = function(){ return on || ghost; };
-    banner('warn', CALL, false, noChat);
-    if(!await rest(CALL * 1000, run, stop)){ if(died()) diedIn(noChat); return null; }
+    var d = downs, died = function(){ return downs !== d; }, stop = function(){ return gunWanted() || died(); }, up = function(){ return on || ghost; };
     while(up() && gs.run === run && paused()) await sleep(250);   /* (no window into a paused game) */
-    if(!up() || gs.run !== run || gs.ended || died()){ if(gs.ended || died()) diedIn(noChat); return null; }   /* (died during the call) */
-    if(stop()) return null;
+    if(!up() || gs.run !== run || gs.ended || stop()) return null;
+    var called = Date.now();
     if(noChat) lastGo = 'nobody\'s chat was read (' + noChat + ')';
     else {
       bot('open', ENEMY_LISTEN, never).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
