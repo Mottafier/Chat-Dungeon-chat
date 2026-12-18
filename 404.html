@@ -986,6 +986,20 @@ html.lobby .stabs [data-side=rewards]{display:none}
 .ol .ostk{display:inline-grid;vertical-align:middle;margin:-4px 1px -2px}
 .ol .ostk>.oe{grid-area:1/1;margin:0;justify-self:center;align-self:end}
 .ol .orh .ostk,.orbar .ostk{margin:-3px 0 -2px}.ol .orh .ostk>.oe,.orbar .ostk>.oe{height:16px}
+/* emote picker (2026-12-18): a bare smiley icon in the box (no button box, like Twitch's), the panel over the chat like the :xx list */
+.osend .oemb{flex:0 0 auto;width:34px;min-height:40px;padding:0;border:0;background:transparent;color:#adadb8;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.osend .oemb svg{width:22px;height:22px}
+.osend .oemb:hover,.osend .oemb.on{color:#fff}
+.oep{position:absolute;left:6px;right:6px;bottom:100%;margin-bottom:4px;z-index:6;display:flex;flex-direction:column;max-height:340px;background:#1f1a29;border:2px solid #39242d;border-radius:3px;box-shadow:0 -4px 14px rgba(0,0,0,.55);padding:6px;font-family:var(--body);color:#efeff1}
+.oep[hidden]{display:none}
+.oep #oepq{flex:0 0 auto;min-height:32px;height:32px;font-size:14px;padding:0 8px;margin-bottom:4px}
+.oepl{flex:1 1 auto;overflow-y:auto;min-height:0}
+.oep .oepc{width:100%;min-height:36px;font-size:14px;margin:2px 0 6px}
+.oeph{font-size:12px;color:#8a8a94;padding:6px 2px 3px}
+.oepg{display:flex;flex-wrap:wrap;gap:2px}
+.oepi{width:38px;height:38px;padding:0;border:0;border-radius:3px;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.oepi img{max-width:32px;max-height:32px;width:auto;height:auto}
+@media (hover:hover){.oepi:hover{background:rgba(255,255,255,.1)}}
 /* the @name / :emote list over the chat box, like Twitch's */
 .osend{position:relative}
 .oac{position:absolute;left:6px;right:6px;bottom:100%;margin-bottom:4px;z-index:5;max-height:260px;overflow-y:auto;background:#1f1a29;border:2px solid #39242d;border-radius:3px;box-shadow:0 -4px 14px rgba(0,0,0,.55);padding:3px;font-family:var(--body);font-size:14px;color:#efeff1}
@@ -2953,7 +2967,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Everything is read straight from Twitch (the chat socket, and Twitch's API with the viewer's own sign-in for the
      badge and cheermote pictures); nothing here asks our database. Twitch's rule: no Twitch content kept past 24 hours,
      so the badge/cheermote lists we keep in this browser expire after 24 h (oc24). */
-  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1'}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
+  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1',emo:false,uid:''}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
   var ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}, ocUsers=[], ocReply=null, ocSent=[];
   var OCPAL=['#FF6B6B','#6FA8FF','#3DDC84','#E0A050','#FF9E6B','#9ACD32','#FF7F50','#5FD0D0','#F0C040','#FF8AC4','#B58CFF','#4FE0A0'];
   function ocColor(c,login){ if(!/^#[0-9a-fA-F]{6}$/.test(c||'')){ var h=0; for(var i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; c=OCPAL[h%OCPAL.length]; }
@@ -2995,8 +3009,20 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     return h?'<span class="obs">'+h+'</span>':''; }
   function ocRebadge(){ if(!ocLog) return; [].forEach.call(ocLog.querySelectorAll('.ol[data-bd]'),function(d){ var s=d.querySelector('.obs'), n=ocBadges(d.getAttribute('data-bd'));
     if(s){ if(n) s.outerHTML=n; else s.remove(); } else if(n){ var nm=d.querySelector('.ol-n'); if(nm) nm.insertAdjacentHTML('beforebegin',n); } }); }
+  /* ---- the viewer's own Twitch emotes (2026-12-18, Mott: "use twitch emotes on the website"): Helix Get User Emotes,
+     every emote this viewer may use here (their subs on any channel, Twitch globals, this channel's follower emotes).
+     They join ocEm, so the :xx list, Tab and the viewer's own sent lines know them too; the emote picker shows them. */
+  var ocMy={list:null,key:''};
+  function ocMyLoad(roomId){ if(!tw.emo||!tw.uid||!tw.cid||!/^\d+$/.test(roomId||'')) return; var key=tw.uid+':'+roomId; if(ocMy.key===key) return; ocMy.key=key; ocMy.list=null;
+    var put=function(a){ if(ocMy.key!==key) return; ocMy.list=a; a.forEach(function(e){ if(!Object.prototype.hasOwnProperty.call(ocEm,e.n)) ocEm[e.n]=e.id; }); epDraw(); };
+    var c=ocTpCached('my:'+key); if(c){ put(c); return; }
+    var all=[], pages=0;
+    (function page(after){ ocHelix('chat/emotes/user?user_id='+tw.uid+'&broadcaster_id='+roomId+(after?'&after='+encodeURIComponent(after):'')).then(function(j){ if(ocMy.key!==key) return;
+      (j&&j.data||[]).forEach(function(e){ if(e&&/^[A-Za-z0-9_]{1,64}$/.test(e.id||'')&&/^[^\s\\]{1,40}$/.test(e.name||'')) all.push({n:e.name,id:e.id,o:String(e.owner_id||''),t:String(e.emote_type||'')}); });
+      var cur=j&&j.pagination&&j.pagination.cursor; if(cur&&++pages<30) page(cur); else { oc24('my:'+key,all); put(all); } }).catch(function(){ if(ocMy.key===key){ if(all.length) put(all); else ocMy.key=''; } }); })('');
+  }
   function ocLoadLists(roomId){
-    ocTpLoad(roomId);
+    ocTpLoad(roomId); ocMyLoad(roomId);
     var g=oc24('bg');
     if(g){ ocBd.g=g; ocRebadge(); } else ocHelix('chat/badges/global').catch(function(){ return ocIvr('badges/global'); }).then(function(j){ var o=ocBdNorm(j); if(o){ ocBd.g=o; oc24('bg',o); ocRebadge(); } }).catch(function(){});
     if(!roomId||ocBd.cFor===roomId) return; ocBd.cFor=roomId; ocBd.c=null; ocCh.list=null;
@@ -3242,7 +3268,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     $('osend').addEventListener('mousedown',function(e){ if(e.target&&e.target.className==='ogo') e.preventDefault(); });   /* (the button never takes the focus from the box) */
     document.addEventListener('touchstart',function(){ touchAt=Date.now(); },{capture:true,passive:true});
     $('osend').addEventListener('focusout',function(e){ var inp=$('otext'); if(e.target!==inp||!inp.value.trim()) return;
-      setTimeout(function(){ if(document.activeElement===inp||Date.now()-touchAt<700||document.hidden||!document.hasFocus()||!ocLog) return; ocSubmit(); },80); });
+      setTimeout(function(){ var ae=document.activeElement; if(ae===inp||(ae&&ae.closest&&ae.closest('#oep'))||Date.now()-touchAt<700||document.hidden||!document.hasFocus()||!ocLog) return; ocSubmit(); },80); });
     $('osend').addEventListener('submit',function(e){ e.preventDefault(); ocSubmit(); });   /* (the keyboard stays up after sending: Mott 2026-11-23) */
     /* typing "@" lists the chatters (most recent first) and ":" + two letters lists emotes (7TV, BTTV, FFZ, and the Twitch
        ones seen in this chat), over the box like Twitch / 7TV do: arrows move, Tab or Enter picks, Esc closes, a tap picks.
@@ -3301,11 +3327,58 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     drawSend(); ocHistory();
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
+  /* ---- emote picker (2026-12-18, Mott): a bare smiley in the chat box, like Twitch's. It lists the emotes you can use
+     here: this channel's, your other subs', Twitch's own, then the channel's 7TV / BTTV / FFZ ones. A tap puts the emote in
+     the box and the picker stays open for more; Esc or a tap outside closes it. Without the emote permission (a chat token
+     from before 2026-12-18) the Twitch part is one Twitch button that asks for it again. */
+  var OCSMILE='<svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zm0 1.8a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4zM7.2 7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5.6 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM5.9 11.4c.7 1.9 2.2 3 4.1 3s3.4-1.1 4.1-3z"/></svg>';
+  var epQ='';
+  function epOpen(){ return !!($('oep')&&!$('oep').hidden); }
+  function epClose(){ var b=$('oep'); if(b){ b.hidden=true; b.innerHTML=''; } epQ=''; var k=$('oemb'); if(k) k.classList.remove('on'); }
+  function epGroups(){ var g=[], room=ocRoom.id, q=epQ.toLowerCase(), seen={};
+    var ok=function(n){ if(seen[n]) return false; seen[n]=1; return !q||n.toLowerCase().indexOf(q)>=0; };
+    var tw2=function(t,a){ var it=a.filter(function(e){ return ok(e.n); }).map(function(e){ return {n:e.n,u:'https://static-cdn.jtvnw.net/emoticons/v2/'+e.id+'/default/dark/'}; }); if(it.length) g.push({t:t,it:it}); };
+    if(ocMy.list){ var mine=ocMy.list.slice().sort(function(a,b){ return a.n.toLowerCase()<b.n.toLowerCase()?-1:1; });
+      tw2('This channel',mine.filter(function(e){ return e.o===room; }));
+      tw2('Your emotes',mine.filter(function(e){ return e.o!==room&&e.o!=='0'&&e.o!==''; }));
+      tw2('Twitch',mine.filter(function(e){ return e.o==='0'||e.o===''; })); }
+    else { var s=Object.keys(ocEm).sort().map(function(n){ return {n:n,id:ocEm[n]}; }); tw2('Seen in this chat',s); }
+    var tp=[]; [ocTp.c,ocTp.g].forEach(function(o){ if(o) Object.keys(o).sort().forEach(function(n){ if(ok(n)){ var u=ocTpUrls(o[n]); tp.push({n:n,u1:u[0],u2:u[1]}); } }); });
+    if(tp.length) g.push({t:'7TV · BTTV · FFZ',it:tp});
+    return g; }
+  function epDraw(){ var b=$('oep'); if(!b||b.hidden) return; var g=epGroups(), cnt=0, h='';
+    if(!tw.emo&&!epQ) h+='<button type="button" class="twbtn oepc" id="oepc">'+TWG+'<span>Show my Twitch emotes</span></button>';
+    g.forEach(function(x){ if(cnt>=1500) return; h+='<div class="oeph">'+esc(x.t)+'</div><div class="oepg">';
+      x.it.forEach(function(e){ if(cnt++>=1500) return; var a=e.u?e.u+'1.0':e.u1, a2=e.u?e.u+'2.0':e.u2;
+        h+='<button type="button" class="oepi" data-n="'+esc(e.n)+'" title="'+esc(e.n)+'" aria-label="'+esc(e.n)+'"><img src="'+a+'" srcset="'+a2+' 2x" alt="" loading="lazy"></button>'; });
+      h+='</div>'; });
+    var none=g.length?'':epQ?'No emotes called that':tw.emo&&!ocMy.list?'Loading…':''; if(none) h+='<div class="oeph">'+none+'</div>';
+    var L=$('oepl'); if(L){ L.innerHTML=h; return; }
+    b.innerHTML='<input id="oepq" type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="Search emotes" aria-label="Search emotes"><div class="oepl" id="oepl">'+h+'</div>'; }
+  function epToggle(){ var f=$('osend'); if(!f) return; if(epOpen()){ epClose(); return; }
+    var b=$('oep'); if(!b){ b=document.createElement('div'); b.className='oep'; b.id='oep'; b.setAttribute('role','dialog'); b.setAttribute('aria-label','Emotes'); f.insertBefore(b,f.firstChild); }
+    if(typeof acClose==='function') acClose(); b.hidden=false; b.innerHTML=''; epQ=''; epDraw(); var k=$('oemb'); if(k) k.classList.add('on'); }
+  function epPut(n){ var inp=$('otext'); if(!inp||!n) return; var v=inp.value, st=inp.selectionStart==null?v.length:inp.selectionStart, en=inp.selectionEnd==null?st:inp.selectionEnd;
+    var pre=v.slice(0,st), post=v.slice(en), put=(pre&&!/\s$/.test(pre)?' ':'')+n+' '; if(post&&/^\s/.test(post)) put=put.replace(/ $/,'');
+    if((pre+put+post).length>500) return; inp.value=pre+put+post; var c=pre.length+put.length; try{ inp.setSelectionRange(c,c); }catch(e){}
+    if(!matchMedia('(pointer:coarse)').matches&&document.activeElement!==$('oepq')) inp.focus(); }
+  document.addEventListener('mousedown',function(e){ var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#oemb')||t.closest('.oepi')) e.preventDefault();   /* (the box keeps the focus and the caret) */
+    if(epOpen()&&!t.closest('#oep')&&!t.closest('#oemb')) epClose(); });
+  document.addEventListener('touchstart',function(e){ var t=e.target; if(epOpen()&&t&&t.closest&&!t.closest('#oep')&&!t.closest('#oemb')) epClose(); },{passive:true});
+  document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return;
+    if(t.closest('#oemb')){ e.preventDefault(); epToggle(); return; }
+    var i=t.closest('.oepi'); if(i){ e.preventDefault(); epPut(i.getAttribute('data-n')); return; }
+    if(t.closest('#oepc')){ e.preventDefault(); epClose(); twConnect(e,true); } });
+  window.addEventListener('blur',function(){ setTimeout(function(){ var a=document.activeElement; if(epOpen()&&a&&a.tagName==='IFRAME') epClose(); },0); });   /* (a click on the stream player: frames keep their clicks) */
+  document.addEventListener('input',function(e){ if(e.target&&e.target.id==='oepq'){ epQ=e.target.value.trim(); epDraw(); var l=$('oepl'); if(l) l.scrollTop=0; } });
+  document.addEventListener('keydown',function(e){ if(!epOpen()) return; if(e.key==='Escape'){ e.preventDefault(); epClose(); var inp=$('otext'); if(inp) inp.focus(); return; }
+    if(e.key==='Enter'&&e.target&&e.target.id==='oepq'){ e.preventDefault(); var f=$('oep').querySelector('.oepi'); if(f){ epPut(f.getAttribute('data-n')); e.target.value=''; epQ=''; epDraw(); } } });
   function drawSend(){ var f=$('osend'), sb=$('settw'); var bx=$('tchat'); if(bx) bx.classList.toggle('nosay',!tw.tok); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
     /* (2026-12-16, Mott: "trim the scary sign in": signing in asks Twitch for channel:bot only. Typing in Twitch chat from
        here needs chat:read + chat:edit ("send chat as you"), so that is asked only when a viewer presses this button.) */
-    if(!tw.tok||!tw.chat){ if(!$('otw')){ f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',function(e){ twConnect(e,true); }); } ocReplyTo(null); }
-    else if(!$('otext')){ f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
+    if(!tw.tok||!tw.chat){ if(!$('otw')){ epClose(); f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',function(e){ twConnect(e,true); }); } ocReplyTo(null); }
+    else if(!$('otext')){ epClose(); f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="button" class="oemb" id="oemb" aria-label="Emotes" title="Emotes">'+OCSMILE+'</button><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
      script at the top of the page catches it). The token only lets this page read and send chat as you; it stays on this device.
      channel:bot (2026-11-30) lets the Chat Dungeon bot post the roulette's lines in your own channel if you stream the game,
@@ -3314,7 +3387,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      __twSignIn): the page and a run in it keep going (2026-12-15; this page's own way below sends the whole homepage
      to Twitch and back, which reset the run). Only on a click (ev): the window needs one, and the homepage falls back
      to this frame's &connect when a window is refused, which comes back here with no click. */
-  var TW_SCOPE='channel:bot', TW_CHAT_SCOPE='chat:read chat:edit channel:bot';   /* (chat: only for typing in Twitch chat here) */
+  var TW_SCOPE='channel:bot', TW_CHAT_SCOPE='chat:read chat:edit user:read:emotes channel:bot';   /* (chat: only for typing in Twitch chat here; user:read:emotes (2026-12-18): the emote picker lists the Twitch emotes you own) */
   function twConnect(ev,chat){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(!!chat); return; } }catch(e){}
     var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
@@ -3324,10 +3397,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tok}}).then(function(r){ if(r.status===401) return null; if(!r.ok) throw 0; return r.json(); })
       .then(function(j){ if(tok!==tw.tok) return; if(j&&j.client_id&&tw.cid!==j.client_id){ tw.cid=String(j.client_id); store('cdTwCid',tw.cid); if(ocRoom.id&&!ocCh.list){ ocBd.cFor=''; ocLoadLists(ocRoom.id); } }
         if(!j||!j.login){ twDrop(!then); } else { var ch=(j.scopes||[]).indexOf('chat:edit')>=0&&(j.scopes||[]).indexOf('chat:read')>=0, re=ch!==tw.chat;
+          tw.emo=(j.scopes||[]).indexOf('user:read:emotes')>=0; tw.uid=/^\d+$/.test(j.user_id||'')?String(j.user_id):''; if(tw.emo&&ocRoom.id) ocMyLoad(ocRoom.id);
           if(re){ tw.chat=ch; store('cdTwChat',ch?'1':null); if($('otw')||$('otext')){ var f=$('osend'); if(f) f.innerHTML=''; } }
           if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); re=true; } if(re){ drawSend(); if(re&&ocLog&&!then) ocConnect(); } } if(then) then(); })
       .catch(function(){ if(then) then(); }); }
-  function twDrop(again){ var was=tw.tok; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; store('cdTwChat',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
+  function twDrop(again){ var was=tw.tok; tw.emo=false; tw.uid=''; ocMy.list=null; ocMy.key=''; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; store('cdTwChat',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
     if(again&&ocLog){ if(was) ocSys('Twitch login ran out. Connect again to chat.'); ocConnect(); } }
   setInterval(function(){ if(tw.tok) twCheck(); },3600000);
   function twOut(){ var tok=tw.tok; store('cdTwLinked',null); if(!tok) return;

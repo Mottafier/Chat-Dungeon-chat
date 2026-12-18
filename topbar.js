@@ -197,7 +197,7 @@
      from the site's own chat box, chat:read chat:edit, asked only from that box) */
   function signIn(chat){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?'chat:read chat:edit channel:bot':'channel:bot')+'&state='+st+'&force_verify=false';
+    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?'chat:read chat:edit user:read:emotes channel:bot':'channel:bot')+'&state='+st+'&force_verify=false';
     var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
     save('cdTwState',st); save('cdTwBack','/'); save('cdTwPopup','1');
     try{ document.exitPointerLock(); }catch(e){}
