@@ -2615,7 +2615,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     else go(c0);
     offlineNote(); }
   /* a stream page for a name the dungeon doesn't know */
-  function noStreamer(w){ channel=''; if($('offnote')) $('offnote').remove(); try{ document.title=(w?w+' · ':'')+'Not found · Chat Dungeon'; }catch(e){}
+  function noStreamer(w){ channel=''; try{ document.title=(w?w+' · ':'')+'Not found · Chat Dungeon'; }catch(e){}
     var d=document.createElement('div'); d.id='nostreamer';
     d.style.cssText='position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--pit);padding:24px;box-sizing:border-box';
     d.innerHTML='<div class="card" style="max-width:420px;text-align:center;align-items:center">'+
@@ -2624,15 +2624,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       '<div style="color:var(--parch-dim);font-size:15px">'+(w?'Nobody called '+esc(w)+' has played Chat Dungeon yet.':'This address doesn\'t point to a streamer.')+'</div>'+
       '<a href="/" style="margin-top:8px;display:inline-block;background:var(--flame);color:#1a1206;font-weight:700;text-decoration:none;padding:12px 18px;border-radius:4px">See who\'s live</a></div>';
     document.body.appendChild(d); }
-  /* an offline stream page said nothing (the chat kept old "SEND ENEMIES NOW" lines): a slim line under the top bar */
+  /* an offline stream page said nothing (the chat kept old "SEND ENEMIES NOW" lines): a line at the bottom of the chat.
+     (Not a note over the page: anything drawn over the Twitch player makes Twitch refuse to autoplay.) */
   function offlineNote(){ if(!channel) return;
     rpc('live_dungeons').then(function(r){ if(!channel||$('nostreamer')) return; var ch=String(channel).toLowerCase();
       if((r||[]).some(function(x){ return x&&String(x.twitch||'').toLowerCase()===ch; })) return;
       var others=(r||[]).filter(function(x){ return x&&x.twitch; }).length;
-      var n=document.createElement('div'); n.id='offnote'; n.setAttribute('role','status');
-      n.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:4;background:var(--slab);border:2px solid var(--mortar);border-radius:4px;padding:8px 14px;font-size:14px;color:var(--parch);box-shadow:0 4px 0 #000;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis';
-      n.innerHTML=esc(channel)+' is offline. '+(others?'<a href="/" style="color:var(--flame)">'+others+(others===1?' dungeon is':' dungeons are')+' live</a>':'<a href="/" style="color:var(--flame)">Find a stream</a>');
-      document.body.appendChild(n); }).catch(function(){}); }
+      var html=esc(channel)+' is offline. <a href="/" style="color:var(--flame)">'+(others?others+(others===1?' dungeon is':' dungeons are')+' live':'Find a stream')+'</a>';
+      setTimeout(function(){ try{ ocSys(html,true); if(ocLog) ocLog.scrollTop=ocLog.scrollHeight; }catch(e){} },3500); }).catch(function(){}); }
   function wantStream(){ try{ return localStorage.getItem('cdStream')!=='off'; }catch(e){ return true; } }
   var streamGen=0, twLoad=null;
   function showStream(on,keepChoice){
@@ -4390,7 +4389,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/prompts.js?v=38"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=25"></script>
-<script defer src="/inv.js?v=7"></script>
+<script defer src="/inv.js?v=8"></script>
 <script src="/track.js?v=4" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ if(document.documentElement.classList.contains('lobby')) return;   /* (the homepage's Shop popup is not a page view) */ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
