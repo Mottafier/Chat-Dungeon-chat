@@ -2659,7 +2659,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     rpc('live_dungeons').then(function(r){ if(!channel||$('nostreamer')) return; var ch=String(channel).toLowerCase();
       if((r||[]).some(function(x){ return x&&String(x.twitch||'').toLowerCase()===ch; })) return;
       var others=(r||[]).filter(function(x){ return x&&x.twitch; }).length;
-      var html=esc(channel)+' is offline. <a href="/" style="color:var(--flame)">'+(others?others+(others===1?' dungeon is':' dungeons are')+' live':'Find a stream')+'</a>';
+      var html=esc(streamerWhose(true))+' dungeon isn\'t open right now. <a href="/" style="color:var(--flame)">'+(others?others+(others===1?' dungeon is':' dungeons are')+' live':'Find a stream')+'</a>';
       setTimeout(function(){ try{ ocSys(html,true); if(ocLog) ocLog.scrollTop=ocLog.scrollHeight; }catch(e){} },3500); }).catch(function(){}); }
   function wantStream(){ try{ return localStorage.getItem('cdStream')!=='off'; }catch(e){ return true; } }
   var streamGen=0, twLoad=null;
@@ -2682,7 +2682,11 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(gen!==streamGen||!scr.isConnected||$('stream').hidden) return;   /* (closed or swapped while the script loaded) */
       if(!ok){ plainStream(scr,ch,parents); return; }
       var d=document.createElement('div'); d.className='twembed'; d.id='twembed'+gen; scr.appendChild(d);
-      var p; try{ p=new window.Twitch.Player(d.id,{channel:ch,parent:parents,width:'100%',height:'100%',autoplay:true,muted:false}); }
+      /* (2026-12-18, Mott: still paused on arrival.) A page opened from a link has had no click yet, so Chrome refuses a
+         stream with sound outright and Twitch can sit paused. It starts MUTED then (always allowed) and the sound comes on
+         at the first click or key press; a page that was already clicked starts with sound. */
+      var quiet=true; try{ quiet=!(navigator.userActivation&&navigator.userActivation.hasBeenActive); }catch(e){}
+      var p; try{ p=new window.Twitch.Player(d.id,{channel:ch,parent:parents,width:'100%',height:'100%',autoplay:true,muted:quiet}); }
       catch(e){ d.remove(); plainStream(scr,ch,parents); return; }
       var f=d.querySelector('iframe');
       if(f){ f.title=ch+' on Twitch';
@@ -2696,8 +2700,12 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       p.addEventListener(window.Twitch.Player.PLAYBACK_BLOCKED,function(){ if(gen!==streamGen||++blocks>3) return;
         try{ p.setMuted(true); p.play(); }catch(e){} waitForClick(); });
       /* (a stream that loads paused for any other reason still starts) */
-      p.addEventListener(window.Twitch.Player.READY,function(){ setTimeout(function(){ if(gen!==streamGen) return;
-        try{ if(p.isPaused()){ p.setMuted(true); p.play(); waitForClick(); } }catch(e){} },2500); });
+      if(quiet) waitForClick();
+      /* (a stream that loads paused for any other reason still starts: checked a few times, as Twitch's ad and "preparing"
+         steps can swallow the first try. Never after the viewer has clicked or pressed a key: then a pause is theirs.) */
+      var touched=false; ['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,function(){ touched=true; },{capture:true,once:true}); });
+      p.addEventListener(window.Twitch.Player.READY,function(){ [2500,6000,12000].forEach(function(ms){ setTimeout(function(){ if(gen!==streamGen||touched) return;
+        try{ if(p.isPaused()){ p.setMuted(true); p.play(); waitForClick(); } }catch(e){} },ms); }); });
     });
   }
   function loadTwitchEmbed(cb){
@@ -3162,7 +3170,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     d.innerHTML=h+ocLineHtml(tags,login,text,mine,act);
     ocStack(d); d.oc={id:tags.id||'',login:login,name:tags['display-name']||login,text:text};
     if(tags.id&&rx.m[tags.id]) rxDraw(d);
-    ocSeen(login,tags['display-name']||login); ocAdd(d); return d; }
+    ocSeen(login,tags['display-name']||login); ocAdd(d);
+    try{ if(window.CDX&&typeof window.CDX.onChatMsg==='function') window.CDX.onChatMsg(d,login,text,tags.color||''); }catch(e){}   /* (webround.js: website entries in their chatbox look) */
+    return d; }
   /* subs, gifts, raids, announcements, Bits badge tiers ... : Twitch's own wording (system-msg), as a card like Twitch's */
   var OCPT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 6a4 4 0 014 4h-2a2 2 0 00-2-2V6z"/><path fill="currentColor" fill-rule="evenodd" d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm2 0a6 6 0 1112 0 6 6 0 01-12 0z" clip-rule="evenodd"/></svg>';
   var OCBT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M3 12l7-10 7 10-7 6-7-6zm2.5-.4L10 15.4l4.5-3.8L10 5.2l-4.5 6.4z"/></svg>';
@@ -4083,7 +4093,16 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       var inp=$('otext'), f=$('osend');
       if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
       if(!code||!me) return false;
-      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); }};
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); },
+    /* for webround.js (the website roulette's "Type your enemy" box, Mott 2026-12-18): an entry goes in as a website line
+       (send_chat: that is what makes it count) AND, when this viewer's Twitch chat is connected here, as their own Twitch
+       chat line too, so chat sees it (the game takes it once). -> a promise of true/false */
+    enter:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500); if(!t||!code||!me||isGuest()) return Promise.resolve(false);
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){
+        var inp=$('otext'), f=$('osend'); if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); }
+        return true; },function(){ return false; }); },
+    twChat:function(ev){ twConnect(ev||true,true); },   /* (Continue with Twitch: the chat sign-in, so the viewer can chat here after) */
+    get twLogin(){ return tw.login||''; }, get twChatOn(){ return !!(tw.tok&&tw.chat); }, onChatMsg:null };
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
   setTimeout(meterPoll,1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
@@ -4365,7 +4384,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function sfShort(o){ var n=String(o.item).split(':')[1]||''; return n.charAt(0).toUpperCase()+n.slice(1); }
   function sfKey(j){ return JSON.stringify([j,pts.rubies,pts.packs,powerOver(),SF.sel,LOBBY,!!($('shoptw')||{}).hidden,!!(window.CDCARDS&&window.CDBOX)]); }
   function sfDraw(){ var rail=$('sfrail'), mn=$('sfmn'), pv=$('sfpv'); if(!rail) return; var j=deals.j&&deals.j.on?deals.j:{}, alw=j.always||[], dly=(j.daily||{}).offers||[], wky=(j.weekly||{}).offers||[];
-    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold')],['bg','Backgrounds',sfLook('bg:checker')],['effect','Effects',sfLook('effect:sparkles')],null,['blueberries','Bloobs',pix('ruby',24)]];
+    var tabs=[['deals','Deals',pix('chest',24)],['frame','Frames',sfLook('frame:gold')],['bg','Backgrounds',sfLook('bg:checker')],['effect','Effects',sfLook('effect:sparkles')]];
+    if(bloobsForSale()||!LOBBY) tabs.push(null);
+    if(bloobsForSale()) tabs.push(['blueberries','Bloobs',pix('ruby',24)]);
     if(!LOBBY) tabs.push(['juice','Juice',pix('suns',24)]);
     if(!tabs.some(function(t){ return t&&t[0]===SF.tab; })) SF.tab='deals';
     var key=sfKey(j); if(SF.key===key){ sfPaint(); if(SF.jump&&mn.clientHeight) sfGo(SF.jump); return; } SF.key=key; var keepY=mn.scrollTop;
@@ -4473,8 +4494,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     b.addEventListener('mouseenter',function(){ smsg(b.getAttribute('data-n')+' Bloobs for $'+b.getAttribute('data-usd')+'.'); });
     b.addEventListener('click',function(){ buyRubyPack(b); }); });
   var buying=false;
+  /* Bloobs for money can be switched off (Mott 2026-12-10: the game is too small for anyone to want to buy them, and
+     the packs were freaking creators out). The one switch is private.bloobs_for_sale() in creations.sql: shop_state
+     says it as "bloobs", and ruby_checkout_owner refuses every new checkout while it is false. Off, or not known yet,
+     means no Bloobs page in the Shop and no checkout from here; spending Bloobs people already have works as always. */
+  function bloobsForSale(){ return !!(deals.j&&deals.j.bloobs===true); }
   function buyRubyPack(b){
     if(buying) return;
+    if(!bloobsForSale()){ once(b,'no',450); smsg('Bloobs aren\'t for sale right now.','bad'); return; }
     if(!ON){ once(b,'no',450); smsg('Bloob packs only work on chatdungeon.io.','bad'); return; }
     if(twitchNeeded()){ once(b,'no',450); smsg('Sign in with Twitch to buy Bloobs.','bad'); twNudge(); return; }
     buying=true; b.classList.add('busy'); smsg('Opening checkout…');
@@ -4583,6 +4610,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/custom.js?v=30"></script>
 <script defer src="/cards.js?v=27"></script>
 <script defer src="/prompts.js?v=38"></script>
+<script defer src="/webround.js?v=1"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=25"></script>
 <script defer src="/inv.js?v=8"></script>
