@@ -67,7 +67,7 @@ const win = {
   addEventListener: (n, f) => { (listeners[n] = listeners[n] || []).push(f); },
   unityInstance: { SendMessage(o, f, json) {
     const env = JSON.parse(json), m = JSON.parse(env.line);
-    const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: game.ended };
+    const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: game.ended, roulettes: { sub: false, bits: false, web: false } };   // (normal roulettes only: this test is about deaths)
     if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows; }
     if (m.type === 'pool_window') onWindow(m.kind);
     if (m.type === 'begin_build') {

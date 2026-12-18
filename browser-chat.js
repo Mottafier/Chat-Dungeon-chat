@@ -61,6 +61,35 @@
      rely on the bot"). The window is open from the moment the game's "Chat, send your enemies!" call shows (Mott,
      2026-12-16: the countdown and the collecting start at once, so nobody fires early), ENEMY_LISTEN s, long enough
      for viewers behind a stream delay. WARN and LISTEN are the clown's gun roulette, which still waits for the bot.) */
+  /* ---- ROULETTE TYPES (Mott 2026-12-18): besides the normal chat roulette, three special rounds.
+       sub:  only subscribers' lines enter (Twitch's own subscriber / founder badge, never read for it). SUB_LISTEN s.
+       bits: a BIT AUCTION. Only lines that cheer bits enter, and the BIGGEST SINGLE CHEER wins (cheers never add up: to
+             lead, one cheer must beat the top bid, even for someone who already cheered). BITS_LISTEN s, and every cheer
+             puts the clock back to BITS_BUMP s if less is left (Mott: 30 s start, then 15 s to answer a bigger bid). No
+             random pick: the top bid wins if it is an enemy idea, else the next biggest. Only cheers in this channel
+             count (a Shared Chat cheer pays another channel).
+       web:  only lines sent on chatdungeon.io (the streamer's room) enter. WEB_LISTEN s (time to open the site and
+             link Twitch behind a stream delay).
+     A special round nobody enters makes NO enemy and never turns into a normal roulette (Mott: else nobody would
+     cheer); the next roulette just comes sooner (no QUIET wait). About one roulette in SPECIAL_EVERY is special, the
+     types taking turns; the game can switch each one off (its replies' "roulettes": {sub, bits, web}). Sub and bit
+     rounds only come for a channel that can have subs and bits (Twitch says affiliate or partner, or a sub badge was
+     seen in its chat in the last hour). */
+  var SUB_LISTEN = 30, WEB_LISTEN = 60, BITS_LISTEN = 30, BITS_BUMP = 15, SPECIAL_EVERY = 3, SPECIALS = ['web', 'sub', 'bits'], CHEERS_MAX = 500;
+  var rounds = 0, specialN = 0, paidChannel = null /* (Twitch's broadcaster_type: true affiliate/partner, false neither, null unknown) */, subSeenAt = 0;
+  var cheers = [];   /* this auction's cheers, every one (never sampled): {id, user, login, bits, words, shown, at, test} */
+  function monetized(){ return paidChannel === true || (paidChannel !== false && Date.now() - subSeenAt < 3600000); }
+  function typeOn(t){ if(gs.types && gs.types[t] === false) return false; return t === 'web' || monetized(); }
+  function nextType(){
+    if(++rounds % SPECIAL_EVERY) return 'chat';
+    for(var i = 0; i < SPECIALS.length; i++){ var t = SPECIALS[specialN++ % SPECIALS.length]; if(typeOn(t)) return t; }
+    return 'chat';
+  }
+  function listenFor(t){ return t === 'web' ? WEB_LISTEN : t === 'sub' ? SUB_LISTEN : t === 'bits' ? BITS_LISTEN : ENEMY_LISTEN; }
+  function entersType(l, t){ return t === 'sub' ? !!l.sub : t === 'web' ? !!l.web : t === 'bits' ? l.bits > 0 : true; }
+  /* a cheer's own words: Twitch's cheermotes ("Cheer100", "Kappa50") out, so the designer never gets them */
+  function noCheermotes(t){ return String(t || '').split(/\s+/).filter(function(w){ return w && !/^[A-Za-z]+\d+$/.test(w); }).join(' '); }
+  CD._types = { nextType: nextType, typeOn: typeOn, noCheermotes: noCheermotes, monetized: monetized, set: function(o){ if('paid' in o) paidChannel = o.paid; if('rounds' in o) rounds = o.rounds; } };   /* (for the page's own checks) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
@@ -257,7 +286,8 @@
     var tok = load('cdTwTok'); if(!/^[A-Za-z0-9]+$/.test(tok)) return;
     clientId(tok).then(function(cid){ if(!cid) return;
       return fetch('https://api.twitch.tv/helix/users?login=' + encodeURIComponent(ch), { headers: { Authorization: 'Bearer ' + tok, 'Client-Id': cid } })
-        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var id = j && j.data && j.data[0] && j.data[0].id; if(/^\d+$/.test(id || '')){ badgeLoad(id); emoteLoad(id); } }); }).catch(function(){});
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var u = j && j.data && j.data[0], id = u && u.id; if(/^\d+$/.test(id || '')){ badgeLoad(id); emoteLoad(id); }
+          if(u && typeof u.broadcaster_type === 'string'){ paidChannel = u.broadcaster_type === 'affiliate' || u.broadcaster_type === 'partner'; log('#' + ch + (paidChannel ? ' can have subs and bits' : ' has no subs or bits: no sub or bit rounds')); } }); }).catch(function(){});
   }
   function badgeList(tag, room){
     room = /^\d+$/.test(room || '') ? room : '';
@@ -298,6 +328,7 @@
     gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
     if(r.ended && !gs.ended) downs++;
     gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
+    if(r.roulettes && typeof r.roulettes === 'object') gs.types = r.roulettes;   /* (the streamer's on/off for each special round) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
     if((r.questEvents && r.questEvents.length) || killsLeft.length) killNote(r.questEvents);
     var first = r.runFirstId | 0;
@@ -610,7 +641,7 @@
       return false;
     });
   }
-  function banner(kind, seconds, gun, noChat){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
+  function banner(kind, seconds, gun, noChat, round){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(round && round !== 'chat') m.round = round; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
   /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
      "Roulette is open. Tap one to enter." and counts down */
   function phase(kind, seconds){ var k = keyNow(); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
@@ -638,12 +669,14 @@
   /* noChat: nobody's chat is read in this window, and the game's box says why instead of showing chats ('unlinked':
      no Twitch chat linked, "No chat linked"; 'offline': linked but not live, "Must be live to read chat"). The call
      and the countdown run all the same (Mott 2026-12-15); the bot stays quiet and the draw is empty. */
-  async function enemyWindow(run, noChat){
+  async function enemyWindow(run, noChat, type){
+    type = type || 'chat';
     var d = downs, died = function(){ return downs !== d; }, stop = function(){ return gunWanted() || died(); }, up = function(){ return on || ghost; };
     while(up() && gs.run === run && paused()) await sleep(250);   /* (no window into a paused game) */
     if(!up() || gs.run !== run || gs.ended || stop()) return null;
-    var called = Date.now();
+    var called = Date.now(), listen = listenFor(type);
     if(noChat) lastGo = 'nobody\'s chat was read (' + noChat + ')';
+    else if(type !== 'chat') lastGo = 'a ' + type + ' round, on the game\'s clock (no bot line yet)';   /* (the bot's fixed lines say "send in chat": wrong for these) */
     else {
       /* (the bot's one line a roulette WAITS ITS TURN on the shared budget while there is still time to send in, saying the
          seconds that are left: before, a busy minute dropped it; Twitch allows the bot 20 lines / 30 s across every
@@ -652,15 +685,40 @@
       bot('open', function(){ return Math.round((goEnd - Date.now()) / 1000); }, function(){ return gs.run === run && goEnd - Date.now() > BOT_LATEST * 1000; }).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
       lastGo = 'opened on the game\'s clock';
     }
-    banner('open', ENEMY_LISTEN, false, noChat);
-    if(!await rest(ENEMY_LISTEN * 1000, run, stop)){ if(died()) diedIn(noChat); return null; }
-    banner('closed', 0, false, noChat);
+    if(type === 'bits') cheers = [];
+    banner('open', listen, false, noChat, type);
+    if(!await (type === 'bits' && !noChat ? auctionClock(run, stop, called) : rest(listen * 1000, run, stop))){ if(died()) diedIn(noChat, type); return null; }
+    banner('closed', 0, false, noChat, type);
     return called;
   }
+  /* the bit auction's clock: BITS_LISTEN s, and each cheer puts it back to BITS_BUMP s if less is left. The game is told
+     the top three bids and the seconds left each time a cheer comes ("auction"). Holds while the game is paused. */
+  function topBids(list, n){
+    var best = {}, out = [];
+    list.forEach(function(c){ var u = String(c.login || c.user).toLowerCase(), b = best[u]; if(!b || c.bits > b.bits) best[u] = c; });   /* (one bid each: their biggest single cheer) */
+    Object.keys(best).forEach(function(u){ out.push(best[u]); });
+    out.sort(function(a, b){ return b.bits - a.bits || a.at - b.at; });   /* (a tie: the one who cheered it first) */
+    return n ? out.slice(0, n) : out;
+  }
+  async function auctionClock(run, stop, opened){
+    var end = Date.now() + BITS_LISTEN * 1000, last = Date.now(), seen = 0;
+    while(true){
+      if(gs.run !== run || !on || (stop && stop())) return false;
+      var now = Date.now(); if(paused()) end += now - last; last = now;
+      var mine = cheers.filter(function(c){ return c.at >= opened; });
+      if(mine.length > seen){ seen = mine.length; end = Math.max(end, now + BITS_BUMP * 1000);
+        var left = Math.ceil((end - now) / 1000), top = topBids(mine, 3);
+        log('auction: ' + mine.length + ' cheers, top ' + top.map(function(c){ return c.user + ' ' + c.bits; }).join(', ') + '; ' + left + ' s left');
+        ask({ type: 'auction', left: left, rows: top.map(function(c){ return { id: c.id, user: c.user, bits: c.bits, text: c.shown }; }) });
+        phase('open', left); }
+      if(now >= end) return true;
+      await sleep(250);
+    }
+  }
   /* the streamer died while the window was up: it's dropped, its lines never read (the next window is a fresh one) */
-  function diedIn(noChat){ log('window dropped: the streamer died during it'); banner('closed', 0, false, noChat); }
-  async function windowOpen(run, gun, noChat){
-    if(!gun) return enemyWindow(run, noChat);
+  function diedIn(noChat, type){ log('window dropped: the streamer died during it'); banner('closed', 0, false, noChat, type); }
+  async function windowOpen(run, gun, noChat, type){
+    if(!gun) return enemyWindow(run, noChat, type);
     /* gun: the clown's GUN ROULETTE, the same window with the bot's gun lines and the game's gun skin. An enemy window
        is called off midway (null) the moment the clown sells a spin: the gun roulette goes first. */
     var stop = gun ? null : gunWanted;
@@ -774,9 +832,12 @@
     return lines.filter(function(x){ return keep.indexOf(x) >= 0; });
   }
   /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
-  async function readWindow(opened, run){
-    var lines = fairFew(windowSample(opened));
-    if(!lines.length){ log('window: nobody sent a line'); report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
+  async function readWindow(opened, run, type){
+    type = type || 'chat';
+    if(type === 'bits') return readAuction(opened, run);
+    var heardIn = windowSample(opened), lines = fairFew(heardIn.filter(function(l){ return entersType(l, type); }));
+    if(!lines.length){ log('window: nobody sent a line' + (type !== 'chat' ? ' that enters a ' + type + ' round (' + heardIn.length + ' other lines)' : ''));
+      if(type === 'chat') report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
     if(gs.run !== run) return { pick: null, others: [] };
     var ideas = [], seen = {}, whys = [], drop = function(l, why){ ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
@@ -823,6 +884,31 @@
       (pick ? ', picked "' + pick.words + '"' + (pick.friendly ? ' (a friend)' : '') : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     return { pick: pick, others: shown.filter(function(l){ return l !== pick; }).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; }) };
   }
+  /* the bit auction's draw: its cheers, biggest single cheer first, one bid per chatter, read in the ONE call (the roulette
+     draw, as any window). The biggest bid that is an enemy idea wins: no random pick, no resting prompts and no repeat-
+     winner odds (they paid for it). The read failing never robs the top bid: it wins as it is. */
+  async function readAuction(opened, run){
+    windowSample(opened);   /* (the window's other lines don't enter: they're let go as lines past WINDOW_MAX are) */
+    var none = { pick: null, others: [] }, all = topBids(cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }));
+    cheers = [];
+    var lines = all.filter(function(c){ return letters(c.words) >= MIN_LETTERS; }).slice(0, READ_MAX);
+    all.forEach(function(c){ if(lines.indexOf(c) < 0) ask({ type: 'grant', id: c.id, kind: 'none', reason: letters(c.words) < MIN_LETTERS ? 'a cheer with no enemy idea in it' : 'a smaller bid' }); });
+    if(!lines.length){ log('auction: no cheer with an idea' + (all.length ? ' (' + all.length + ' cheers)' : ', nobody cheered')); return none; }
+    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
+    if(gs.run !== run) return none;
+    var got = {}, pick = null, drop = function(l, why){ ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
+    (r.results || []).forEach(function(x){ var l = lines[(x.n | 0) - 1]; if(l && !got[l.id]) got[l.id] = x; });
+    lines.forEach(function(l){
+      var x = got[l.id], idea = !r.ok || (x && (x.kind === 'thing' || x.kind === 'ally'));
+      if(idea && !pick){ pick = l; l.character = String((x && x.character) || ''); l.friendly = !!x && (x.kind === 'ally' || x.friendly === true);
+        l.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }
+      else drop(l, idea ? 'a bigger cheer won the auction' : ((x && x.reason) || 'not an enemy idea'));
+    });
+    if(!r.ok) report('read_failed', 'auction: reading ' + lines.length + ' cheers failed (' + (r.error || 'status ' + r.status) + '): the top bid wins as it is');
+    if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); }
+    log('auction: ' + lines.length + ' bids read' + (pick ? ', ' + pick.user + ' wins with ' + pick.bits + ' bits: "' + pick.words + '"' : ', none an enemy idea'));
+    return { pick: pick, others: lines.filter(function(l){ return l !== pick; }).slice(0, BOX_SHOWN - 1).map(function(l){ return { id: l.id, user: l.user, text: l.shown, bits: l.bits }; }) };
+  }
   /* chat.py send_highlights: the reader's key words go orange on the winner card; only words really in the line, 5 at most,
      and only for a line of 20+ words (Mott 2026-11-17) */
   var HIGHLIGHT_MIN_WORDS = 20, HIGHLIGHT_MAX = 5;
@@ -837,10 +923,12 @@
   /* d: downs when the pick's window opened. A death since then drops the pick: before the game took it, it is never
      designed; once it is being designed, the design still finishes and is saved (the same words reuse it), but it
      never spawns, not even after the respawn */
-  async function spawn(pick, others, run, d){
+  async function spawn(pick, others, run, d, type){
     var began = false, giveUp = Date.now() + 60000, died = function(){ return downs !== d; };
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run && !died()){
-      var b = await ask({ type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly });
+      var bb = { type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly };
+      if(type && type !== 'chat'){ bb.round = type; if(type === 'bits') bb.bits = pick.bits | 0; }
+      var b = await ask(bb);
       if(b && b.ok){ began = true; break; }
       if(b && b.stale) break;
       await sleep(2000);
@@ -983,18 +1071,21 @@
       var dead = !gunWanted() && !liveOk();
       if(!dead && !await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
       if(gunWanted()){ await gunRoulette(run); continue; }
-      var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '');
+      var type = dead ? 'chat' : nextType();
+      if(type !== 'chat') log('roulette: a ' + type + ' round');
+      var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '', type);
       if(gs.run !== run) continue;
       if(opened === null){ if(gunWanted()) await callOff(); continue; }
       while(on && gs.building && gs.run === run && !gunWanted()) await sleep(250);
       if(gunWanted()){ await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
-      var w = dead ? { pick: null } : await readWindow(opened, run);
+      var w = dead ? { pick: null } : await readWindow(opened, run, type);
       if(gs.run !== run) continue;
       if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read');
         ask({ type: 'grant', id: w.pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); await ask({ type: 'pool_draw', ids: [] }); continue; }
-      if(!w.pick){ await ask({ type: 'pool_draw', ids: [] }); await rest(QUIET * 1000, run); continue; }
+      if(!w.pick){ var nd = { type: 'pool_draw', ids: [] }; if(type !== 'chat') nd.round = type; await ask(nd);
+        if(type === 'chat') await rest(QUIET * 1000, run); continue; }   /* (a special round nobody entered: the next comes sooner) */
       next = -2;
-      await spawn(w.pick, w.others, run, d);
+      await spawn(w.pick, w.others, run, d, type);
       await sleep(2000);
       var giveUp = Date.now() + BUILD_WAIT * 1000;
       while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);   /* (the clown's spin doesn't wait for the spawn) */
@@ -1079,7 +1170,7 @@
   function batchSend(){
     var take = batchQ.splice(0, BATCH_MOST);
     if(!take.length){ batching = false; return; }
-    var lines = take.map(function(x){ var m = x.msg, l = { user: m.user, color: m.color, badges: m.badges, text: m.text }; if(m.emotes) l.emotes = m.emotes; return l; });
+    var lines = take.map(function(x){ var m = x.msg, l = { user: m.user, color: m.color, badges: m.badges, text: m.text }; if(m.emotes) l.emotes = m.emotes; if(m.sub) l.sub = true; if(m.bits) l.bits = m.bits; if(m.web) l.web = true; return l; });
     ask({ type: 'chat_batch', lines: lines }).then(function(r){
       var got = (r && r.ok && r.lines) || [];
       take.forEach(function(x, i){ var l = got[i];
@@ -1091,10 +1182,14 @@
   CD.batchStats = function(){ return { queued: batchQ.length, lost: batchLost, on: !!gs.batch }; };   /* (the flood test) */
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
-  function heard(user, color, badges, text, emotes, replyTo, wish, test, login){
-    var call = gs.call, at = Date.now();
+  /* meta: what kind of line it is for the roulette types, from Twitch's own tags or where it came from, never read:
+     {sub: a subscriber, bits: bits cheered in this line, web: sent on chatdungeon.io}. The game gets them too (its box
+     shows only the lines that enter the round, a sub star, the bits). */
+  function heard(user, color, badges, text, emotes, replyTo, wish, test, login, meta){
+    var call = gs.call, at = Date.now(); meta = meta || {};
     var msg = { type: 'chat', user: user, color: color, badges: badges || [], text: gameText(text) }, sp = emoteSpans(text, emotes);
     if(sp.length) msg.emotes = sp;
+    if(meta.sub) msg.sub = true; if(meta.bits > 0) msg.bits = meta.bits | 0; if(meta.web) msg.web = true;
     return chatIn(msg).then(function(r){
       if(!r || !r.ok || !r.id) return r;
       if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
@@ -1106,10 +1201,14 @@
       }
       if(r.clowned || r.spoken) return r;                                /* (chat.py's own features: not read here) */
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
-      if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
+      var bits = meta.bits > 0 ? meta.bits | 0 : 0, who = String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25);
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
-      if(letters(words) < MIN_LETTERS){ ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      poolAdd({ id: r.id, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), words: words, shown: text, at: at, test: !!test });
+      if(bits){ words = noCheermotes(words);   /* (EVERY cheer counts for the auction's clock, whatever it says; a reply too: it's still a bid) */
+        cheers.push({ id: r.id, user: user, login: who, bits: bits, words: words, shown: text, at: at, test: !!test });
+        if(cheers.length > CHEERS_MAX) cheers.splice(0, cheers.length - CHEERS_MAX); }
+      if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
+      if(letters(words) < MIN_LETTERS){ if(!bits) ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
+      poolAdd({ id: r.id, user: user, login: who, words: words, shown: text, at: at, test: !!test, sub: !!meta.sub, web: !!meta.web, bits: bits });
       return r;
     });
   }
@@ -1284,7 +1383,7 @@
       }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
       noteChatter(user, 'web');
-      var said = await heard(user, '', [], text, '');
+      var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
       answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
     }
     if(answers.length) rpc('browser_answer_requests', { stream_key: k, rows: answers });
@@ -1367,7 +1466,7 @@
     if(!/^[a-z0-9_]{3,25}$/.test(ch) || !cfg.url) return;
     if(on && channel === ch) return;
     ghost = false; ghostSeq++;
-    if(channel !== ch){ chatLive = false; offRow = 0; liveAt = 0; }
+    if(channel !== ch){ chatLive = false; offRow = 0; liveAt = 0; paidChannel = null; subSeenAt = 0; rounds = 0; }
     channel = ch; on = true; misses = 0; gs.open = false;
     badgePrefetch(ch);
     grantCheck(ch);
@@ -1403,7 +1502,12 @@
     /* (chat.py snipe_command / clip_command, keep in step: the two exact commands, matched as plain text, never read) */
     if(said.toLowerCase().indexOf('!snipe') === 0) ask({ type: 'snipe', user: who, target: said.slice(6).trim().slice(0, 80), label: channel }, 4000);
     if(said.toLowerCase() === '!clip') ask({ type: 'clip', user: who }, 4000).then(function(r){ if(r && r.message === 'Rewound 30 seconds.') log('!clip by ' + who + ': rewound 30 s'); });
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login);   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
+    /* (the roulette types: a sub in THIS channel (its badges, not the Shared Chat sender's own), bits cheered in THIS
+       channel only; test chat can say it's from the website) */
+    var sub = /(^|,)(subscriber|founder)\//.test(tags.badges || '') || (!shared && tags.subscriber === '1');
+    if(sub) subSeenAt = Date.now();
+    var meta = { sub: sub, bits: shared ? 0 : Math.max(0, parseInt(tags.bits, 10) || 0), web: tags['cd-test'] === '1' && tags['cd-web'] === '1' };
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login, meta);   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
   };
   /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
      (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */

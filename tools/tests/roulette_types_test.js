@@ -1,0 +1,112 @@
+// Roulette types (Mott 2026-12-18): sub roulette, bit auction, website roulette. About one roulette in three is special,
+// the types taking turns (web, sub, bits). Checks who can enter each, that the auction's biggest SINGLE cheer wins (cheers
+// never add up), that a cheer puts the clock back to 15 s, and that a special round nobody enters makes no enemy and the
+// next roulette comes sooner. Runs the real browser-chat.js against a made-up cloud and game on a sped-up clock:
+//   node tools/tests/roulette_types_test.js [path to browser-chat.js]
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const file = process.argv[2] || path.join(__dirname, '..', '..', 'browser-chat.js');
+
+const SPEED = 60, realStart = Date.now();
+const fakeNow = () => realStart + (Date.now() - realStart) * SPEED;
+const fastTimeout = (f, ms, ...a) => setTimeout(f, Math.max(0, (ms || 0) / SPEED), ...a);
+const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPEED), ...a);
+const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
+
+const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], auctions: [], draws: [] };
+const lineOf = {}, textOf = {};
+// what each window sends: [fake ms into the window, tags, login, text]
+const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
+const scenes = {
+  3: [[1500, T({}), 'twitchguy', 'a giant robot dragon from twitch'], [2500, T({ 'cd-test': '1', 'cd-web': '1' }), 'siteguy', 'a website goblin with a laptop']],
+  6: [[1500, T({}), 'plainguy', 'a plain skeleton that is not a sub'], [2500, T({ badges: 'subscriber/12' }), 'subguy', 'a subscriber slime king']],
+  9: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 a toaster that screams'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],
+      [6000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],                 // bob: 60 + 60 = 120, but cheers never add up
+      [8000, T({ bits: '500', 'source-room-id': '2' }), 'carol', 'Cheer500 a shared chat whale'],  // another channel's cheer: not a bid
+      [9000, T({}), 'dave', 'a free idea with no bits'],
+      [27000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse']],                    // a late cheer: clock back to 15 s
+  12: [[1500, T({}), 'twitchguy', 'a twitch idea in a website round']],                 // nobody on the website: no enemy
+};
+function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
+function onWindow(kind, round) {
+  if (kind === 'open') { game.windows.push({ n: game.windows.length + 1, round: round || 'chat', opened: fakeNow() }); say(game.windows.length); }
+  if (kind === 'closed') { const w = game.windows[game.windows.length - 1]; if (w && !w.closed) w.closed = fakeNow(); }
+}
+
+const listeners = {}, store = { 'cdStreamKey:tester': 'cd_test', cdTwTok: 'token' };
+const reply = (body, ok = true, delayMs = 0) => new Promise((res) => at(delayMs, () => res({ ok, status: ok ? 200 : 404, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) })));
+function cloud(url, opt) {
+  const body = opt && opt.body ? JSON.parse(opt.body) : {}, rpc = (/\/rpc\/(\w+)/.exec(url) || [])[1];
+  if (url.includes('oauth2/validate')) return reply({ client_id: 'cid', login: 'tester', scopes: [] });
+  if (url.includes('helix/streams')) return reply({ data: [{ id: 1, type: 'live' }] });
+  if (url.includes('helix/users')) return reply({ data: [{ id: '1', broadcaster_type: 'affiliate' }] });
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'read') {
+    game.reads.push({ window: game.windows.length, lines: body.lines.slice() });
+    return reply({ ok: true, results: body.lines.map((_, i) => ({ n: i + 1, kind: 'thing', character: '' })) }, true, 500);
+  }
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'design') return reply({ ok: true, design: { name: 'Thing', parts: [{ shape: 'box' }] }, creation_id: 1 }, true, 1000);
+  if (rpc) return reply(null);
+  return reply({});
+}
+const win = {
+  fetch: cloud, setTimeout: fastTimeout, clearTimeout, setInterval: fastInterval, clearInterval, AbortController, TextEncoder, URL,
+  console: { log: (...a) => { if (process.env.VERBOSE) console.log(...a); }, warn() {}, error: console.error },
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+  addEventListener: (n, f) => { (listeners[n] = listeners[n] || []).push(f); },
+  unityInstance: { SendMessage(o, f, json) {
+    const env = JSON.parse(json), m = JSON.parse(env.line);
+    const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: false };
+    if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; textOf[r.id] = m; }
+    if (m.type === 'pool_window') onWindow(m.kind, m.round);
+    if (m.type === 'auction') game.auctions.push({ window: game.windows.length, left: m.left, rows: m.rows });
+    if (m.type === 'pool_draw') game.draws.push({ window: game.windows.length, round: m.round || 'chat', at: fakeNow() });
+    if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
+    if (m.type === 'grant') game.grants.push({ window: lineOf[m.id], kind: m.kind, reason: m.reason || '' });
+    setTimeout(() => fire('cdbridge', { id: env.id, reply: JSON.stringify(r) }), 1);
+  } },
+};
+function fire(n, detail) { (listeners[n] || []).forEach((f) => f({ detail })); }
+win.window = win; win.globalThis = win;
+const ctx = vm.createContext(win);
+win.__fakeNow = fakeNow;
+vm.runInContext('Date.now = __fakeNow;', ctx);
+vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
+win.CDChat.setup('https://cloud.test', 'anon');
+fire('cdgame', { what: 'bridge' });
+win.CDChat.start('tester');
+
+const started = Date.now();
+const timer = setInterval(() => {
+  if (game.windows.length < 14 && Date.now() - started < 90000) return;
+  clearInterval(timer);
+  const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
+  const W = (n) => game.windows[n - 1] || {}, B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n);
+  check('rounds go chat, chat, web, chat, chat, sub, chat, chat, bits, chat, chat, web',
+    game.windows.slice(0, 12).map((w) => w.round).join(',') === 'chat,chat,web,chat,chat,sub,chat,chat,bits,chat,chat,web');
+  check('web round is open 60 s', Math.abs(W(3).closed - W(3).opened - 60000) < 2500);
+  check('web round: only the website line is read and wins', R(3).length === 1 && R(3)[0].lines.length === 1 && /website goblin/.test(R(3)[0].lines[0]) && B(3).length === 1 && B(3)[0].round === 'web');
+  check('sub round: only the sub line is read and wins', R(6).length === 1 && R(6)[0].lines.length === 1 && /slime king/.test(R(6)[0].lines[0]) && B(6).length === 1 && B(6)[0].user === 'subguy');
+  check('the game is told who is a sub / cheered bits', Object.values(textOf).some((m) => m.sub && m.user === 'subguy') && Object.values(textOf).some((m) => m.bits === 100));
+  const a = game.auctions.filter((x) => x.window === 9);
+  check('auction: the game gets the top bids as cheers come', a.length >= 4 && a[a.length - 1].rows[0].user === 'alice' && a[a.length - 1].rows[0].bits === 100);
+  check('auction: bob\'s two 60s never add up (one 60 bid)', a.every((x) => x.rows.every((r) => r.user !== 'bob' || r.bits === 60)));
+  check('auction: another channel\'s Shared Chat cheer is no bid', a.every((x) => x.rows.every((r) => r.user !== 'carol')));
+  const late = a.find((x) => x.rows.some((r) => r.user === 'erin'));
+  check('auction: a cheer with 3 s left puts the clock back to 15 s', late && late.left === 15);
+  check('auction: runs 27 s + 15 s, not 30 s', Math.abs(W(9).closed - W(9).opened - 42000) < 2500);
+  check('auction: cheermotes never reach the reader, and the free line never is read', R(9).length === 1 && R(9)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(9)[0].lines.some((l) => /free idea/.test(l)));
+  check('auction: the biggest single cheer wins, carrying its bits', B(9).length === 1 && B(9)[0].user === 'alice' && B(9)[0].bits === 100 && B(9)[0].round === 'bits');
+  const d12 = game.draws.find((x) => x.window === 12);
+  check('empty web round: no read, no enemy, an empty draw', !R(12).length && !B(12).length && d12 && d12.round === 'web');
+  check('empty web round: the next roulette comes soon (no 45 s wait)', d12 && W(13).opened - d12.at < 15000);
+  // a channel that can't have subs or bits never gets those rounds
+  win.CDChat._types.set({ paid: false });
+  const kinds = new Set(); for (let i = 0; i < 30; i++) kinds.add(win.CDChat._types.nextType());
+  check('no subs or bits on the channel: only chat and web rounds', !kinds.has('sub') && !kinds.has('bits') && kinds.has('web'));
+  check('cheermotes come out', win.CDChat._types.noCheermotes('Cheer100 a big Kappa50 dog') === 'a big dog');
+  let bad = 0;
+  for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }
+  if (bad && process.env.VERBOSE !== undefined) console.log(JSON.stringify({ windows: game.windows, builds: game.builds, reads: game.reads, auctions: game.auctions, draws: game.draws }, null, 1));
+  console.log(bad ? 'FAIL: ' + bad + ' of ' + checks.length : 'PASS: ' + checks.length + ' of ' + checks.length);
+  process.exit(bad ? 1 : 0);
+}, 100);
