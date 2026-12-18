@@ -946,18 +946,33 @@ html.lobby .stabs [data-side=rewards]{display:none}
 .ol .orh span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.ol .orh b{color:#dedee3}
 .ol .orh svg,.orbar svg{width:13px;height:13px;flex:0 0 auto}
 .ol .orh .oe{height:16px;margin:-3px 0 -2px}
-/* the reply arrow (2026-12-14, Mott: "just an icon that only appears on hover, no box"): a bare icon at the right end of the
-   line's first row. It floats, so the text always wraps around its spot: it never covers a chat and nothing moves when it shows. */
-.ol .orp{float:right;width:22px;height:19px;margin:0 -4px 0 4px;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:center;color:#8a8a94;cursor:pointer;opacity:0;transition:opacity .12s,color .12s,transform .12s}
-.ol .orp svg{width:15px;height:15px}
-.ol .orp:focus-visible{opacity:1}
-.tchat.nosay .orp{display:none}   /* (signed out: nothing to reply with) */
+/* the hover bar (2026-12-18, Mott: "an oval bar on the right", like Discord's): your 3 latest Twitch emotes, a bar, then
+   the reply arrow at the right end. There is ONE bar for the whole chat, moved into the line under the mouse (phones: the
+   tapped line). It sits on the line's top edge, so it never covers the hovered line's own text and nothing moves when it
+   shows. (Before: the reply arrow alone, a bare floated icon, 2026-12-14.) */
+.orkb{position:absolute;right:8px;top:-16px;z-index:3;display:none;align-items:center;gap:1px;height:30px;padding:0 5px;border-radius:15px;background:#26212f;border:1px solid #3d3548;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.orkb.low{top:0}
+.ol.sel>.orkb{display:flex}
+.tchat.nosay .orkb{display:none!important}   /* (signed out: nothing to reply or react with) */
+.orkb button{width:26px;height:26px;padding:0;border:0;border-radius:50%;background:none;display:flex;align-items:center;justify-content:center;color:#b6b6c0;cursor:pointer;transition:transform .12s,background .12s,color .12s}
+.orkb button img{max-width:20px;max-height:20px;width:auto;height:auto}
+.orkb .orp svg{width:15px;height:15px}
+.orkb i{flex:0 0 auto;width:1px;height:16px;background:#4a4257;margin:0 4px}
 .ol.sel{background:rgba(255,255,255,.06)}
-.ol.sel .orp{opacity:1}
 .ol.orto{background:rgba(255,178,58,.1);box-shadow:inset 3px 0 0 rgba(255,178,58,.6)}   /* the line being replied to, while you type */
-.ol.orto .orp{opacity:1;color:var(--flame)}
-@media (hover:hover){.ol:hover{background:rgba(255,255,255,.06)}.ol.orto:hover{background:rgba(255,178,58,.14)}.ol:hover .orp{opacity:1}.ol .orp:hover{color:var(--flame);transform:scale(1.15)}}
-@media (hover:none){.ol .orp{width:30px;height:24px;margin-top:-2px}.ol .orp svg{width:18px;height:18px}}
+.ol.orto .orp{color:var(--flame)}
+@media (hover:hover){.ol:hover{background:rgba(255,255,255,.06)}.ol.orto:hover{background:rgba(255,178,58,.14)}.ol:hover>.orkb{display:flex}.orkb button:hover{background:rgba(255,255,255,.1);transform:scale(1.15)}.orkb .orp:hover{color:var(--flame)}}
+@media (hover:none){.orkb{height:36px;border-radius:18px;top:-19px}.orkb button{width:32px;height:32px}.orkb button img{max-width:24px;max-height:24px}.orkb .orp svg{width:18px;height:18px}}
+/* the reactions on a line: one chip per emote with its count, under the message. Yours are outlined; a click adds or takes back yours. */
+.ork{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 2px}
+.orkc{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 5px;border-radius:12px;border:1px solid transparent;background:rgba(255,255,255,.08);color:#dedee3;font:inherit;font-size:12.5px;line-height:1;font-weight:700;cursor:pointer;transition:background .12s,border-color .12s}
+.orkc img{height:18px;width:auto;max-width:30px}
+.orkc.me{background:rgba(255,178,58,.16);border-color:rgba(255,178,58,.65);color:#ffd08a}
+.orkc.pop{animation:orkpop .22s ease-out}
+@keyframes orkpop{50%{transform:scale(1.2)}}
+@media (hover:hover){.orkc:hover{background:rgba(255,255,255,.15)}.orkc.me:hover{background:rgba(255,178,58,.24)}}
+@media (hover:none){.orkc{height:28px;border-radius:14px}.orkc img{height:20px}}
+@media (prefers-reduced-motion:reduce){.orkc.pop{animation:none}}
 .ol .ohd{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#d9c8ff;font-weight:700;margin-bottom:2px}
 .oico{width:15px;height:15px;flex:0 0 auto;vertical-align:-3px}
 .ol.ohl{background:rgba(145,71,255,.22);box-shadow:inset 3px 0 0 #9147ff;padding-top:5px;padding-bottom:5px;margin:2px 0}
@@ -3144,8 +3159,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(hl) h+='<div class="ohd">Redeemed Highlight My Message</div>';
     else if(rw) h+='<div class="ohd">'+OCPT+'Redeemed a channel point reward</div>';
     if(bits) h+='<div class="ohd obh">'+OCBT+'Cheered '+(+tags.bits)+' bit'+(+tags.bits===1?'':'s')+'</div>';
-    d.innerHTML=(tags.id?'<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>':'')+h+ocLineHtml(tags,login,text,mine,act);
+    d.innerHTML=h+ocLineHtml(tags,login,text,mine,act);
     ocStack(d); d.oc={id:tags.id||'',login:login,name:tags['display-name']||login,text:text};
+    if(tags.id&&rx.m[tags.id]) rxDraw(d);
     ocSeen(login,tags['display-name']||login); ocAdd(d); return d; }
   /* subs, gifts, raids, announcements, Bits badge tiers ... : Twitch's own wording (system-msg), as a card like Twitch's */
   var OCPT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 6a4 4 0 014 4h-2a2 2 0 00-2-2V6z"/><path fill="currentColor" fill-rule="evenodd" d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm2 0a6 6 0 1112 0 6 6 0 01-12 0z" clip-rule="evenodd"/></svg>';
@@ -3159,7 +3175,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       d.className='ol oun '+kind; h='<div class="ohd">'+(kind==='oraid'?'':OCST)+esc(sys)+'</div>'; if(text) h+='<div class="oub">'+ocLineHtml(t,login,text,false,false)+'</div>'; }
     d.innerHTML=h; ocStack(d); if(t.id) d.setAttribute('data-id',t.id); d.setAttribute('data-u',login); if(t.badges&&text) d.setAttribute('data-bd',t.badges);
     if(login) ocSeen(login,t['display-name']||login); ocAdd(d); }
-  function ocDel(d){ if(!d||d.classList.contains('odel')) return; d.classList.add('odel'); var m=d.querySelector('.om'); if(m) m.innerHTML='&lt;message deleted&gt;'; var r=d.querySelector('.orp'); if(r) r.remove(); if(ocReply&&d.oc&&ocReply.id===d.oc.id) ocReplyTo(null); }
+  function ocDel(d){ if(!d||d.classList.contains('odel')) return; d.classList.add('odel'); var m=d.querySelector('.om'); if(m) m.innerHTML='&lt;message deleted&gt;'; if(rx.bar&&rx.bar.parentNode===d) rx.bar.remove(); var r=d.querySelector('.ork'); if(r) r.remove(); if(ocReply&&d.oc&&ocReply.id===d.oc.id) ocReplyTo(null); }
 
   function ircParse(l){ var m={tags:{},pre:'',cmd:'',args:[]}, i, trail=null;
     if(l.charAt(0)==='@'){ i=l.indexOf(' '); l.slice(1,i).split(';').forEach(function(kv){ var e=kv.indexOf('=');
@@ -3177,7 +3193,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       ocModes(); return; }
     if(c==='USERSTATE'||c==='GLOBALUSERSTATE'){ if(t['display-name']) tw.name=t['display-name']; if(t.color) tw.color=t.color; if(c==='USERSTATE') tw.badges=t.badges||'';
       /* Twitch answers each line we send with a USERSTATE carrying its id: our own line can then be replied to and deleted like anyone's */
-      if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(!mine.querySelector('.orp')) mine.insertAdjacentHTML('afterbegin','<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'); } }
+      if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(rx.cur===mine) rxBar(mine); } }
       return; }
     if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old){ ocKeep(l); /* (prompts.js: a line from the bot may mean the roulette's phase changed; only who wrote it is passed on) */ try{ if(window.CDX&&window.CDX.onChatLine) window.CDX.onChatLine((m.pre.split('!')[0]||'').toLowerCase()); }catch(e){} } ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
     if(c==='USERNOTICE'){ if(!old) ocKeep(l); ocNotice(t,a[1]||''); return; }
@@ -3228,7 +3244,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   function ocSave(){ clearTimeout(ocCacheT); ocCacheT=0; if(ocCacheCh) store('cdOcH:'+ocCacheCh,JSON.stringify(ocCache)); }
   window.addEventListener('pagehide',function(){ if(ocCacheT) ocSave(); });
   function ocTagV(v){ return String(v||'').replace(/\\/g,'\\\\').replace(/;/g,'\\:').replace(/ /g,'\\s').replace(/[\r\n]/g,''); }
-  function ocStop(){ if(ocCacheT) ocSave(); ocHistGen++; ocHold=null; ocGen++; clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } ocLog=null; tw.ok=false; ocReply=null; ocSent=[]; ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}; }
+  function ocStop(){ if(ocCacheT) ocSave(); ocHistGen++; ocHold=null; ocGen++; clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } ocLog=null; rxStop(); tw.ok=false; ocReply=null; ocSent=[]; ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}; }
   /* the chat modes Twitch reports (slow, followers-only, subs-only, emote-only), shown in the box like Twitch does */
   function ocModes(){ var inp=$('otext'), m=[]; if(ocRoom.slow) m.push('Slow mode '+ocRoom.slow+'s'); if(ocRoom.foll>=0) m.push('Followers-only'); if(ocRoom.subs) m.push('Subscribers-only'); if(ocRoom.emote) m.push('Emote-only');
     var b=$('omodes'); if(b){ b.textContent=m.join(' · '); b.hidden=!m.length; } if(inp) inp.placeholder=ocReply?'Send a reply':'Send a message'; }
@@ -3240,6 +3256,73 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     var tl=ocFind(ocReply.id); if(tl) tl.classList.add('orto');
     b.innerHTML=OCRP+'<span>Replying to <b>@'+esc(ocReply.name)+'</b>: '+ocText(ocReply.text.slice(0,140))+'</span><button type="button" class="orx" aria-label="Cancel reply" title="Cancel reply">&times;</button>';
     ocStack(b); b.hidden=false; ocModes(); var inp=$('otext'); if(inp) inp.focus(); }
+  /* ---- emote reactions (2026-12-18, Mott: "just like discord reactions work"). Hovering a chat shows the oval bar (.orkb):
+     your 3 latest Twitch emotes | reply. A click on an emote reacts to that chat with it: yours or anyone's, as many emotes
+     as you like but one of each. Everyone sees the chips under the chat (.ork) and a click on a chip adds yours too, or
+     takes yours back. Twitch chat has no reactions of its own, so they live in the database, keyed by the channel and the
+     Twitch message id: chat_react writes one (signed in with Twitch only), chat_reacts reads what changed since the last
+     read (every 4 s while reactions are happening, else 10 s; nothing while the tab is hidden). A database from before
+     this (no chat_reacts): the bar is the reply arrow alone. Only Twitch's own emotes, by their Twitch id. */
+  var RXDEF=[{n:'LUL',id:'425618'},{n:'Kappa',id:'25'},{n:'PogChamp',id:'305954156'}];   /* (until you've used 3 of your own) */
+  var rx={m:{},at:null,t:0,gen:0,on:false,hot:0,bar:null,cur:null,seq:0,last:0,said:0};
+  function rxIdOk(v){ return typeof v==='string'&&/^[A-Za-z0-9_]{1,64}$/.test(v); }
+  function rxMsgOk(v){ return typeof v==='string'&&/^[A-Za-z0-9-]{1,64}$/.test(v); }
+  function rxNameOk(v){ return typeof v==='string'&&v.length>0&&v.length<=40&&!/\s/.test(v); }
+  function rxImg(id){ return 'https://static-cdn.jtvnw.net/emoticons/v2/'+id+'/default/dark/'; }
+  function rxRecent(){ var a=[]; try{ a=JSON.parse(load('cdRxRecent')||'[]'); }catch(e){} if(!Array.isArray(a)) a=[];
+    a=a.filter(function(e){ return e&&rxIdOk(e.id)&&rxNameOk(e.n); });
+    RXDEF.forEach(function(d){ if(a.length<3&&!a.some(function(e){ return e.id===d.id; })) a.push(d); }); return a.slice(0,3); }
+  function rxUsed(n,id){ if(!rxIdOk(id)||!rxNameOk(n)) return; var a=rxRecent().filter(function(e){ return e.id!==id; }); a.unshift({n:n,id:id}); store('cdRxRecent',JSON.stringify(a.slice(0,3))); }
+  function rxCan(){ return !!(rx.on&&tw.tok&&tw.login&&locked&&tokenFor(me)); }
+  function rxSay(t){ var now=Date.now(); if(now-rx.said<8000) return; rx.said=now; ocSys(t); }
+  /* the one hover bar, put into this line (a line Twitch hasn't given an id yet, or a deleted one, gets none) */
+  function rxBar(line){ if(!ocLog||!line||!line.oc||!line.oc.id||line.classList.contains('odel')) return;
+    var b=rx.bar; if(!b){ b=rx.bar=document.createElement('div'); b.className='orkb'; }
+    var rec=rxCan()?rxRecent():[], k=rec.map(function(e){ return e.id; }).join(',')||'-';
+    if(b.getAttribute('data-k')!==k){ b.setAttribute('data-k',k);
+      b.innerHTML=rec.map(function(e){ return '<button type="button" class="orke" data-e="'+e.id+'" data-n="'+esc(e.n)+'" title="'+esc(e.n)+'" aria-label="React with '+esc(e.n)+'"><img src="'+rxImg(e.id)+'1.0" srcset="'+rxImg(e.id)+'2.0 2x" alt=""></button>'; }).join('')
+        +(rec.length?'<i></i>':'')+'<button type="button" class="orp" title="Reply" aria-label="Reply">'+OCRP+'</button>'; }
+    if(b.parentNode!==line) line.appendChild(b);
+    b.classList.toggle('low',line.getBoundingClientRect().top-ocLog.getBoundingClientRect().top<20); }   /* (the top line: inside it, or the chat's edge would cut the bar) */
+  /* a line's chips, from rx.m; pop = the emote whose count just changed */
+  function rxDraw(line,pop){ if(!line||!line.oc) return; var id=line.oc.id, m=id&&rx.m[id], row=line.querySelector('.ork'), ks=m&&!line.classList.contains('odel')?Object.keys(m):[];
+    if(!ks.length){ if(row) row.remove(); return; }
+    var L=ocLog, stick=L&&line.parentNode===L&&L.scrollHeight-L.scrollTop-L.clientHeight<48;
+    if(!row){ row=document.createElement('div'); row.className='ork'; line.insertBefore(row,rx.bar&&rx.bar.parentNode===line?rx.bar:null); }
+    ks.sort(function(a,b){ return m[a].t-m[b].t; });
+    row.innerHTML=ks.map(function(e){ var c=m[e]; return '<button type="button" class="orkc'+(c.me?' me':'')+(e===pop?' pop':'')+'" data-e="'+e+'" data-n="'+esc(c.k)+'" title="'+esc(c.k)+'" aria-pressed="'+(c.me?'true':'false')+'"><img src="'+rxImg(e)+'1.0" srcset="'+rxImg(e)+'2.0 2x" alt="'+esc(c.k)+'"><b>'+c.n+'</b></button>'; }).join('');
+    if(stick) L.scrollTop=L.scrollHeight; }
+  /* one count from the database (or our own click); me null = leave whose-it-is alone. Says whether anything changed. */
+  function rxSet(msg,e,k,n,me2){ if(!rxMsgOk(msg)||!rxIdOk(e)) return false; n=Math.max(0,n|0); var m=rx.m[msg], c=m&&m[e];
+    if(!c){ if(!n) return false; m=m||(rx.m[msg]={}); c=m[e]={n:0,k:rxNameOk(k)?k:'emote',me:false,t:++rx.seq}; }
+    var ch=c.n!==n||(me2!=null&&c.me!==!!me2); c.n=n; if(me2!=null) c.me=!!me2;
+    if(!n){ delete m[e]; if(!Object.keys(m).length) delete rx.m[msg]; } return ch; }
+  function rxLines(){ var o={}; if(ocLog) [].forEach.call(ocLog.querySelectorAll('.ol[data-id]'),function(d){ o[d.getAttribute('data-id')]=d; }); return o; }
+  function rxPoll(first){ var gen=rx.gen, ch=String(channel||'').toLowerCase(); if(!ON||!ocLog||!ch) return;
+    var again=function(ms){ clearTimeout(rx.t); rx.t=setTimeout(function(){ if(gen===rx.gen) rxPoll(false); },ms); };
+    if(document.hidden&&!first){ again(5000); return; }
+    var full=!rx.at, a={q_channel:ch,q_since:rx.at}, tk=locked?tokenFor(me):''; if(full&&tk){ a.q_name=me; a.q_token=tk; }
+    rpc('chat_reacts',a).then(function(j){ if(gen!==rx.gen||!ocLog) return; rx.on=true; if(j&&j.at) rx.at=j.at;
+      var rows=j&&Array.isArray(j.rows)?j.rows:[], lines=rxLines(), touched={}; if(full) rx.m={};
+      rows.forEach(function(r){ if(r&&rxSet(r.m,r.e,r.k,r.n,full?!!r.me:null)) touched[r.m]=r.e; });
+      if(full) Object.keys(lines).forEach(function(id){ if(rx.m[id]||lines[id].querySelector('.ork')) rxDraw(lines[id]); });
+      else { var ids=Object.keys(touched); if(ids.length) rx.hot=Date.now(); ids.forEach(function(id){ rxDraw(lines[id],touched[id]); }); }
+      var all=Object.keys(rx.m); if(all.length>600) all.forEach(function(id){ if(!lines[id]) delete rx.m[id]; });   /* (chats that scrolled away) */
+      again(Date.now()-rx.hot<60000?4000:10000);
+    },function(){ if(gen===rx.gen) again(rx.on?15000:60000); }); }
+  function rxStart(){ rx.gen++; clearTimeout(rx.t); rx.at=null; rxPoll(true); }   /* (also after signing in: which ones are yours) */
+  function rxStop(){ if(!rx) return; rx.gen++; clearTimeout(rx.t); rx.m={}; rx.at=null; rx.on=false; rx.cur=null; }
+  function rxToggle(line,e,k){ if(!line||!line.oc||!rxMsgOk(line.oc.id)||!rxIdOk(e)||!rx.on) return;
+    if(!rxCan()){ if(tw.tok&&!locked) twLink(); rxSay(tw.tok?'Still signing you in. Try again in a moment.':'Sign in with Twitch to react.'); return; }
+    var id=line.oc.id, m=rx.m[id], c=m&&m[e], on=!(c&&c.me), now=Date.now(); if(now-rx.last<250) return; rx.last=now;
+    if(on&&!c&&m&&Object.keys(m).length>=20){ rxSay('That chat has all the reactions it can hold.'); return; }
+    if(!rxNameOk(k)) k=c?c.k:'emote';
+    rxSet(id,e,k,(c?c.n:0)+(on?1:-1),on); rxDraw(line,e); if(on) rxUsed(k,e); rx.hot=now;
+    rpc('chat_react',{q_name:me,q_token:tokenFor(me),q_channel:String(channel||'').toLowerCase(),q_msg:id,q_emote:e,q_emote_name:k,q_on:on}).then(function(j){
+      if(j&&typeof j.n==='number'&&rxSet(id,e,k,j.n,!!j.me)) rxDraw(ocFind(id)); },
+    function(err){ var cur=rx.m[id]&&rx.m[id][e], t=String(err&&err.message||'');
+      rxSet(id,e,k,Math.max(0,(cur?cur.n:0)+(on?-1:1)),!on); rxDraw(ocFind(id));   /* (put back what we showed too early) */
+      rxSay(/twitch needed|not signed in/.test(t)?'Sign in with Twitch to react.':/slow down/.test(t)?'You\'re reacting too fast. Give it a moment.':/too many/.test(t)?'That chat has all the reactions it can hold.':'Couldn\'t add that reaction. Try again.'); }); }
   function ocStart(box){ box.classList.add('own'); $('room').classList.add('ownchat'); ocTry=0; ocStuck=false; ocUsers=[];
     box.innerHTML='<div class="olog" id="olog" role="log"></div><button type="button" class="onew" id="onew" hidden>New messages</button>'
       +'<div class="orbar" id="orbar" hidden></div><div class="omodes" id="omodes" hidden></div>'
@@ -3255,11 +3338,16 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     /* reply (the arrow on a line; on phones tap the line first), click a name or @mention to mention them, click a reply's header to jump to what it answers */
     ocLog.addEventListener('click',function(e){ var el=e.target, line=el.closest&&el.closest('.ol');
       if(!line) return;
+      var re=el.closest('.orke,.orkc'); if(re){ e.preventDefault(); rxToggle(line,re.getAttribute('data-e'),re.getAttribute('data-n')); return; }
       if(el.closest('.orp')){ e.preventDefault(); if(line.oc) ocReplyTo(line.oc); return; }
+      if(el.closest('.orkb')) return;
       var n=el.closest('.ol-n,.omn'); if(n&&tw.tok){ var nm=n.classList.contains('omn')?n.getAttribute('data-n'):n.textContent, inp=$('otext'); if(inp&&nm){ var v=inp.value; inp.value=(v&&!/\s$/.test(v)?v+' ':v)+'@'+nm+' '; inp.focus(); } return; }
       var rh=el.closest('.orh'); if(rh){ ocJump(rh.getAttribute('data-p')); return; }
-      /* phones have no hover: a tap on a line shows its arrow. With a mouse the arrow is already there, a click does nothing. */
-      if(!line.classList.contains('sys')&&window.matchMedia&&window.matchMedia('(hover:none)').matches){ var was=ocLog.querySelector('.ol.sel'); if(was&&was!==line) was.classList.remove('sel'); line.classList.toggle('sel'); } });
+      /* phones have no hover: a tap on a line shows its bar. With a mouse the bar is already there, a click does nothing. */
+      if(!line.classList.contains('sys')&&window.matchMedia&&window.matchMedia('(hover:none)').matches){ var was=ocLog.querySelector('.ol.sel'); if(was&&was!==line) was.classList.remove('sel'); line.classList.toggle('sel'); if(line.classList.contains('sel')) rxBar(line); } });
+    /* the hover bar follows the mouse from line to line (it is only rebuilt when it lands on another line, so nothing shifts under the pointer) */
+    ocLog.addEventListener('mouseover',function(e){ var line=e.target&&e.target.closest&&e.target.closest('.ol'); if(line&&line!==rx.cur){ rx.cur=line; rxBar(line); } });
+    ocLog.addEventListener('mouseleave',function(){ rx.cur=null; });
     $('orbar').addEventListener('click',function(e){ if(e.target.closest('.orx')){ ocReplyTo(null); var i2=$('otext'); if(i2) i2.focus(); } else if(ocReply) ocJump(ocReply.id); });
     /* the Chat button sends and puts the keyboard away; the keyboard's own send key sends and keeps it up; and Safari's
        Done (the tick above the keyboard) sends too: that's the box losing focus with nothing on the page having been touched */
@@ -3322,9 +3410,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(rp){ if(t.toLowerCase().indexOf('@'+rp.login+' ')!==0) t='@'+rp.login+' '+t;
         tags['reply-parent-msg-id']=rp.id; tags['reply-parent-user-login']=rp.login; tags['reply-parent-display-name']=rp.name; tags['reply-parent-msg-body']=rp.text; }
       ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null; acClose();
+      t.split(/\s+/).forEach(function(w){ if(Object.prototype.hasOwnProperty.call(ocEm,w)&&typeof ocEm[w]==='string') rxUsed(w,ocEm[w]); });
       ocSent.push(ocMsg(tags,tw.login,t,true)); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); if(!ocHold) ocLog.scrollTop=ocLog.scrollHeight;
       ocKeep('@'+Object.keys(tags).map(function(k){ return k+'='+ocTagV(tags[k]); }).join(';')+';tmi-sent-ts='+Date.now()+' :'+tw.login+'!'+tw.login+'@'+tw.login+'.tmi.twitch.tv PRIVMSG #'+channel.toLowerCase()+' :'+t); }
-    drawSend(); ocHistory();
+    drawSend(); ocHistory(); rxStart();
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
   }
   /* ---- emote picker (2026-12-18, Mott): a bare smiley in the chat box, like Twitch's. It lists the emotes you can use
@@ -3419,7 +3508,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     rpc('twitch_login',{q_twitch_token:tok,q_name:locked?me:'',q_token:locked?tokenFor(me):''}).then(function(rows){ twLinking=false; var r=rows&&rows[0]; if(!r||!r.token||tok!==tw.tok) return;
       var same=locked&&String(me).toLowerCase()===String(r.name).toLowerCase();
       store('cdTwLinked',mark); store('cdGuest',null); store('cdTok',r.token); store('cdTokName',r.name); store('cdName',r.name); me=r.name; locked=true; $('lockwrap').hidden=true;
-      if(sideNow==='account') sideTab('chat'); drawLock(); drawSend(); myPoints();
+      if(sideNow==='account') sideTab('chat'); drawLock(); drawSend(); myPoints(); if(ocLog) rxStart();
       if(r.did==='made'){ pmsg('Account made: '+r.name+'. You earn Juice every minute you watch.','ok'); }
       else if(r.did==='linked') pmsg(same?'Twitch connected.':'Your account is now '+r.name+', your Twitch name.','ok');
       else if(!same) pmsg('Welcome back, '+r.name+'.','ok');
