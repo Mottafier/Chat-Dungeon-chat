@@ -2982,7 +2982,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      Everything is read straight from Twitch (the chat socket, and Twitch's API with the viewer's own sign-in for the
      badge and cheermote pictures); nothing here asks our database. Twitch's rule: no Twitch content kept past 24 hours,
      so the badge/cheermote lists we keep in this browser expire after 24 h (oc24). */
-  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1',emo:false,uid:''}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
+  var tw={tok:load('cdTwTok'),login:load('cdTwLogin'),name:'',color:'',badges:'',cid:load('cdTwCid')||'',ok:false,chat:load('cdTwChat')==='1',hx:load('cdTwHx')==='1',emo:false,uid:''}, ocS=null, ocLog=null, ocTry=0, ocT=0, ocGen=0, ocEm={}, ocLast=0, ocStuck=false, ocHold=null, ocHistGen=0, ocCache=[], ocCacheCh='', ocCacheT=0, ocHadId={};
   var ocRoom={id:'',slow:0,subs:false,emote:false,foll:-1}, ocUsers=[], ocReply=null, ocSent=[];
   var OCPAL=['#FF6B6B','#6FA8FF','#3DDC84','#E0A050','#FF9E6B','#9ACD32','#FF7F50','#5FD0D0','#F0C040','#FF8AC4','#B58CFF','#4FE0A0'];
   function ocColor(c,login){ if(!/^#[0-9a-fA-F]{6}$/.test(c||'')){ var h=0; for(var i=0;i<login.length;i++) h=(h*31+login.charCodeAt(i))>>>0; c=OCPAL[h%OCPAL.length]; }
@@ -3187,7 +3187,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     if(old&&c!=='PRIVMSG'&&c!=='USERNOTICE') return;
     if(c==='PING'){ s.send('PONG :'+(a[0]||'tmi.twitch.tv')); return; }
     if(c==='RECONNECT'){ try{ s.close(); }catch(e){} return; }
-    if(c==='ROOMSTATE'){ ocTry=0; if(ocStuck){ ocStuck=false; ocSys('Chat is back.'); } if(s.authed&&!tw.ok){ tw.ok=true; drawSend(); }
+    if(c==='ROOMSTATE'){ ocTry=0; if(ocStuck){ ocStuck=false; ocSys('Chat is back.'); } if((s.authed||tw.hx&&tw.chat&&tw.tok)&&!tw.ok){ tw.ok=true; drawSend(); }
       if(t['room-id']){ ocRoom.id=t['room-id']; ocLoadLists(t['room-id']); }
       if('slow' in t) ocRoom.slow=+t.slow||0; if('subs-only' in t) ocRoom.subs=t['subs-only']==='1'; if('emote-only' in t) ocRoom.emote=t['emote-only']==='1'; if('followers-only' in t) ocRoom.foll=+t['followers-only'];
       ocModes(); return; }
@@ -3195,6 +3195,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       /* Twitch answers each line we send with a USERSTATE carrying its id: our own line can then be replied to and deleted like anyone's */
       if(c==='USERSTATE'&&t.id){ var mine=ocSent.shift(); if(mine&&mine.parentNode){ mine.setAttribute('data-id',t.id); mine.oc.id=t.id; if(rx.cur===mine) rxBar(mine); } }
       return; }
+    if(c==='PRIVMSG'&&!old&&tw.hx&&ocHxEcho(t,(m.pre.split('!')[0]||'').toLowerCase(),a[a.length-1]||'')){ ocKeep(l); return; }
     if(c==='PRIVMSG'){ if(!old&&t.id&&ocHadId[t.id]) return; if(!old){ ocKeep(l); /* (prompts.js: a line from the bot may mean the roulette's phase changed; only who wrote it is passed on) */ try{ if(window.CDX&&window.CDX.onChatLine) window.CDX.onChatLine((m.pre.split('!')[0]||'').toLowerCase()); }catch(e){} } ocMsg(t,(m.pre.split('!')[0]||'').toLowerCase(),a[1]||'',false); return; }
     if(c==='USERNOTICE'){ if(!old) ocKeep(l); ocNotice(t,a[1]||''); return; }
     if(c==='CLEARCHAT'||c==='CLEARMSG') ocForget(c==='CLEARMSG'?function(x){ return t['target-msg-id']&&ircParse(x).tags.id===t['target-msg-id']; }
@@ -3206,7 +3207,25 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       if(t['msg-id']&&ocSent.length&&/^(msg_|unrecognized_cmd|whisper)/.test(t['msg-id'])) ocSent.shift();   /* the line we sent was refused */
       if(tx) ocSys(tx); return; }
   }
-  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login&&tw.chat), s;
+  /* Helix senders (2026-12-18): our own line shows at once, then comes back over the anonymous reader like anyone's.
+     That copy gives it its id (replies, deletes) and our real colour and badges for the next lines; it is not drawn twice. */
+  function ocHxEcho(t,who,text){ if(!tw.login||who!==tw.login) return false;
+    var act=/^\x01ACTION ([\s\S]*)\x01$/.exec(text); if(act) text=act[1];
+    for(var i=0;i<ocSent.length;i++){ var d=ocSent[i]; if(!d||!d.oc) continue; if((t.id&&d.oc.id===t.id)||(!d.oc.id&&d.oc.text===text)){
+      ocSent.splice(i,1); if(t.id&&!d.oc.id){ d.oc.id=t.id; d.setAttribute('data-id',t.id); if(typeof rx!=='undefined'&&rx.cur===d) rxBar(d); }
+      if(t['display-name']) tw.name=t['display-name']; if(t.color) tw.color=t.color; tw.badges=t.badges||''; return true; } }
+    return false; }
+  function ocHxSend(d,text,rp){ var tok=tw.tok;
+    if(!tw.uid||!tw.cid||!ocRoom.id){ ocHxFail(d,'Chat is still connecting. Try again in a moment.'); return; }
+    var body={broadcaster_id:ocRoom.id,sender_id:tw.uid,message:text}; if(rp) body.reply_parent_message_id=rp;
+    fetch('https://api.twitch.tv/helix/chat/messages',{method:'POST',headers:{'Client-Id':tw.cid,Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){ if(r.status===401){ if(tok===tw.tok) twDrop(true); throw 'x'; } return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(x){ var r=x.j&&x.j.data&&x.j.data[0];
+        if(x.ok&&r&&r.is_sent){ if(r.message_id&&!d.oc.id){ d.oc.id=r.message_id; d.setAttribute('data-id',r.message_id); } return; }
+        ocHxFail(d,r&&r.drop_reason&&r.drop_reason.message||x.j&&x.j.message||'Twitch didn\'t send that line.'); })
+      .catch(function(e){ if(e!=='x') ocHxFail(d,'Twitch didn\'t send that line. Try again.'); }); }
+  function ocHxFail(d,why){ var i=ocSent.indexOf(d); if(i>=0) ocSent.splice(i,1); if(d&&d.parentNode) d.parentNode.removeChild(d); ocSys(why); }
+  function ocConnect(){ if(!ocLog||!channel) return; var gen=++ocGen, ch=channel.toLowerCase(), authed=!!(tw.tok&&tw.login&&tw.chat&&!tw.hx), s;   /* (an old chat:edit token logs in to IRC; a user:write:chat one reads anonymously and sends through Helix) */
     clearTimeout(ocT); if(ocS){ try{ ocS.close(); }catch(e){} ocS=null; } tw.ok=false; ocSent=[];
     try{ s=new WebSocket('wss://irc-ws.chat.twitch.tv:443'); }catch(e){ ocRetry(gen); return; }
     ocS=s; s.authed=authed;
@@ -3409,9 +3428,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       var rp=ocReply&&/^[A-Za-z0-9-]{1,64}$/.test(ocReply.id)?ocReply:null, tags={'display-name':tw.name||tw.login,color:tw.color,badges:tw.badges};
       if(rp){ if(t.toLowerCase().indexOf('@'+rp.login+' ')!==0) t='@'+rp.login+' '+t;
         tags['reply-parent-msg-id']=rp.id; tags['reply-parent-user-login']=rp.login; tags['reply-parent-display-name']=rp.name; tags['reply-parent-msg-body']=rp.text; }
-      ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null; acClose();
+      if(!tw.hx) ocS.send((rp?'@reply-parent-msg-id='+rp.id+' ':'')+'PRIVMSG #'+channel.toLowerCase()+' :'+t); inp.value=''; tab=null; acClose();
       t.split(/\s+/).forEach(function(w){ if(Object.prototype.hasOwnProperty.call(ocEm,w)&&typeof ocEm[w]==='string') rxUsed(w,ocEm[w]); });
-      ocSent.push(ocMsg(tags,tw.login,t,true)); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); if(!ocHold) ocLog.scrollTop=ocLog.scrollHeight;
+      var mineD=ocMsg(tags,tw.login,t,true); ocSent.push(mineD); if(ocSent.length>5) ocSent.shift(); ocReplyTo(null); if(!ocHold) ocLog.scrollTop=ocLog.scrollHeight;
+      if(tw.hx){ ocHxSend(mineD,t,rp&&rp.id); return; }
       ocKeep('@'+Object.keys(tags).map(function(k){ return k+'='+ocTagV(tags[k]); }).join(';')+';tmi-sent-ts='+Date.now()+' :'+tw.login+'!'+tw.login+'@'+tw.login+'.tmi.twitch.tv PRIVMSG #'+channel.toLowerCase()+' :'+t); }
     drawSend(); ocHistory(); rxStart();
     if(tw.tok&&!tw.login) twCheck(ocConnect); else { ocConnect(); if(tw.tok) twCheck(); }
@@ -3458,14 +3478,14 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
   document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return;
     if(t.closest('#oemb')){ e.preventDefault(); epToggle(); return; }
     var i=t.closest('.oepi'); if(i){ e.preventDefault(); epPut(i.getAttribute('data-n')); return; }
-    if(t.closest('#oepc')){ e.preventDefault(); epClose(); twConnect(e,true); } });
+    if(t.closest('#oepc')){ e.preventDefault(); epClose(); twConnect(e,'emotes'); } });
   window.addEventListener('blur',function(){ setTimeout(function(){ var a=document.activeElement; if(epOpen()&&a&&a.tagName==='IFRAME') epClose(); },0); });   /* (a click on the stream player: frames keep their clicks) */
   document.addEventListener('input',function(e){ if(e.target&&e.target.id==='oepq'){ epQ=e.target.value.trim(); epDraw(); var l=$('oepl'); if(l) l.scrollTop=0; } });
   document.addEventListener('keydown',function(e){ if(!epOpen()) return; if(e.key==='Escape'){ e.preventDefault(); epClose(); var inp=$('otext'); if(inp) inp.focus(); return; }
     if(e.key==='Enter'&&e.target&&e.target.id==='oepq'){ e.preventDefault(); var f=$('oep').querySelector('.oepi'); if(f){ epPut(f.getAttribute('data-n')); e.target.value=''; epQ=''; epDraw(); } } });
   function drawSend(){ var f=$('osend'), sb=$('settw'); var bx=$('tchat'); if(bx) bx.classList.toggle('nosay',!tw.tok); if(sb){ sb.hidden=!tw.tok||(locked&&String(me).toLowerCase()===tw.login); sb.textContent='Disconnect Twitch'+(tw.login?': '+tw.login:''); } if(!f) return;
-    /* (2026-12-16, Mott: "trim the scary sign in": signing in asks Twitch for channel:bot only. Typing in Twitch chat from
-       here needs chat:read + chat:edit ("send chat as you"), so that is asked only when a viewer presses this button.) */
+    /* (2026-12-18, Mott: minimum permissions: signing in asks Twitch for nothing. Typing in Twitch chat from here needs
+       user:write:chat (+ user:read:emotes in the same ask), asked only when a viewer presses this button; see twScopes.) */
     if(!tw.tok||!tw.chat){ if(!$('otw')){ epClose(); f.innerHTML='<button type="button" class="twbtn otw" id="otw">'+TWG+'<span>Connect with Twitch to chat</span></button>'; $('otw').addEventListener('click',function(e){ twConnect(e,true); }); } ocReplyTo(null); }
     else if(!$('otext')){ epClose(); f.innerHTML='<input id="otext" type="text" maxlength="500" enterkeyhint="send" autocapitalize="sentences" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Send a message" aria-label="Send a message"><button type="button" class="oemb" id="oemb" aria-label="Emotes" title="Emotes">'+OCSMILE+'</button><button type="submit" class="ogo">Chat</button>'; ocModes(); } }
   /* Twitch login: off to Twitch's own page in this same tab, and Twitch sends you back here with a chat token (the little
@@ -3476,21 +3496,34 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      __twSignIn): the page and a run in it keep going (2026-12-15; this page's own way below sends the whole homepage
      to Twitch and back, which reset the run). Only on a click (ev): the window needs one, and the homepage falls back
      to this frame's &connect when a window is refused, which comes back here with no click. */
-  var TW_SCOPE='channel:bot', TW_CHAT_SCOPE='chat:read chat:edit user:read:emotes channel:bot';   /* (chat: only for typing in Twitch chat here; user:read:emotes (2026-12-18): the emote picker lists the Twitch emotes you own) */
-  function twConnect(ev,chat){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(!!chat); return; } }catch(e){}
+  var TW_SCOPE='';   /* (kept for old callers: nothing; see twScopes) */   /* (chat: only for typing in Twitch chat here. user:read:emotes only when a viewer presses "Show my Twitch emotes" in the emote picker: Mott 2026-12-18, chat sign-in must not ask for it) */
+  /* What Twitch is asked for (2026-12-18, Mott: "what are the minimum scary permissions we need to show to chatters"):
+     signing in asks for NOTHING (Twitch shows only your name). Each thing asks for its one permission when it is first used:
+       chat: user:write:chat + user:read:emotes, one ask (send lines through Twitch's API, and your emotes in the picker;
+         Mott 2026-12-18 wanted the emotes in the same ask). Reading chat needs no permission: it is anonymous.
+       emotes: the same pair (the picker's "Show my Twitch emotes", for a chat link from before)
+       bot: channel:bot (a streamer's "Allow the bot", so the bot posts in their chat without being a mod)
+     A new sign-in replaces the old token, so permissions this browser's token already has go along again (channel:bot only
+     for a streamer: this browser has run the game on its own channel, cdStreamer from browser-chat.js), and Twitch then shows
+     no screen at all when nothing new is asked. topbar.js twScopes() is the same. */
+  function twScopes(need){ var held=String(load('cdTwScopes')||'').split(' '), keep=['user:write:chat','user:read:emotes']; if(load('cdStreamer')==='1') keep.push('channel:bot');
+    var want={chat:'user:write:chat user:read:emotes',emotes:'user:write:chat user:read:emotes',bot:'channel:bot'}[need]||'', out=[];
+    want.split(' ').concat(held.filter(function(x){ return keep.indexOf(x)>=0; })).forEach(function(x){ if(x&&out.indexOf(x)<0) out.push(x); }); return out.join(' '); }
+  function twConnect(ev,chat){ try{ if(ev&&LOBBY&&window.parent!==window&&window.parent.__twSignIn){ window.parent.__twSignIn(chat==='emotes'||chat==='bot'?chat:chat===true?true:false); return; } }catch(e){}
     var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     store('cdTwState',st); store('cdTwBack',LOBBY?'/':location.pathname); if(LOBBY) store('cdLobbyBack',sideNow==='account'?'shop':sideNow||'shop');
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?TW_CHAT_SCOPE:TW_SCOPE)+'&state='+st; }
+    (LOBBY&&window.top!==window?window.top:window).location.href='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(TWITCH_CLIENT)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(twScopes(chat===true?'chat':chat==='emotes'||chat==='bot'?chat:''))+'&state='+st; }
   function twCheck(then){ var tok=tw.tok; if(!tok){ if(then) then(); return; }
     fetch('https://id.twitch.tv/oauth2/validate',{headers:{Authorization:'OAuth '+tok}}).then(function(r){ if(r.status===401) return null; if(!r.ok) throw 0; return r.json(); })
       .then(function(j){ if(tok!==tw.tok) return; if(j&&j.client_id&&tw.cid!==j.client_id){ tw.cid=String(j.client_id); store('cdTwCid',tw.cid); if(ocRoom.id&&!ocCh.list){ ocBd.cFor=''; ocLoadLists(ocRoom.id); } }
-        if(!j||!j.login){ twDrop(!then); } else { var ch=(j.scopes||[]).indexOf('chat:edit')>=0&&(j.scopes||[]).indexOf('chat:read')>=0, re=ch!==tw.chat;
+        if(!j||!j.login){ twDrop(!then); } else { var sc=j.scopes||[], hx=sc.indexOf('user:write:chat')>=0, ch=hx||sc.indexOf('chat:edit')>=0&&sc.indexOf('chat:read')>=0, re=ch!==tw.chat||hx!==tw.hx;
+          store('cdTwScopes',sc.join(' ')||null); tw.hx=hx; store('cdTwHx',hx?'1':null);
           tw.emo=(j.scopes||[]).indexOf('user:read:emotes')>=0; tw.uid=/^\d+$/.test(j.user_id||'')?String(j.user_id):''; if(tw.emo&&ocRoom.id) ocMyLoad(ocRoom.id);
           if(re){ tw.chat=ch; store('cdTwChat',ch?'1':null); if($('otw')||$('otext')){ var f=$('osend'); if(f) f.innerHTML=''; } }
           if(tw.login!==j.login){ tw.login=j.login; store('cdTwLogin',j.login); re=true; } if(re){ drawSend(); if(re&&ocLog&&!then) ocConnect(); } } if(then) then(); })
       .catch(function(){ if(then) then(); }); }
-  function twDrop(again){ var was=tw.tok; tw.emo=false; tw.uid=''; ocMy.list=null; ocMy.key=''; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; store('cdTwChat',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
+  function twDrop(again){ var was=tw.tok; tw.emo=false; tw.uid=''; ocMy.list=null; ocMy.key=''; tw.tok=''; tw.login=''; tw.name=''; tw.color=''; tw.badges=''; tw.cid=''; tw.ok=false; tw.chat=false; tw.hx=false; store('cdTwChat',null); store('cdTwHx',null); store('cdTwScopes',null); store('cdTwTok',null); store('cdTwLogin',null); store('cdTwCid',null); drawSend();
     if(again&&ocLog){ if(was) ocSys('Twitch login ran out. Connect again to chat.'); ocConnect(); } }
   setInterval(function(){ if(tw.tok) twCheck(); },3600000);
   function twOut(){ var tok=tw.tok; store('cdTwLinked',null); if(!tok) return;
@@ -4015,7 +4048,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     try{ window.parent.postMessage({cd:'lobby',known:!!pts.known,rubies:pts.rubies|0,name:acc&&!isGuest()?String(me||''):'',twitch:!twitchNeeded()},location.origin); }catch(e){} }
   function lobbyGo(){ var ac=document.querySelector('.stabs [data-side=account]'); if(ac) ac.hidden=false; lobbyTab(lobbyWant,lobbyCard); drawTop();
     /* &allowbot (the play page's "Allow the bot"): to Twitch even when signed in, so the streamer grants the bot's app */
-    if(lobbyConnect&&(lobbyBot||twitchNeeded()&&!tw.tok)) twConnect(); }
+    if(lobbyConnect&&(lobbyBot||twitchNeeded()&&!tw.tok)) twConnect(null,lobbyBot?'bot':undefined); }
   if(LOBBY){
     window.addEventListener('message',function(e){ if(e.origin!==location.origin||e.source!==window.parent) return; var d=e.data||{};
       if(d.cd==='tab'){ lobbyTab(String(d.tab||''),String(d.card||'').slice(0,200)); myPoints(); }

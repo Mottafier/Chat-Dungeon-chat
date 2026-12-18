@@ -193,11 +193,14 @@
   var twClient='cu4ztzvpizrtunp4lzxpj4iyyautp2';
   rpc('twitch_app',{}).then(function(c){ if(typeof c==='string'&&/^[a-z0-9]{20,40}$/.test(c)) twClient=c; }).catch(function(){});
   var twDone='', twWin=null, twGot=false;
-  /* (scope: channel:bot only since 2026-12-16, Mott "trim the scary sign in"; chat true = also typing in Twitch chat
-     from the site's own chat box, chat:read chat:edit, asked only from that box) */
+  /* (2026-12-18, Mott: minimum permissions) a sign-in asks Twitch for nothing; chat 'chat' / 'emotes' / 'bot' adds its one
+     permission, and the ones this browser's token already has go along again. Same as 404.html twScopes(). */
+  function twScopes(need){ var held=String(load('cdTwScopes')||'').split(' '), keep=['user:write:chat','user:read:emotes']; if(load('cdStreamer')==='1') keep.push('channel:bot');
+    var want={chat:'user:write:chat user:read:emotes',emotes:'user:write:chat user:read:emotes',bot:'channel:bot'}[need]||'', out=[];
+    want.split(' ').concat(held.filter(function(x){ return keep.indexOf(x)>=0; })).forEach(function(x){ if(x&&out.indexOf(x)<0) out.push(x); }); return out.join(' '); }
   function signIn(chat){ var st=''; try{ var a=new Uint8Array(16); crypto.getRandomValues(a); st=[].map.call(a,function(b){ return ('0'+b.toString(16)).slice(-2); }).join(''); }catch(e){ st=String(Math.random()).slice(2)+Date.now(); }
     var red=/(^|\.)chatdungeon\.io$/.test(location.hostname)?'https://chatdungeon.io':location.origin;
-    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(chat===true?'chat:read chat:edit user:read:emotes channel:bot':'channel:bot')+'&state='+st+'&force_verify=false';
+    var url='https://id.twitch.tv/oauth2/authorize?client_id='+encodeURIComponent(twClient)+'&redirect_uri='+encodeURIComponent(red)+'&response_type=token&scope='+encodeURIComponent(twScopes(chat===true?'chat':chat==='emotes'||chat==='bot'?chat:''))+'&state='+st+'&force_verify=false';
     var w=Math.min(520,screen.availWidth), h=Math.min(760,screen.availHeight), x=Math.round((screen.availWidth-w)/2), y=Math.round((screen.availHeight-h)/2);
     save('cdTwState',st); save('cdTwBack','/'); save('cdTwPopup','1');
     try{ document.exitPointerLock(); }catch(e){}

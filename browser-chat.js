@@ -587,7 +587,9 @@
     ]).then(function(a){
       var j = a[0], app = a[1]; if(grantFor !== ch || !j) return;
       if(String(j.login || '').toLowerCase() !== ch) return;   /* (not the streamer's own sign-in: nothing to say) */
+      try{ localStorage.setItem('cdStreamer', '1'); }catch(e){}   /* (404.html/topbar.js twScopes: this browser streams, so later sign-ins keep channel:bot) */
       grantOk = String(j.client_id || '') === app && (j.scopes || []).indexOf('channel:bot') >= 0;
+      if(!grantOk) botTell('grant');   /* (2026-12-18: sign-ins no longer ask for channel:bot, so a streamer is offered "Allow the bot" at once; a bot that is a mod there posts anyway and 'ok' takes the note away) */
       log(grantOk ? 'this sign-in lets the bot post in #' + ch : 'this sign-in does not let the bot post in #' + ch +
           ' (made for app ' + j.client_id + ', scopes ' + (j.scopes || []).join(' ') + '): it can still post if it is a mod there');
     });
