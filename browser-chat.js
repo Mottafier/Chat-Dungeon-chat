@@ -641,10 +641,16 @@
       return false;
     });
   }
-  function banner(kind, seconds, gun, noChat, round){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(round && round !== 'chat') m.round = round; if(gun) m.gun = true; else phase(kind, seconds); return ask(m); }
+  function banner(kind, seconds, gun, noChat, round){ var m = { type: 'pool_window', kind: kind, nextSpawn: seconds || 0 }; if(noChat) m.noChat = noChat; if(round && round !== 'chat') m.round = round; if(gun) m.gun = true; else phase(kind, seconds, round || 'chat'); return ask(m); }
   /* the enemy roulette's phase in the streamer's website room (creations.sql roulette_window): the Prompts tab says
      "Roulette is open. Tap one to enter." and counts down */
-  function phase(kind, seconds){ var k = keyNow(); if(!k || !room) return; rpc('roulette_window', { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 }).catch(function(){}); }
+  /* round: a special round's type (the website's "Type your enemy" box shows in a web round). A database from before
+     the roulette types has no q_round: then it's told the phase alone. */
+  var phaseRound = 'chat';
+  function phase(kind, seconds, round){ var k = keyNow(); if(!k || !room) return; if(round) phaseRound = round;
+    var a = { stream_key: k, q_phase: kind === 'warn' || kind === 'open' ? kind : 'closed', q_seconds: kind === 'warn' || kind === 'open' ? (seconds | 0) : 0 };
+    if(phaseRound === 'chat' || a.q_phase === 'closed'){ rpc('roulette_window', a).catch(function(){}); return; }
+    rpc('roulette_window', Object.assign({ q_round: phaseRound }, a)).then(function(r){ if(r === null) return rpc('roulette_window', a); }).catch(function(){}); }
 
   /* ---- the timer roulette (chat.py timer_ticker + pool_window, keep in step) ----
      TIMER s of calm (no chat enemy being built, no locked fight: the game's "building"), then the bot's heads-up and the
@@ -1182,6 +1188,17 @@
   CD.batchStats = function(){ return { queued: batchQ.length, lost: batchLost, on: !!gs.batch }; };   /* (the flood test) */
 
   /* one chat line (Twitch, or a website line in the streamer's room) into the game; ideas wait for the next window */
+  /* A website entry is sent twice by the site (Mott 2026-12-18): as a website line (send_chat: what makes it count in a
+     website round, as it can only come from someone signed in on chatdungeon.io) and as the viewer's own Twitch chat
+     line (so chat sees it). The game gets it ONCE: whichever comes first goes in, the other only marks it. A Twitch line
+     that came first is marked web when its website twin arrives ("web_mark"); a Twitch twin after the website line is
+     dropped. Same sender, same words (winKey), within TWIN_MS. Nothing is read: plain text matching. */
+  var TWIN_MS = 90000, twins = { tw: {}, web: {} };
+  function twinKey(login, text){ return String(login || '').toLowerCase() + '|' + winKey(text); }
+  function twinSeen(side, key){ var t = twins[side][key]; return t && Date.now() - t.at < TWIN_MS ? t : null; }
+  function twinNote(side, key, v){ var m = twins[side], now = Date.now(); v.at = now; m[key] = v;
+    var ks = Object.keys(m); if(ks.length > 300) ks.forEach(function(k){ if(now - m[k].at >= TWIN_MS) delete m[k]; }); }
+  CD._twins = twins;
   /* meta: what kind of line it is for the roulette types, from Twitch's own tags or where it came from, never read:
      {sub: a subscriber, bits: bits cheered in this line, web: sent on chatdungeon.io}. The game gets them too (its box
      shows only the lines that enter the round, a sub star, the bits). */
@@ -1383,7 +1400,14 @@
       }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
       noteChatter(user, 'web');
+      var tk = twinKey(user, text), tw = twinSeen('tw', tk);
+      for(var tw8 = 0; tw && !tw.id && tw8 < 12; tw8++) await sleep(250);   /* (its Twitch twin is still on its way into the game) */
+      if(tw && tw.id){ delete twins.tw[tk]; twinNote('web', tk, { id: tw.id });   /* (its Twitch twin is in already: that line is a website entry) */
+        pool.forEach(function(x){ if(x.id === tw.id) x.web = true; });
+        if(tw.id) ask({ type: 'web_mark', id: tw.id });
+        answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
       var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
+      if(said && said.ok) twinNote('web', tk, { id: said.id | 0 });
       answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
     }
     if(answers.length) rpc('browser_answer_requests', { stream_key: k, rows: answers });
@@ -1507,7 +1531,10 @@
     var sub = /(^|,)(subscriber|founder)\//.test(tags.badges || '') || (!shared && tags.subscriber === '1');
     if(sub) subSeenAt = Date.now();
     var meta = { sub: sub, bits: shared ? 0 : Math.max(0, parseInt(tags.bits, 10) || 0), web: tags['cd-test'] === '1' && tags['cd-web'] === '1' };
-    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login, meta);   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
+    var tk = shared ? '' : twinKey(login, said);
+    if(tk && twinSeen('web', tk)){ delete twins.web[tk]; log('a website entry\'s Twitch twin from ' + who + ': already in'); return; }
+    var twIn = tk ? { id: 0 } : null; if(twIn) twinNote('tw', tk, twIn);
+    heard(tags['display-name'] || login, tags.color || '', badgeList(shared ? tags['source-badges'] : tags.badges, shared ? tags['source-room-id'] : tags['room-id']), text, tags.emotes, !!tags['reply-parent-msg-id'], false, tags['cd-test'] === '1', login, meta).then(function(r){ if(twIn && r && r.id) twIn.id = r.id | 0; });   /* (cd-test: the PC's F3 test chat and phone page, never saved online) */
   };
   /* Twitch's notices (chat.py twitch_chat, keep in step): a raid (USERNOTICE msg-id=raid) drops the raiding party in
      (World/RaidParty.cs); a viewer leaving (PART) is never picked by the portal. Tags are IRC-escaped. */

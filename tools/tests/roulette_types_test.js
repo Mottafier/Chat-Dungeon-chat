@@ -13,12 +13,15 @@ const fastTimeout = (f, ms, ...a) => setTimeout(f, Math.max(0, (ms || 0) / SPEED
 const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPEED), ...a);
 const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
 
-const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], auctions: [], draws: [] };
+const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], auctions: [], draws: [], marks: [] };
 const lineOf = {}, textOf = {};
 // what each window sends: [fake ms into the window, tags, login, text]
 const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
 const scenes = {
-  3: [[1500, T({}), 'twitchguy', 'a giant robot dragon from twitch'], [2500, T({ 'cd-test': '1', 'cd-web': '1' }), 'siteguy', 'a website goblin with a laptop']],
+  // siteguy enters on the website: the site sends it as a website line AND as his own Twitch line (the Twitch twin comes
+  // first here); the game must get it once, and it counts as a website entry
+  3: [[1500, T({}), 'twitchguy', 'a giant robot dragon from twitch'], [2500, T({}), 'siteguy', 'a website goblin with a laptop'], [2600, 'site', 'siteguy', 'a website goblin with a laptop'],
+      [3500, 'site', 'webonly', 'a laptop gremlin from the site'], [8000, T({}), 'webonly', 'a laptop gremlin from the site']],   // (website line first, then its Twitch twin)
   6: [[1500, T({}), 'plainguy', 'a plain skeleton that is not a sub'], [2500, T({ badges: 'subscriber/12' }), 'subguy', 'a subscriber slime king']],
   9: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 a toaster that screams'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],
       [6000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],                 // bob: 60 + 60 = 120, but cheers never add up
@@ -27,7 +30,10 @@ const scenes = {
       [27000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse']],                    // a late cheer: clock back to 15 s
   12: [[1500, T({}), 'twitchguy', 'a twitch idea in a website round']],                 // nobody on the website: no enemy
 };
-function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
+const siteQ = []; let siteId = 0;
+function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => {
+  if (tags === 'site') siteQ.push({ id: ++siteId, chatter: login, text, paid_action: '' });
+  else win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text); })); }
 function onWindow(kind, round) {
   if (kind === 'open') { game.windows.push({ n: game.windows.length + 1, round: round || 'chat', opened: fakeNow() }); say(game.windows.length); }
   if (kind === 'closed') { const w = game.windows[game.windows.length - 1]; if (w && !w.closed) w.closed = fakeNow(); }
@@ -45,6 +51,8 @@ function cloud(url, opt) {
     return reply({ ok: true, results: body.lines.map((_, i) => ({ n: i + 1, kind: 'thing', character: '' })) }, true, 500);
   }
   if (url.includes('/functions/v1/design-enemy') && body.action === 'design') return reply({ ok: true, design: { name: 'Thing', parts: [{ shape: 'box' }] }, creation_id: 1 }, true, 1000);
+  if (rpc === 'browser_room') return reply('ROOM');
+  if (rpc === 'browser_take_requests') return reply(siteQ.splice(0, 20));
   if (rpc) return reply(null);
   return reply({});
 }
@@ -58,6 +66,7 @@ const win = {
     const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: false };
     if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; textOf[r.id] = m; }
     if (m.type === 'pool_window') onWindow(m.kind, m.round);
+    if (m.type === 'web_mark') game.marks.push(m.id);
     if (m.type === 'auction') game.auctions.push({ window: game.windows.length, left: m.left, rows: m.rows });
     if (m.type === 'pool_draw') game.draws.push({ window: game.windows.length, round: m.round || 'chat', at: fakeNow() });
     if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
@@ -84,7 +93,10 @@ const timer = setInterval(() => {
   check('rounds go chat, chat, web, chat, chat, sub, chat, chat, bits, chat, chat, web',
     game.windows.slice(0, 12).map((w) => w.round).join(',') === 'chat,chat,web,chat,chat,sub,chat,chat,bits,chat,chat,web');
   check('web round is open 60 s', Math.abs(W(3).closed - W(3).opened - 60000) < 2500);
-  check('web round: only the website line is read and wins', R(3).length === 1 && R(3)[0].lines.length === 1 && /website goblin/.test(R(3)[0].lines[0]) && B(3).length === 1 && B(3)[0].round === 'web');
+  check('web round: only the two website entries are read', R(3).length === 1 && R(3)[0].lines.length === 2 && R(3)[0].lines.every((l) => /website goblin|laptop gremlin/.test(l)) && B(3).length === 1 && B(3)[0].round === 'web');
+  const inGame = (t) => Object.values(textOf).filter((m) => m.text === t).length;
+  check('a website entry sent twice (website + Twitch) reaches the game once, either order', inGame('a website goblin with a laptop') === 1 && inGame('a laptop gremlin from the site') === 1);
+  check('the Twitch twin that came first is marked web for the game (' + game.marks.length + ')', game.marks.length === 1);
   check('sub round: only the sub line is read and wins', R(6).length === 1 && R(6)[0].lines.length === 1 && /slime king/.test(R(6)[0].lines[0]) && B(6).length === 1 && B(6)[0].user === 'subguy');
   check('the game is told who is a sub / cheered bits', Object.values(textOf).some((m) => m.sub && m.user === 'subguy') && Object.values(textOf).some((m) => m.bits === 100));
   const a = game.auctions.filter((x) => x.window === 9);
