@@ -3162,7 +3162,9 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     d.innerHTML=h+ocLineHtml(tags,login,text,mine,act);
     ocStack(d); d.oc={id:tags.id||'',login:login,name:tags['display-name']||login,text:text};
     if(tags.id&&rx.m[tags.id]) rxDraw(d);
-    ocSeen(login,tags['display-name']||login); ocAdd(d); return d; }
+    ocSeen(login,tags['display-name']||login); ocAdd(d);
+    try{ if(window.CDX&&typeof window.CDX.onChatMsg==='function') window.CDX.onChatMsg(d,login,text,tags.color||''); }catch(e){}   /* (webround.js: website entries in their chatbox look) */
+    return d; }
   /* subs, gifts, raids, announcements, Bits badge tiers ... : Twitch's own wording (system-msg), as a card like Twitch's */
   var OCPT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 6a4 4 0 014 4h-2a2 2 0 00-2-2V6z"/><path fill="currentColor" fill-rule="evenodd" d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm2 0a6 6 0 1112 0 6 6 0 01-12 0z" clip-rule="evenodd"/></svg>';
   var OCBT='<svg class="oico" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M3 12l7-10 7 10-7 6-7-6zm2.5-.4L10 15.4l4.5-3.8L10 5.2l-4.5 6.4z"/></svg>';
@@ -4083,7 +4085,16 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       var inp=$('otext'), f=$('osend');
       if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
       if(!code||!me) return false;
-      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); }};
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); },
+    /* for webround.js (the website roulette's "Type your enemy" box, Mott 2026-12-18): an entry goes in as a website line
+       (send_chat: that is what makes it count) AND, when this viewer's Twitch chat is connected here, as their own Twitch
+       chat line too, so chat sees it (the game takes it once). -> a promise of true/false */
+    enter:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500); if(!t||!code||!me||isGuest()) return Promise.resolve(false);
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){
+        var inp=$('otext'), f=$('osend'); if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); }
+        return true; },function(){ return false; }); },
+    twChat:function(ev){ twConnect(ev||true,true); },   /* (Continue with Twitch: the chat sign-in, so the viewer can chat here after) */
+    get twLogin(){ return tw.login||''; }, get twChatOn(){ return !!(tw.tok&&tw.chat); }, onChatMsg:null };
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
   setTimeout(meterPoll,1500);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) meterPoll(); });
@@ -4583,6 +4594,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/custom.js?v=30"></script>
 <script defer src="/cards.js?v=27"></script>
 <script defer src="/prompts.js?v=38"></script>
+<script defer src="/webround.js?v=1"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=25"></script>
 <script defer src="/inv.js?v=8"></script>
