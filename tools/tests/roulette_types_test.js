@@ -1,5 +1,6 @@
 // Roulette types (Mott 2026-12-18): sub roulette, bit auction, website roulette. About one roulette in three is special,
-// the types taking turns (web, sub, bits). Checks who can enter each, that the auction's biggest SINGLE cheer wins (cheers
+// always in the order sub, bits, web (Mott: the sub roulette and the bit auction come before the website roulette),
+// and a type the channel can't have plays as a chat roulette in its turn. Checks who can enter each, that the auction's biggest SINGLE cheer wins (cheers
 // never add up), that a cheer puts the clock back to 15 s, and that a special round nobody enters makes no enemy and the
 // next roulette comes sooner. Runs the real browser-chat.js against a made-up cloud and game on a sped-up clock:
 //   node tools/tests/roulette_types_test.js [path to browser-chat.js]
@@ -20,15 +21,15 @@ const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
 const scenes = {
   // siteguy enters on the website: the site sends it as a website line AND as his own Twitch line (the Twitch twin comes
   // first here); the game must get it once, and it counts as a website entry
-  3: [[1500, T({}), 'twitchguy', 'a giant robot dragon from twitch'], [2500, T({}), 'siteguy', 'a website goblin with a laptop'], [2600, 'site', 'siteguy', 'a website goblin with a laptop'],
+  9: [[1500, T({}), 'twitchguy', 'a giant robot dragon from twitch'], [2500, T({}), 'siteguy', 'a website goblin with a laptop'], [2600, 'site', 'siteguy', 'a website goblin with a laptop'],
       [3500, 'site', 'webonly', 'a laptop gremlin from the site'], [8000, T({}), 'webonly', 'a laptop gremlin from the site']],   // (website line first, then its Twitch twin)
-  6: [[1500, T({}), 'plainguy', 'a plain skeleton that is not a sub'], [2500, T({ badges: 'subscriber/12' }), 'subguy', 'a subscriber slime king']],
-  9: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 a toaster that screams'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],
+  3: [[1500, T({}), 'plainguy', 'a plain skeleton that is not a sub'], [2500, T({ badges: 'subscriber/12' }), 'subguy', 'a subscriber slime king']],
+  6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 a toaster that screams'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],
       [6000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],                 // bob: 60 + 60 = 120, but cheers never add up
       [8000, T({ bits: '500', 'source-room-id': '2' }), 'carol', 'Cheer500 a shared chat whale'],  // another channel's cheer: not a bid
       [9000, T({}), 'dave', 'a free idea with no bits'],
       [27000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse']],                    // a late cheer: clock back to 15 s
-  12: [[1500, T({}), 'twitchguy', 'a twitch idea in a website round']],                 // nobody on the website: no enemy
+  12: [[1500, T({}), 'twitchguy', 'a plain idea in a sub round']],                      // no subscriber enters: no enemy
 };
 const siteQ = []; let siteId = 0;
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => {
@@ -90,31 +91,37 @@ const timer = setInterval(() => {
   clearInterval(timer);
   const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   const W = (n) => game.windows[n - 1] || {}, B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n);
-  check('rounds go chat, chat, web, chat, chat, sub, chat, chat, bits, chat, chat, web',
-    game.windows.slice(0, 12).map((w) => w.round).join(',') === 'chat,chat,web,chat,chat,sub,chat,chat,bits,chat,chat,web');
-  check('web round is open 60 s', Math.abs(W(3).closed - W(3).opened - 60000) < 2500);
-  check('web round: only the two website entries are read', R(3).length === 1 && R(3)[0].lines.length === 2 && R(3)[0].lines.every((l) => /website goblin|laptop gremlin/.test(l)) && B(3).length === 1 && B(3)[0].round === 'web');
+  check('rounds go chat, chat, sub, chat, chat, bits, chat, chat, web, chat, chat, sub',
+    game.windows.slice(0, 12).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,sub');
+  check('web round is open 60 s', Math.abs(W(9).closed - W(9).opened - 60000) < 2500);
+  check('web round: only the two website entries are read', R(9).length === 1 && R(9)[0].lines.length === 2 && R(9)[0].lines.every((l) => /website goblin|laptop gremlin/.test(l)) && B(9).length === 1 && B(9)[0].round === 'web');
   const inGame = (t) => Object.values(textOf).filter((m) => m.text === t).length;
   check('a website entry sent twice (website + Twitch) reaches the game once, either order', inGame('a website goblin with a laptop') === 1 && inGame('a laptop gremlin from the site') === 1);
   check('the Twitch twin that came first is marked web for the game (' + game.marks.length + ')', game.marks.length === 1);
-  check('sub round: only the sub line is read and wins', R(6).length === 1 && R(6)[0].lines.length === 1 && /slime king/.test(R(6)[0].lines[0]) && B(6).length === 1 && B(6)[0].user === 'subguy');
+  check('sub round: only the sub line is read and wins', R(3).length === 1 && R(3)[0].lines.length === 1 && /slime king/.test(R(3)[0].lines[0]) && B(3).length === 1 && B(3)[0].user === 'subguy');
   check('the game is told who is a sub / cheered bits', Object.values(textOf).some((m) => m.sub && m.user === 'subguy') && Object.values(textOf).some((m) => m.bits === 100));
-  const a = game.auctions.filter((x) => x.window === 9);
+  const a = game.auctions.filter((x) => x.window === 6);
   check('auction: the game gets the top bids as cheers come', a.length >= 4 && a[a.length - 1].rows[0].user === 'alice' && a[a.length - 1].rows[0].bits === 100);
   check('auction: bob\'s two 60s never add up (one 60 bid)', a.every((x) => x.rows.every((r) => r.user !== 'bob' || r.bits === 60)));
   check('auction: another channel\'s Shared Chat cheer is no bid', a.every((x) => x.rows.every((r) => r.user !== 'carol')));
   const late = a.find((x) => x.rows.some((r) => r.user === 'erin'));
   check('auction: a cheer with 3 s left puts the clock back to 15 s', late && late.left === 15);
-  check('auction: runs 27 s + 15 s, not 30 s', Math.abs(W(9).closed - W(9).opened - 42000) < 2500);
-  check('auction: cheermotes never reach the reader, and the free line never is read', R(9).length === 1 && R(9)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(9)[0].lines.some((l) => /free idea/.test(l)));
-  check('auction: the biggest single cheer wins, carrying its bits', B(9).length === 1 && B(9)[0].user === 'alice' && B(9)[0].bits === 100 && B(9)[0].round === 'bits');
+  check('auction: runs 27 s + 15 s, not 30 s', Math.abs(W(6).closed - W(6).opened - 42000) < 2500);
+  check('auction: cheermotes never reach the reader, and the free line never is read', R(6).length === 1 && R(6)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(6)[0].lines.some((l) => /free idea/.test(l)));
+  check('auction: the biggest single cheer wins, carrying its bits', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100 && B(6)[0].round === 'bits');
   const d12 = game.draws.find((x) => x.window === 12);
-  check('empty web round: no read, no enemy, an empty draw', !R(12).length && !B(12).length && d12 && d12.round === 'web');
-  check('empty web round: the next roulette comes soon (no 45 s wait)', d12 && W(13).opened - d12.at < 15000);
+  check('empty sub round: no read, no enemy, an empty draw', !R(12).length && !B(12).length && d12 && d12.round === 'sub');
+  check('empty sub round: the next roulette comes soon (no 45 s wait)', d12 && W(13).opened - d12.at < 15000);
   // a channel that can't have subs or bits never gets those rounds
   win.CDChat._types.set({ paid: false });
   const kinds = new Set(); for (let i = 0; i < 30; i++) kinds.add(win.CDChat._types.nextType());
   check('no subs or bits on the channel: only chat and web rounds', !kinds.has('sub') && !kinds.has('bits') && kinds.has('web'));
+  // ...and its sub and bits turns play as chat roulettes: the website roulette still only comes on every 9th
+  win.CDChat._types.set({ paid: false, rounds: 0 });
+  const seq = []; for (let i = 0; i < 18; i++) seq.push(win.CDChat._types.nextType());
+  check('no subs or bits: web only on the 9th and 18th roulette', seq.map((t, i) => (t === 'web' ? i + 1 : 0)).filter(Boolean).join(',') === '9,18' && seq.every((t) => t === 'chat' || t === 'web'));
+  // the count is kept for the stream (a page reload carries on where it was)
+  check('the roulette count is kept for the channel', /"n":18/.test(store['cdRounds:tester'] || ''));
   check('cheermotes come out', win.CDChat._types.noCheermotes('Cheer100 a big Kappa50 dog') === 'a big dog');
   let bad = 0;
   for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }
