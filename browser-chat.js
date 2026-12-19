@@ -50,7 +50,7 @@
     return lines;
   }
   var offUntil = 0, keyAsked = 0, botSeenAt = 0, pausedAt = 0, gap = 5 /* (time between roulettes: fixed, no setting) */, TAB = Math.random().toString(36).slice(2);
-  window.addEventListener('pagehide', function(){ reportFlush(true); closeRoom(true); letGo(); });
+  window.addEventListener('pagehide', function(){ reportFlush(true); logFlush(true); closeRoom(true); letGo(); });
   var bridgeUp = false;   /* the game build takes lines from the page (it says "bridge" as it starts: older builds never do) */
   window.addEventListener('cdgame', function(e){ if(e.detail && e.detail.what === 'bridge') bridgeUp = true; });
 
@@ -141,6 +141,65 @@
     reportAt = Date.now();
     rpc('roulette_report', { stream_key: k, rows: reports.splice(0, 20) }, keep);
   }
+  /* ---- the roulette round log (2026-12-19, Mott after ultradan_'s stream, a bit auction nobody could look into: "can you
+     add logging to these new roulettes so you can actually see this stuff?"). ONE row per roulette round (chat, sub, bits,
+     web and the clown's gun roulette) and one per printer job, sent with the stream key every ~10 s (creations.sql
+     roulette_log -> private.roulette_rounds; the Owner Dashboard's Errors tab lists them under its reports). A round's row:
+     its type and number, when it opened, closed and ended, how many lines were heard, every entry that was read or bid
+     (chatter, the line as sent, the words the reader got, bits / sub / web), the reader's kind for each and why each one
+     lost, the winner and how it won (the auction's top bid, a weighted pick with each idea's odds), and what came of it
+     (spawned with its design's name and creation, reused, dropped by a death or a new run, the game refusing it, the design
+     failing). Only the round's own entries (ROUND_ENTRIES at most), never the rest of chat. Every row is also printed to
+     the console ("[chat] round {...}", "[chat] print {...}"), which the PC host writes to host.log. A database without
+     roulette_log (before Update Online) answers 404: the page keeps its rows and tries again 10 minutes later. */
+  var ROUND_ENTRIES = 40, ROUND_ROWS_MAX = 60, logRows = [], logSent = 0, logOffUntil = 0, cur = null;
+  var LOG_VERSION = '2026-12-19', pageBuild = '';
+  try{ fetch('play/play.json', { cache: 'no-store' }).then(function(r){ return r && r.ok ? r.json() : null; })
+    .then(function(j){ var m = j && /[?&]v=([0-9a-f]+)/.exec(String(j.codeUrl || '')); if(m) pageBuild = m[1]; }, function(){}); }catch(e){}
+  function roundBegin(type, n){
+    if(cur) roundEnd('cut_short');
+    cur = { type: type, n: n | 0, opened: Date.now(), entries: [], byId: {}, more: 0 };
+  }
+  function roundEntry(l, o){
+    if(!cur || !l) return;
+    var e = cur.byId[l.id];
+    if(!e){ if(cur.entries.length >= ROUND_ENTRIES){ cur.more++; return; }
+      e = { id: l.id | 0, user: String(l.login || l.user || '').slice(0, 25), text: String(l.shown || l.words || '').slice(0, 300) };
+      if(l.words !== undefined && l.words !== l.shown) e.words = String(l.words).slice(0, 300);
+      if(l.bits) e.bits = l.bits | 0; if(l.sub) e.sub = 1; if(l.web) e.web = 1; if(l.test) e.test = 1;
+      cur.byId[l.id] = e; cur.entries.push(e); }
+    if(o) Object.keys(o).forEach(function(k){ if(o[k] !== undefined && o[k] !== '') e[k] = typeof o[k] === 'string' ? o[k].slice(0, 200) : o[k]; });
+  }
+  function roundSet(o){ if(cur) Object.keys(o).forEach(function(k){ if(o[k] !== undefined) cur[k] = o[k]; }); }
+  function roundEnd(outcome, o){
+    if(!cur) return;
+    var c = cur; cur = null;
+    if(o) Object.keys(o).forEach(function(k){ if(o[k] !== undefined) c[k] = o[k]; });
+    var row = { type: c.type, n: c.n, outcome: c.outcome || outcome, opened: c.opened, ended: Date.now(), entries: c.entries };
+    ['closed', 'heard', 'read', 'readError', 'more', 'winner', 'how', 'odds', 'design', 'creation', 'reused', 'error', 'owner', 'game'].forEach(function(k){
+      if(c[k] !== undefined && c[k] !== '' && c[k] !== 0) row[k] = c[k]; });
+    logRow('round', row);
+  }
+  function logRow(kind, data){
+    data.v = LOG_VERSION; if(pageBuild) data.build = pageBuild;
+    try{ log(kind + ' ' + JSON.stringify(data)); }catch(e){}
+    logRows.push({ kind: kind, ms: Date.now(), data: data });
+    if(logRows.length > ROUND_ROWS_MAX) logRows.splice(0, logRows.length - ROUND_ROWS_MAX);
+  }
+  function logFlush(keep){
+    var now = Date.now();
+    if(!logRows.length || now < logOffUntil || (!keep && now - logSent < 10000)) return;
+    var k = keyNow(); if(!k) return;
+    logSent = now;
+    var rows = logRows.splice(0, 10);
+    try{
+      fetch(cfg.url + '/rest/v1/rpc/roulette_log', { method: 'POST', headers: headers(), body: JSON.stringify({ stream_key: k, rows: rows }), keepalive: !!keep })
+        .then(function(r){ if(r.status === 404){ logOffUntil = Date.now() + 600000; logRows = rows.concat(logRows).slice(-ROUND_ROWS_MAX);
+          log('roulette_log: the database has no round log yet (Update Online): kept, trying again in 10 minutes'); }
+          else if(!r.ok) log('roulette_log: ' + r.status); }, function(){});
+    }catch(e){}
+  }
+  CD._roundLog = { rows: function(){ return logRows.slice(); } };   /* (for the page's own checks) */
   function load(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
   function store(k, v){ try{ if(v) localStorage.setItem(k, v); else localStorage.removeItem(k); }catch(e){} }
   /* ---- chat code link (2026-12-16, Mott: link chat with no Twitch sign-in). The page's link popup (index.html) keeps
@@ -449,11 +508,20 @@
   async function printOne(p){
     var pid = p.id | 0, text = String(p.text || '').trim().slice(0, MAX_MESSAGE), user = String(p.user || '').trim().slice(0, 40), fresh = !!p.fresh;
     var run = gs.run, started = Date.now();
-    function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); return ask({ type: 'print_done', id: pid, kind: 'none', reason: why }, 10000); }
+    /* (the round log: one row per print, with what the game said to print_done: "printed", "No printer is waiting on that
+       print." (it jammed or was taken away meanwhile), the run gone...) */
+    var row = { id: pid, user: user.slice(0, 25), text: text.slice(0, 300) };
+    if(fresh) row.test = 1;
+    function printLog(outcome, a){ row.outcome = outcome; row.secs = Math.round((Date.now() - started) / 1000);
+      if(a !== undefined) row.game = a ? (a.ok ? 'ok' : 'refused') + (a.message ? ': ' + String(a.message).slice(0, 140) : '') : 'no answer';
+      logRow('print', row); return a; }
+    function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); row.jam = why;
+      return ask({ type: 'print_done', id: pid, kind: 'none', reason: why }, 10000).then(function(a){ return printLog('jammed', a); }); }
     var read = await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
-    if(gs.run !== run) return;
-    if(!read.ok) return jam("it couldn't read the chat");
+    if(gs.run !== run){ printLog('new_run'); return; }
+    if(!read.ok){ row.error = String(read.error || 'status ' + read.status).slice(0, 160); return jam("it couldn't read the chat"); }
     var kind = (PRINT_DESIGN_KIND[read.kind] || read.kind === 'junk') ? read.kind : 'junk';
+    row.kind = kind; row.power = read.power | 0; row.name = String(read.name || '').slice(0, 40);
     var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40), emoji: String(read.emoji || '').slice(0, 16) };
     log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
     if(kind !== 'junk'){
@@ -466,8 +534,9 @@
       var d = null;
       for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
         var r = await keyed('design-enemy', body, 150000);
-        if(gs.run !== run) return;
+        if(gs.run !== run){ printLog('new_run'); return; }
         d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+        if(!d) row.error = String(r.error || 'status ' + r.status).slice(0, 160); else { row.design = String(d.name || '').slice(0, 60); if(+r.reused > 0) row.reused = +r.reused; if(+r.creation_id > 0) row.creation = +r.creation_id; }
         if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
       }
       if(!d) return jam('the design failed');
@@ -476,6 +545,7 @@
       done.madeBy = d.madeBy || '';
     }
     var a = await ask(done, 10000);
+    printLog(kind === 'junk' ? 'junk' : 'printed', a);
     log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
   }
   /* ---- a website genie's wishes (chat.py genie_wish / grant_wish, keep in step): one quick read (the cloud's ask "genie":
@@ -853,13 +923,17 @@
     type = type || 'chat';
     if(type === 'bits') return readAuction(opened, run);
     var heardIn = windowSample(opened), lines = fairFew(heardIn.filter(function(l){ return entersType(l, type); }));
+    roundSet({ heard: heardIn.length });   /* (the window's sampled lines; the entries are those that enter this round and were read) */
+    lines.forEach(function(l){ roundEntry(l); });
     if(!lines.length){ log('window: nobody sent a line' + (type !== 'chat' ? ' that enters a ' + type + ' round (' + heardIn.length + ' other lines)' : ''));
-      if(type === 'chat') report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [] }; }
+      if(type === 'chat') report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [], empty: true }; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
+    roundSet({ read: r.ok ? 'ok' : 'failed', readError: r.ok ? undefined : String(r.error || 'status ' + r.status).slice(0, 160) });
     if(gs.run !== run) return { pick: null, others: [] };
-    var ideas = [], seen = {}, whys = [], drop = function(l, why){ ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
+    var ideas = [], seen = {}, whys = [], drop = function(l, why){ roundEntry(l, { lost: why }); ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
     (r.results || []).forEach(function(x){
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
+      roundEntry(l, { kind: String(x.kind || ''), reason: x.reason ? String(x.reason) : undefined, repeat: x.repeat ? 1 : undefined, character: x.character ? String(x.character) : undefined });
       if(x.kind !== 'none'){ l.hl = Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }   /* (chat.py grant: every read idea) */
       l.character = String(x.character || '');
       /* (a friendly thing, or an "ally" (one that fights for him), is a friendly idea: it spawns as a friend) */
@@ -889,6 +963,9 @@
     var best = fresh.reduce(function(m, i){ return Math.min(m, rank(i)); }, 9);
     var from = fresh.filter(function(i){ return rank(i) === best; });
     var won = weightedPick(from, function(i){ return i.line.user; }, function(i){ return i.friendly; }), pick = won ? won.line : null;
+    if(pick){ var st = winStreak(), cutW = gs.friends > 0 ? FRIEND_ODDS : 1;   /* (the log: each idea's odds in the draw, before this win is noted) */
+      roundSet({ winner: pick.id | 0, how: from.length > 1 ? 'random pick among ' + from.length + (best ? ' repeats' : ' new ideas') + ' by odds' : 'the only ' + (best ? 'repeat' : 'new idea'),
+        odds: from.map(function(i){ return { id: i.line.id | 0, w: +(oddsOf(i.line.user, st) * (cutW < 1 && i.friendly ? cutW : 1)).toFixed(3) }; }) }); }
     if(pick) pick.friendly = !!won.friendly;
     if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
     fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
@@ -901,31 +978,45 @@
       (pick ? ', picked "' + pick.words + '"' + (pick.friendly ? ' (a friend)' : '') : '') + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     return { pick: pick, others: shown.filter(function(l){ return l !== pick; }).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; }) };
   }
-  /* the bit auction's draw: its cheers, biggest single cheer first, one bid per chatter, read in the ONE call (the roulette
-     draw, as any window). The biggest bid that is an enemy idea wins: no random pick, no resting prompts and no repeat-
-     winner odds (they paid for it). The read failing never robs the top bid: it wins as it is. */
+  /* the bit auction's draw: its cheers, one bid per chatter (their biggest single cheer), biggest first. THE TOP BID ALWAYS
+     WINS (Mott 2026-12-19, after ultradan_'s stream, where the reader called the top cheer "not an enemy idea" and the second
+     bid won: "if you have the top cheer, you deserve your thing made no matter what. it can figure something out"): no
+     reader veto, no random pick, no resting prompts and no repeat-winner odds (they paid for it). The one read is of the
+     winning cheer only, for who it names, the orange key words and whether it asks for a friend (a cheer asking for one
+     to fight FOR the streamer comes out a friend, as in any roulette); whatever it says, the cheer is made. A cheer with
+     no words left once the cheermotes are out ("Cheer500") still wins: the designer gets a line that asks it to invent a
+     monster for that chatter. The designer's own content rules still apply to whatever is sent. */
+  var BARE_CHEER = 'a surprise monster of your own invention, sent by {user} who cheered {bits} bits to win the bit auction';
   async function readAuction(opened, run){
     windowSample(opened);   /* (the window's other lines don't enter: they're let go as lines past WINDOW_MAX are) */
     var none = { pick: null, others: [] }, all = topBids(cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }));
     cheers = [];
-    var lines = all.filter(function(c){ return letters(c.words) >= MIN_LETTERS; }).slice(0, READ_MAX);
-    all.forEach(function(c){ if(lines.indexOf(c) < 0) ask({ type: 'grant', id: c.id, kind: 'none', reason: letters(c.words) < MIN_LETTERS ? 'a cheer with no enemy idea in it' : 'a smaller bid' }); });
-    if(!lines.length){ log('auction: no cheer with an idea' + (all.length ? ' (' + all.length + ' cheers)' : ', nobody cheered')); return none; }
-    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
-    if(gs.run !== run) return none;
-    var got = {}, pick = null, drop = function(l, why){ ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
-    (r.results || []).forEach(function(x){ var l = lines[(x.n | 0) - 1]; if(l && !got[l.id]) got[l.id] = x; });
-    lines.forEach(function(l){
-      var x = got[l.id], idea = !r.ok || (x && (x.kind === 'thing' || x.kind === 'ally'));
-      if(idea && !pick){ pick = l; l.character = String((x && x.character) || ''); l.friendly = !!x && (x.kind === 'ally' || x.friendly === true);
-        l.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }
-      else drop(l, idea ? 'a bigger cheer won the auction' : ((x && x.reason) || 'not an enemy idea'));
-    });
-    if(!r.ok) report('read_failed', 'auction: reading ' + lines.length + ' cheers failed (' + (r.error || 'status ' + r.status) + '): the top bid wins as it is');
-    if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); }
-    log('auction: ' + lines.length + ' bids read' + (pick ? ', ' + pick.user + ' wins with ' + pick.bits + ' bits: "' + pick.words + '"' : ', none an enemy idea'));
-    return { pick: pick, others: lines.filter(function(l){ return l !== pick; }).slice(0, BOX_SHOWN - 1).map(function(l){ return { id: l.id, user: l.user, text: l.shown, bits: l.bits }; }) };
+    roundSet({ heard: all.length });
+    all.forEach(function(c, i){ roundEntry(c, { bid: i + 1 }); });
+    if(!all.length){ log('auction: nobody cheered'); return { pick: null, others: [], empty: true }; }
+    var pick = all[0], rest = all.slice(1);
+    rest.forEach(function(l){ roundEntry(l, { lost: 'a bigger cheer won the auction' }); ask({ type: 'grant', id: l.id, kind: 'none', reason: 'a bigger cheer won the auction' }); });
+    var bare = letters(pick.words) < MIN_LETTERS;
+    if(bare){ pick.words = BARE_CHEER.replace('{user}', pick.user || 'a viewer').replace('{bits}', String(pick.bits | 0)); pick.character = ''; pick.friendly = false; pick.hl = [];
+      roundEntry(pick, { words: pick.words }); }
+    else {
+      var r = await keyed('design-enemy', { action: 'read', lines: [pick.words.slice(0, 500)], made: made.slice(-MADE_MAX) }, 45000);
+      if(gs.run !== run) return none;
+      var x = (r.results || []).filter(function(y){ return (y.n | 0) === 1; })[0];
+      roundSet({ read: r.ok ? 'ok' : 'failed', readError: r.ok ? undefined : String(r.error || 'status ' + r.status).slice(0, 160) });
+      if(x) roundEntry(pick, { kind: String(x.kind || ''), reason: x.reason ? String(x.reason) : undefined, character: x.character ? String(x.character) : undefined });
+      pick.character = String((x && x.character) || '');
+      pick.friendly = !!x && (x.kind === 'ally' || ((x.kind === 'thing') && x.friendly === true));
+      pick.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(pick);
+      if(!r.ok) report('read_failed', 'auction: reading the top bid failed (' + (r.error || 'status ' + r.status) + '): it wins as it is');
+      if(x && x.kind !== 'thing' && x.kind !== 'ally') log('auction: the reader called the top bid ' + x.kind + (x.reason ? ' (' + x.reason + ')' : '') + ': it wins all the same');
+    }
+    roundSet({ winner: pick.id | 0, how: 'the top bid (' + (pick.bits | 0) + ' bits' + (bare ? ', no words: the designer invents one' : '') + ')' });
+    if(!pick.test) noteWin(pick.words); noteWinner(pick.user);
+    log('auction: ' + all.length + ' bids, ' + pick.user + ' wins with ' + pick.bits + ' bits: "' + pick.words + '"');
+    return { pick: pick, others: rest.slice(0, BOX_SHOWN - 1).map(function(l){ return { id: l.id, user: l.user, text: l.shown, bits: l.bits }; }) };
   }
+
   /* chat.py send_highlights: the reader's key words go orange on the winner card; only words really in the line, 5 at most,
      and only for a line of 20+ words (Mott 2026-11-17) */
   var HIGHLIGHT_MIN_WORDS = 20, HIGHLIGHT_MAX = 5;
@@ -950,30 +1041,34 @@
       if(b && b.stale) break;
       await sleep(2000);
     }
-    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn');
+    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn'); roundSet({ outcome: 'died_before_spawn' });
       if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); return; }
-    if(!began){ report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
+    if(!began){ roundSet({ outcome: stale(pick.id) ? 'new_run' : 'game_refused' }); report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
        is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
        the friend note, never saved) */
     /* (the body as the designer gets it, emote names out: prompt_won is told those same words, below) */
     var body = designBody({ action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test, friend: !!pick.friendly });
     var r = await keyed('design-enemy', body, 150000);
-    if(stale(pick.id) || gs.run !== run) return;
+    if(stale(pick.id) || gs.run !== run){ roundSet({ outcome: 'new_run', design: r.ok && r.design ? String(r.design.name || '').slice(0, 60) : undefined }); return; }
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
-    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn';
+    roundSet({ design: r.ok && r.design ? String(r.design.name || '').slice(0, 60) : undefined, creation: +r.creation_id > 0 ? +r.creation_id : undefined, reused: +r.reused > 0 ? +r.reused : undefined });
+    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn'; roundSet({ outcome: 'died_while_designed' });
       log('pick dropped: the streamer died while "' + pick.words + '" was designed' + (r.ok && r.design ? ' (the design is saved for next time)' : '')); }
     else if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       var won = pick.test ? null : await promptWon(pick, r.creation_id, body.text);
-      if(stale(pick.id) || gs.run !== run) return;
+      if(stale(pick.id) || gs.run !== run){ roundSet({ outcome: 'new_run' }); return; }
+      if(won && won.owner) roundSet({ owner: String(won.owner).slice(0, 25) });
       /* (own: the winner owns it. The game knows display names only, so it's told here, and a winner's own card never
          says "made by" themselves) */
       if(won && won.owner) g.prompt = { owner: won.owner, uses: won.uses | 0, look: won.look || null, first: !!won['new'],
         own: String(won.owner).toLowerCase() === String(pick.login || pick.user || '').toLowerCase() };
       log((r.reused ? 'reused #' + r.reused + ' for "' : 'designed "') + pick.words + '": ' + (r.design.name || '')); }
     else { g.kind = 'none'; g.reason = "Claude couldn't design it"; log('design failed for "' + pick.words + '": ' + (r.error || r.status));
+      roundSet({ outcome: 'design_failed', error: String(r.error || 'status ' + r.status).slice(0, 160) });
       report('design_failed', 'the pick could not be designed: ' + (r.error || 'status ' + r.status) + (r.reason ? ' (' + String(r.reason).slice(0, 120) + ')' : '')); }
-    await ask(g, 10000);
+    var a = await ask(g, 10000);
+    roundSet({ game: a ? (a.ok ? 'ok' : 'refused') + (a.message ? ': ' + String(a.message).slice(0, 140) : '') : 'no answer' });   /* (what the game said to the grant) */
   }
   /* a roulette winner spawned: one use of its prompt (creations.sql prompt_won; the first win of new words makes the
      winner its owner). -> {owner, uses, look, new} for the winner card, or null (no key, the database didn't answer).
@@ -1014,35 +1109,46 @@
     var req = gs.gun; gunDone = req; next = -2;
     log('GUN ROULETTE: the clown sold spin ' + req);
     var none = function(){ return ask({ type: 'pool_draw', ids: [], gun: true }); };
+    roundBegin('gun', req);
     var opened = await windowOpen(run, true);
-    if(gs.run !== run) return;
-    if(opened === null){ await none(); return; }
+    if(gs.run !== run){ roundEnd('new_run'); return; }
+    if(opened === null){ roundEnd('called_off'); await none(); return; }
+    roundSet({ closed: Date.now() });
     var lines = windowSample(opened);
-    if(!lines.length){ log('GUN ROULETTE: nobody sent a line'); report('no_lines', 'gun roulette: nobody sent a line; ' + lastGo); await none(); return; }
+    roundSet({ heard: lines.length }); lines.forEach(function(l){ roundEntry(l); });
+    if(!lines.length){ roundEnd('no_entries'); log('GUN ROULETTE: nobody sent a line'); report('no_lines', 'gun roulette: nobody sent a line; ' + lastGo); await none(); return; }
     var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), gun: true }, 45000);
-    if(gs.run !== run) return;
+    roundSet({ read: r.ok ? 'ok' : 'failed', readError: r.ok ? undefined : String(r.error || 'status ' + r.status).slice(0, 160) });
+    if(gs.run !== run){ roundEnd('new_run'); return; }
     var ideas = [], seen = {}, users = {};
     (r.results || []).forEach(function(x){
       var l = lines[(x.n | 0) - 1]; if(!l || seen[l.id]) return; seen[l.id] = 1;
       var u = l.user.toLowerCase();
+      roundEntry(l, { kind: String(x.kind || ''), reason: x.reason ? String(x.reason) : undefined });
       if(x.kind === 'weapon' && !users[u]){ users[u] = 1; l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push(l); }
-      else ask({ type: 'grant', id: l.id, kind: 'none', reason: x.kind === 'weapon' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea') });
+      else { var why = x.kind === 'weapon' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea'); roundEntry(l, { lost: why }); ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); }
     });
     log('GUN ROULETTE: ' + lines.length + ' lines read, ' + ideas.length + ' gun ideas' + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     if(!r.ok) report('read_failed', 'gun roulette: reading ' + lines.length + ' lines failed: ' + (r.error || 'status ' + r.status));
     else if(!ideas.length) report('no_ideas', 'gun roulette: ' + lines.length + ' lines read, no gun idea');
-    if(!ideas.length){ await none(); return; }
+    if(!ideas.length){ roundEnd('no_winner'); await none(); return; }
     var pick = ideas[Math.floor(Math.random() * ideas.length)];
+    ideas.forEach(function(l){ if(l !== pick) roundEntry(l, { lost: 'the roulette picked another gun' }); });
+    roundSet({ winner: pick.id | 0, how: ideas.length > 1 ? 'random pick among ' + ideas.length + ' gun ideas' : 'the only gun idea' });
     var others = ideas.filter(function(l){ return l !== pick; }).slice(-(BOX_SHOWN - 1)).map(function(l){ return { id: l.id, user: l.user, text: l.shown }; });
     highlight(pick);
     var b = await ask({ type: 'begin_loot', roulette: true, gun: true, id: pick.id, kind: 'weapon', user: pick.user, text: pick.shown, label: pick.words, options: others });
     if(!b || !b.ok){   /* (refused once is final: the game gives the lemons back) */
-      report('spawn_refused', 'gun roulette: the game would not take the gun pick');
+      roundEnd('game_refused'); report('spawn_refused', 'gun roulette: the game would not take the gun pick');
       ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't take a gun right now" }); return; }
     log('GUN ROULETTE: "' + pick.words + '" becomes the clown\'s gun');
+    var gunRound = cur; cur = null;   /* (the gun is designed while the enemy roulette goes on: its row is finished when the design lands) */
     /* designed while the enemy roulette goes on (Mott, 2026-12-08): nothing here waits for it */
     keyed('design-enemy', { action: 'design', kind: 'weapon', clown: true, text: pick.words, chatter: pick.user, source: 'roulette' }, 150000).then(function(d){
-      if(stale(pick.id) || gs.run !== run) return;
+      var mine = cur; cur = gunRound;
+      if(stale(pick.id) || gs.run !== run){ roundEnd('new_run'); cur = mine; return; }
+      roundSet({ design: d.ok && d.design ? String(d.design.name || '').slice(0, 60) : undefined, error: d.ok ? undefined : String(d.error || 'status ' + d.status).slice(0, 160) });
+      roundEnd(d.ok && d.design ? 'spawned' : 'design_failed'); cur = mine;
       var g = { type: 'grant', id: pick.id, kind: 'weapon', immediate: true, text: pick.words };
       if(d.ok && d.design){ g.weapon = d.design; g.madeBy = d.design.madeBy || ''; if(d.clownLine) g.clownLine = String(d.clownLine).slice(0, 140);
         log('designed the clown\'s gun "' + pick.words + '": ' + (d.design.name || '')); }
@@ -1090,19 +1196,23 @@
       if(gunWanted()){ await gunRoulette(run); continue; }
       var type = dead ? 'chat' : nextType();
       if(type !== 'chat') log('roulette: a ' + type + ' round');
+      if(dead) cur = null; else roundBegin(type, rounds);   /* (a window nobody is read in, not live, is not logged) */
       var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '', type);
-      if(gs.run !== run) continue;
-      if(opened === null){ if(gunWanted()) await callOff(); continue; }
+      if(gs.run !== run){ roundEnd('new_run'); continue; }
+      if(opened === null){ roundEnd(downs !== d ? 'died_in_window' : gunWanted() ? 'gun_roulette_first' : 'called_off'); if(gunWanted()) await callOff(); continue; }
+      roundSet({ closed: Date.now() });
       while(on && gs.building && gs.run === run && !gunWanted()) await sleep(250);
-      if(gunWanted()){ await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
+      if(gunWanted()){ roundEnd('gun_roulette_first'); await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
       var w = dead ? { pick: null } : await readWindow(opened, run, type);
-      if(gs.run !== run) continue;
+      if(gs.run !== run){ roundEnd('new_run'); continue; }
       if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read');
+        roundEnd('died_before_spawn');
         ask({ type: 'grant', id: w.pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); await ask({ type: 'pool_draw', ids: [] }); continue; }
-      if(!w.pick){ var nd = { type: 'pool_draw', ids: [] }; if(type !== 'chat') nd.round = type; await ask(nd);
+      if(!w.pick){ roundEnd(w.empty ? 'no_entries' : 'no_winner'); var nd = { type: 'pool_draw', ids: [] }; if(type !== 'chat') nd.round = type; await ask(nd);
         if(type === 'chat') await rest(QUIET * 1000, run); continue; }   /* (a special round nobody entered: the next comes sooner) */
       next = -2;
       await spawn(w.pick, w.others, run, d, type);
+      roundEnd('spawned');
       await sleep(2000);
       var giveUp = Date.now() + BUILD_WAIT * 1000;
       while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);   /* (the clown's spin doesn't wait for the spawn) */
@@ -1115,6 +1225,7 @@
       misses = r ? 0 : misses + 1;
       if(r) gs.open = true; else if(misses >= 4){ if(gs.open && readLock().tab === TAB) report('game_quiet', 'the game stopped answering the page (frozen, crashed, reloading or a tab in the background)'); gs.open = false; }
       if(readLock().tab === TAB) reportFlush();
+      logFlush();   /* (every tab sends its own rows: printers run in every tab) */
       if(readLock().tab === TAB) store(lockName(), JSON.stringify({ tab: TAB, at: Date.now() }));   /* (keeps the lock while busy) */
       setTimeout(pollLoop, 1000);
     });

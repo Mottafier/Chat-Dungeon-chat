@@ -1,0 +1,118 @@
+// The roulette round log and the bit auction's top bid (Mott 2026-12-19, after ultradan_'s stream: the reader called the
+// top cheer "not an enemy idea" and the second bid won, and nothing kept what had happened). Checks that the top bid wins
+// whatever the reader says (a chatty cheer, and a bare "Cheer500" with no words, which the designer gets a line to invent
+// from), that every round sends ONE row to roulette_log with its entries, the reader's kinds, the winner and how it won,
+// and what came of it, that a printer job sends a row with what the game said, and that a database without roulette_log
+// (404) keeps the rows. Runs the real browser-chat.js against a made-up cloud and game on a sped-up clock:
+//   node tools/tests/roulette_log_test.js [path to browser-chat.js]
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const file = process.argv[2] || path.join(__dirname, '..', '..', 'browser-chat.js');
+
+const SPEED = 60, realStart = Date.now();
+const fakeNow = () => realStart + (Date.now() - realStart) * SPEED;
+const fastTimeout = (f, ms, ...a) => setTimeout(f, Math.max(0, (ms || 0) / SPEED), ...a);
+const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPEED), ...a);
+const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
+
+const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], designs: [], logs: [], printDone: [], logCalls: 0 };
+const lineOf = {};
+const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
+const scenes = {
+  1: [[2000, T({}), 'plainguy', 'a skeleton with a trumpet'], [3000, T({}), 'other', 'lol']],
+  // the auction: alice's 100 is chatty (the reader calls it none), bob's 60 is a clean idea: alice must still win
+  6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 lol dio brando go go go'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife']],
+  // the second auction: carol's bare Cheer500 tops dave's 100 idea: carol wins, the designer gets a line to invent from
+  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 a wizard frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500']],
+};
+function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
+function onWindow(kind, round) {
+  if (kind === 'open') { game.windows.push({ n: game.windows.length + 1, round: round || 'chat', opened: fakeNow() }); say(game.windows.length); }
+}
+let logMissing = true;   // the first calls answer 404, as a database before Update Online would
+const listeners = {}, store = { 'cdStreamKey:tester': 'cd_test', cdTwTok: 'token' };
+const reply = (body, ok = true, delayMs = 0) => new Promise((res) => at(delayMs, () => res({ ok, status: ok ? 200 : 404, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) })));
+function cloud(url, opt) {
+  const body = opt && opt.body ? JSON.parse(opt.body) : {}, rpc = (/\/rpc\/(\w+)/.exec(url) || [])[1];
+  if (url.includes('oauth2/validate')) return reply({ client_id: 'cid', login: 'tester', scopes: [] });
+  if (url.includes('helix/streams')) return reply({ data: [{ id: 1, type: 'live' }] });
+  if (url.includes('helix/users')) return reply({ data: [{ id: '1', broadcaster_type: 'affiliate' }] });
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'read') {
+    game.reads.push({ window: game.windows.length, lines: body.lines.slice() });
+    return reply({ ok: true, results: body.lines.map((l, i) => ({ n: i + 1, kind: /lol/.test(l) ? 'none' : 'thing', reason: /lol/.test(l) ? 'just chatting' : undefined, character: '' })) }, true, 500);
+  }
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'design') { game.designs.push({ window: game.windows.length, text: body.text, kind: body.kind || 'enemy' });
+    return reply({ ok: true, design: { name: 'Thing', parts: [{ shape: 'box' }] }, creation_id: 77 }, true, 1000); }
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'print_read') return reply({ ok: true, kind: 'junk', power: 0, name: 'God', emoji: '' }, true, 300);
+  if (rpc === 'roulette_log') { game.logCalls++; if (logMissing) return reply({ message: 'Could not find the function' }, false, 0).then((r) => Object.assign(r, { status: 404 }));
+    body.rows.forEach((r) => game.logs.push(r)); return reply(body.rows.length); }
+  if (rpc === 'browser_room') return reply('ROOM');
+  if (rpc === 'browser_take_requests') return reply([]);
+  if (rpc) return reply(null);
+  return reply({});
+}
+const win = {
+  fetch: cloud, setTimeout: fastTimeout, clearTimeout, setInterval: fastInterval, clearInterval, AbortController, TextEncoder, URL,
+  console: { log: (...a) => { if (process.env.VERBOSE) console.log(...a); }, warn() {}, error: console.error },
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+  addEventListener: (n, f) => { (listeners[n] = listeners[n] || []).push(f); },
+  unityInstance: { SendMessage(o, f, json) {
+    const env = JSON.parse(json), m = JSON.parse(env.line);
+    const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: false };
+    if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; }
+    if (m.type === 'pool_window') onWindow(m.kind, m.round);
+    if (m.type === 'poll' && !game.printAsked) { game.printAsked = true; r.prints = [{ id: 9, text: 'God', user: 'skinnnydih', chatId: 4 }]; }
+    if (m.type === 'print_done') { game.printDone.push(m); r.message = 'No printer is waiting on that print.'; r.ok = false; }
+    if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
+    if (m.type === 'grant') game.grants.push({ window: lineOf[m.id], kind: m.kind, reason: m.reason || '' });
+    setTimeout(() => fire('cdbridge', { id: env.id, reply: JSON.stringify(r) }), 1);
+  } },
+};
+function fire(n, detail) { (listeners[n] || []).forEach((f) => f({ detail })); }
+win.window = win; win.globalThis = win;
+const ctx = vm.createContext(win);
+win.__fakeNow = fakeNow;
+vm.runInContext('Date.now = __fakeNow;', ctx);
+vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
+win.CDChat.setup('https://cloud.test', 'anon');
+fire('cdgame', { what: 'bridge' });
+win.CDChat.start('tester');
+
+const started = Date.now();
+at(60000, () => { logMissing = false; });   // Update Online run a minute in
+const timer = setInterval(() => {
+  if (game.windows.length < 16 && Date.now() - started < 120000) return;
+  setTimeout(finish, 30000 / SPEED * 3);
+  clearInterval(timer);
+}, 100);
+function finish() {
+  const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
+  const B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n), D = (n) => game.designs.filter((d) => d.window === n);
+  check('window 6 is the bit auction', (game.windows[5] || {}).round === 'bits');
+  check('auction: the top cheer wins although the reader called it chatting', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100);
+  check('auction: only the winning cheer is read', R(6).length === 1 && R(6)[0].lines.length === 1 && /dio brando/.test(R(6)[0].lines[0]));
+  check('auction: the top cheer is designed as its words', D(6).some((d) => /dio brando/.test(d.text)));
+  check('window 15 is the second bit auction', (game.windows[14] || {}).round === 'bits');
+  check('auction: a bare Cheer500 still wins', B(15).length === 1 && B(15)[0].user === 'carol' && B(15)[0].bits === 500);
+  check('auction: the bare cheer is not read, and the designer gets a line to invent from', !R(15).length && D(15).some((d) => /surprise monster/.test(d.text) && /carol/.test(d.text) && /500/.test(d.text)));
+  const rounds = game.logs.filter((r) => r.kind === 'round').map((r) => r.data);
+  const a6 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'alice'));
+  check('a 404 (no roulette_log yet) keeps the rows and they arrive later', game.logCalls >= 2 && a6);
+  check('auction row: both bids, bits, bid order, the reader kind, the winner and how', a6 && a6.entries.length === 2 && a6.entries[0].bits === 100 && a6.entries[0].bid === 1 &&
+    a6.entries[0].kind === 'none' && a6.entries[1].lost === 'a bigger cheer won the auction' && a6.winner === a6.entries[0].id && /top bid/.test(a6.how));
+  check('auction row: what came of it (spawned, the design, its creation, the game\'s answer)', a6 && a6.outcome === 'spawned' && a6.design === 'Thing' && a6.creation === 77 && /^ok/.test(a6.game || ''));
+  const a15 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'carol'));
+  check('bare cheer row: its words are the designer\'s line, how says so', a15 && /surprise monster/.test(a15.entries.find((e) => e.user === 'carol').words) && /no words/.test(a15.how));
+  const c1 = rounds.find((r) => r.type === 'chat' && r.entries.some((e) => e.user === 'plainguy'));
+  check('chat round row: its lines, the reader kinds, a weighted pick with odds', c1 && c1.entries.length >= 1 && c1.entries[0].kind === 'thing' && /pick|only/.test(c1.how) && Array.isArray(c1.odds) && c1.opened && c1.closed && c1.ended);
+  check('every round is one row (no window logged twice)', new Set(rounds.map((r) => r.opened)).size === rounds.length);
+  check('an empty round says so', rounds.some((r) => r.outcome === 'no_entries'));
+  const pr = game.logs.filter((r) => r.kind === 'print').map((r) => r.data)[0];
+  check('a print row: the line, the read, the outcome and what the game said', pr && pr.text === 'God' && pr.kind === 'junk' && pr.outcome === 'junk' && /No printer is waiting/.test(pr.game || ''));
+  check('rows carry the log version', rounds.every((r) => r.v));
+  let bad = 0;
+  for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }
+  if (bad && process.env.VERBOSE !== undefined) console.log(JSON.stringify({ windows: game.windows, builds: game.builds, reads: game.reads, designs: game.designs, logs: game.logs }, null, 1));
+  console.log(bad ? 'FAIL: ' + bad + ' of ' + checks.length : 'PASS: ' + checks.length + ' of ' + checks.length);
+  process.exit(bad ? 1 : 0);
+}
