@@ -173,7 +173,7 @@
     /* Originals opened or closed inside the popup: the box grows for it, and goes back */
     if(d.cd==='big'){ box.classList.toggle('wide',!!d.on); return; }   /* (the class is 'wide': the text pages' site.css has a .big of its own, which held the popup at 340 px) */
     /* the frame moved to another panel by itself (a link inside it) */
-    if(d.cd==='at'){ if(TABS.test(String(d.tab||''))){ tabNow=String(d.tab); tabsDraw(); } return; }
+    if(d.cd==='at'){ if(TABS.test(String(d.tab||''))){ tabNow=String(d.tab); box.classList.toggle('bare',tabNow==='gift'); tabsDraw(); } return; }   /* (the free box hands over to Customize: the popup is no longer bare) */
     /* a look bought in the popup flies to the name menu, where My enemies lives (Mott 2026-12-06) */
     if(d.cd==='got'){ var to=$('apill'), fq=fr.getBoundingClientRect(); if(!to.offsetParent||!/^data:image\/png/.test(String(d.art||''))||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
       var tq=to.getBoundingClientRect(), z=document.createElement('img'); z.alt=''; z.src=d.art;

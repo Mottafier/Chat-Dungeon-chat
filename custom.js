@@ -551,7 +551,14 @@
     if(!scr()) draw(); else if(!quiet||!was) worn(''); }
   function poll(){ if(saveT) return; api.state().then(function(r){ failed=false; stateIn(r,S.on); }).catch(function(){ failed=true; if(pop()&&!S.on) draw(); }); }
 
-  root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,ENGINE:ENGINE};
+  /* put on a look you just got (the free box: Mott 2026-12-19, new players took a look and never wore it). Only that
+     part changes; the rest of your chatbox stays as stored. */
+  function wear(item){ var a=String(item||'').split(':'), g=a[0], id=a[1]||'';
+    if(!/^(frame|bg|effect)$/.test(g)||!setOf(g)[id]) return Promise.resolve(null);
+    S.owned[g+':'+id]=1; clearTimeout(saveT); saveT=0;
+    return api.state().then(function(r){ stateIn(r,false); if(!S.on) return null; S.owned[g+':'+id]=1; S[g]=id; return api.set(); })
+      .then(function(r){ if(r&&r.on!==undefined) stateIn(r,false); else if(pop()&&scr()) worn(g); return r; }); }
+  root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,wear:wear,ENGINE:ENGINE};
   poll(); setInterval(function(){ if(!document.hidden&&(!S.on||!pop())) poll(); },90000);
   function who(){ return me()+'|'+signedIn(); }
   var wasMe=who(), early=0; setInterval(function(){ var n=who(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.got=false; S.shown=null; S.shownT=null; if(pop()) draw(); poll(); } else if(signedIn()&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
