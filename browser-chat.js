@@ -930,10 +930,10 @@
   }
   function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
   /* Resting prompts (Mott 2026-12-13, Prompts and Originals; creations.sql "Prompts and Originals"): a prompt rests 20
-     minutes for everyone in this stream once it WINS here, and 20 minutes for the person who SENT it, in every stream.
+     minutes for everyone in this stream once it WINS here, and only then (Mott 2026-12-19, "Rest only after a win": it
+     used to rest 20 minutes for the person who SENT it too, so a prompt that lost a draw was locked out for its sender).
      A resting entry is never drawn. The stream's rest is kept here too (localStorage per channel, so it outlives deaths,
-     new runs and reloads, and holds with no database); the database's prompt_entries adds the sender's own rest from any
-     stream. "The same prompt" is creations.sql prompt_key: case, spaces and punctuation ignored. Plain text matching,
+     new runs and reloads, and holds with no database); the database's prompt_entries says the same from the database. "The same prompt" is creations.sql prompt_key: case, spaces and punctuation ignored. Plain text matching,
      nothing reads chat for it. */
   var RECENT_WIN_MS = 20 * 60 * 1000;
   function winKey(t){ return String(t || '').toLowerCase().replace(/['\u2019`]/g, '').replace(/[!-\/:-@\[-`{-~]|\p{P}/gu, ' ').split(/\s+/).filter(Boolean).join(' '); }
@@ -1041,7 +1041,7 @@
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
       else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
-    /* resting prompts are out (won here in the last 20 minutes; sent by that person in the last 20 minutes, any stream).
+    /* resting prompts are out (won here in the last 20 minutes; a prompt that only lost a draw never rests).
        Test chat (F3, phone page) never rests and never starts a rest: its few fake viewers repeat a handful of prompts,
        so a rest would soon leave its draws empty. */
     var wins = recentWins();

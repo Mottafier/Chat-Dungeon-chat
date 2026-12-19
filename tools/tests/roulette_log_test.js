@@ -16,10 +16,14 @@ const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPE
 const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
 
 const game = { auctions: [], windows: [], ids: 0, builds: [], grants: [], reads: [], designs: [], logs: [], printDone: [], logCalls: 0 };
-const lineOf = {};
+const lineOf = {}, wonAt = {}, pkey = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
 const scenes = {
   1: [[2000, T({}), 'plainguy', 'a skeleton with a trumpet'], [3000, T({}), 'other', 'lol']],
+  // REST ONLY AFTER A WIN (Mott 2026-12-19): zed and yan each send a prompt in two chat windows; whichever loses the first
+  // is drawn again in window 3, the winner rests (windows 4 and 5: 3 is a sub round)
+  4: [[2000, T({}), 'zed', 'a goose with a hat'], [2500, T({}), 'yan', 'a big frog']],
+  5: [[2000, T({}), 'zed', 'a goose with a hat'], [2500, T({}), 'yan', 'a big frog']],
   // the auction: alice's 100 is chatty (the reader calls it none), bob's 60 is a clean idea: alice must still win
   6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 lol dio brando go go go'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife']],
   // the second auction: carol's blank Cheer500 is the top bid and wins with her name as the prompt; frank's blank Cheer20
@@ -49,6 +53,10 @@ function cloud(url, opt) {
   if (url.includes('/functions/v1/design-enemy') && body.action === 'print_read') return reply({ ok: true, kind: body.text === 'God' ? 'junk' : 'friend', power: 4, name: body.text, emoji: '' }, true, 300);
   if (rpc === 'roulette_log') { game.logCalls++; if (logMissing) return reply({ message: 'Could not find the function' }, false, 0).then((r) => Object.assign(r, { status: 404 }));
     body.rows.forEach((r) => game.logs.push(r)); return reply(body.rows.length); }
+  // the database's rest, as creations.sql now has it: only a WIN in this stream rests a prompt (20 min), never a send
+  if (rpc === 'prompt_won') { (body.rows || []).forEach((r) => { wonAt[pkey(r.text)] = fakeNow(); }); return reply([]); }
+  if (rpc === 'prompt_entries') return reply((body.rows || []).map((r, i) => { const w = wonAt[pkey(r.text)], left = w ? Math.max(0, Math.ceil((w + 1200000 - fakeNow()) / 1000)) : 0;
+    return { n: i + 1, resting: left > 0, left }; }));
   if (rpc === 'browser_room') return reply('ROOM');
   if (rpc === 'browser_take_requests') return reply([]);
   if (rpc) return reply(null);
@@ -93,6 +101,15 @@ const timer = setInterval(() => {
 function finish() {
   const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   const B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n), D = (n) => game.designs.filter((d) => d.window === n);
+  {
+    const isChat = (game.windows[3] || {}).round === 'chat' && (game.windows[4] || {}).round === 'chat';
+    const w4 = B(4)[0], loser = w4 && (w4.user === 'zed' ? 'yan' : 'zed'), winText = w4 && w4.text, loseText = loser === 'zed' ? 'a goose with a hat' : 'a big frog';
+    check('windows 4 and 5 are chat roulettes and window 4 picked zed or yan', isChat && w4 && (w4.user === 'zed' || w4.user === 'yan'));
+    check('rest after a win: the prompt that LOST window 4 is drawn in window 5', B(5).length === 1 && B(5)[0].user === loser && B(5)[0].text === loseText);
+    check('rest after a win: the prompt that WON window 4 rests in window 5', game.grants.some((g) => g.window === 5 && /resting/.test(g.reason)) && B(5).every((b) => b.text !== winText));
+    const r5 = game.logs.filter((r) => r.kind === 'round').map((r) => r.data).find((r) => r.entries.some((e) => e.user === 'zed') && r.entries.some((e) => /resting/.test(e.lost || '')));
+    check('rest after a win: the resting drop is in the round log with its reason', !!r5);
+  }
   check('window 6 is the bit auction', (game.windows[5] || {}).round === 'bits');
   check('auction: the top cheer wins although the reader called it chatting', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100);
   check('auction: only the winning cheer is read', R(6).length === 1 && R(6)[0].lines.length === 1 && /dio brando/.test(R(6)[0].lines[0]));
