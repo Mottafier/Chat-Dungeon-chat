@@ -4040,11 +4040,10 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
           return wbWait(820); })
         .then(function(){ wbDress(WB.got); }); },
       function(){ WB.busy=false; b.classList.remove('on'); h2.textContent='Couldn’t open it. Pick again.'; }); }
-  /* the look you took goes straight on, and your chatbox screen opens on it (Mott 2026-12-19: "when you pick your first
-     look, it immediately brings you to the customize page"). Customize waits for the save, so it shows the new look. */
-  function wbDress(item){ var C=window.CDCUSTOM, go=function(){ if(LOBBY){ wbClose(); lobbyTab('custom'); } else { wbClose(); if(window.CDCUSTOM) window.CDCUSTOM.open(); } };
-    if(!C||!C.wear){ go(); return; }
-    var done=false, once1=function(){ if(done) return; done=true; go(); }; C.wear(item).then(once1,once1); setTimeout(once1,4000); }
+  /* the look you took isn't put on for you: your chatbox screen opens with that part's tray out, so you put it on
+     yourself (Mott 2026-12-19) */
+  function wbDress(item){ var g=String(item||'').split(':')[0], C=window.CDCUSTOM; wbClose();
+    if(LOBBY){ if(C) C.next=g; lobbyTab('custom'); } else if(C) C.open(g); }
   function wbOpen(){ var w=$('wb'); if(!w){ w=document.createElement('div'); w.className='wb'; w.id='wb'; w.setAttribute('role','dialog'); w.setAttribute('aria-modal','true'); w.setAttribute('aria-label','Your free item box');
       w.innerHTML='<div class="wb-stage"><span class="wb-rays" aria-hidden="true"></span><h2></h2><div class="wb-three"></div><button type="button" class="wb-box" aria-label="Open the item box">'+wbImg(160)+'</button><div class="wb-hint"></div></div><button type="button" class="wb-x" aria-label="Close">&times;</button>'; document.body.appendChild(w);
       w.addEventListener('mousedown',function(e){ if(e.target===w&&WB.stage==='box') wbClose(true); });
@@ -4612,7 +4611,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 })();
 </script>
 <script defer src="/nav.js?v=1"></script>
-<script defer src="/custom.js?v=31"></script>
+<script defer src="/custom.js?v=32"></script>
 <script defer src="/cards.js?v=27"></script>
 <script defer src="/prompts.js?v=38"></script>
 <script defer src="/webround.js?v=1"></script>
