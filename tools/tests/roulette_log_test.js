@@ -22,8 +22,10 @@ const scenes = {
   1: [[2000, T({}), 'plainguy', 'a skeleton with a trumpet'], [3000, T({}), 'other', 'lol']],
   // the auction: alice's 100 is chatty (the reader calls it none), bob's 60 is a clean idea: alice must still win
   6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 lol dio brando go go go'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife']],
-  // the second auction: carol's blank Cheer500 is skipped, dave's 100 of one word wins over erin's 50
-  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500 !!'], [5000, T({ bits: '50' }), 'erin', 'Cheer50 x']],
+  // the second auction: carol's blank Cheer500 is the top bid and wins with her name as the prompt; frank's blank Cheer20
+  // loses to dave's worded 100 like any smaller cheer; erin's 50 too
+  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500 !!'], [5000, T({ bits: '50' }), 'erin', 'Cheer50 x'],
+       [5500, T({ bits: '20' }), 'frank', 'Cheer20']],
 };
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
 function onWindow(kind, round) {
@@ -94,9 +96,10 @@ function finish() {
   check('auction: only the winning cheer is read', R(6).length === 1 && R(6)[0].lines.length === 1 && /dio brando/.test(R(6)[0].lines[0]));
   check('auction: the top cheer is designed as its words', D(6).some((d) => /dio brando/.test(d.text)));
   check('window 15 is the second bit auction', (game.windows[14] || {}).round === 'bits');
-  check('auction: a blank Cheer500 is skipped, the biggest cheer with a word wins', B(15).length === 1 && B(15)[0].user === 'dave' && B(15)[0].bits === 100);
-  check('auction: the one-word winner is read and designed as its word', R(15).length === 1 && R(15)[0].lines[0] === 'frog' && D(15).some((d) => d.text === 'frog'));
-  check('auction: the blank cheer never shows among the bids', game.auctions.some((a) => a.window === 15) && !game.auctions.some((a) => a.window === 15 && a.rows.some((r) => r.user === 'carol')));
+  check('auction: the blank Cheer500 is the top bid and wins', B(15).length === 1 && B(15)[0].user === 'carol' && B(15)[0].bits === 500);
+  check('auction: the blank winner is read and designed as her name', R(15).length === 1 && R(15)[0].lines[0] === 'carol' && D(15).some((d) => d.text === 'carol'));
+  check('auction: the blank cheer shows among the bids', game.auctions.some((a) => a.window === 15 && a.rows.some((r) => r.user === 'carol')));
+  check('auction: a smaller blank cheer loses to a bigger worded one', game.grants.some((g) => g.window === 15 && g.kind === 'none' && /bigger cheer/.test(g.reason || '')) && B(15).every((b) => b.user !== 'frank'));
   const rounds = game.logs.filter((r) => r.kind === 'round').map((r) => r.data);
   const a6 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'alice'));
   check('a 404 (no roulette_log yet) keeps the rows and they arrive later', game.logCalls >= 2 && a6);
@@ -105,8 +108,9 @@ function finish() {
   check('auction row: what came of it (spawned, the design, its creation, the game\'s answer)', a6 && a6.outcome === 'spawned' && a6.design === 'Thing' && a6.creation === 77 && /^ok/.test(a6.game || ''));
   const a15 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'carol'));
   const ce = a15 && a15.entries.find((e) => e.user === 'carol');
-  check('blank cheer row: "blank cheer, skipped", dave wins, erin bid 2', ce && ce.lost === 'blank cheer, skipped' && !ce.bid &&
-    a15.winner === a15.entries.find((e) => e.user === 'dave').id && /skipped/.test(a15.how) && a15.entries.find((e) => e.user === 'erin').bid === 2);
+  const fe = a15 && a15.entries.find((e) => e.user === 'frank');
+  check('blank cheer row: carol bid 1 and wins "blank cheer -> name as prompt", dave bid 2, frank (blank, 20) lost to a bigger cheer', ce && ce.bid === 1 && ce.why === 'blank cheer -> name as prompt' && ce.words === 'carol' &&
+    a15.winner === ce.id && /name as prompt/.test(a15.how) && a15.entries.find((e) => e.user === 'dave').bid === 2 && fe && fe.lost === 'a bigger cheer won the auction');
   const c1 = rounds.find((r) => r.type === 'chat' && r.entries.some((e) => e.user === 'plainguy'));
   check('chat round row: its lines, the reader kinds, a weighted pick with odds', c1 && c1.entries.length >= 1 && c1.entries[0].kind === 'thing' && /pick|only/.test(c1.how) && Array.isArray(c1.odds) && c1.opened && c1.closed && c1.ended);
   check('every round is one row (no window logged twice)', new Set(rounds.map((r) => r.opened)).size === rounds.length);
