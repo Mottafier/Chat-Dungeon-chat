@@ -792,7 +792,7 @@
     while(true){
       if(gs.run !== run || !on || (stop && stop())) return false;
       var now = Date.now(); if(paused()) end += now - last; last = now;
-      var mine = cheers.filter(function(c){ return c.at >= opened && isBid(c); });   /* (a skipped blank cheer neither shows nor puts the clock back) */
+      var mine = cheers.filter(function(c){ return c.at >= opened; });   /* (a blank cheer is a bid too: it shows and puts the clock back) */
       if(mine.length > seen){ seen = mine.length; end = Math.max(end, now + BITS_BUMP * 1000);
         var left = Math.ceil((end - now) / 1000), top = topBids(mine, 3);
         log('auction: ' + mine.length + ' cheers, top ' + top.map(function(c){ return c.user + ' ' + c.bits; }).join(', ') + '; ' + left + ' s left');
@@ -984,20 +984,21 @@
      reader veto, no random pick, no resting prompts and no repeat-winner odds (they paid for it). The one read is of the
      winning cheer only, for who it names, the orange key words and whether it asks for a friend (a cheer asking for one
      to fight FOR the streamer comes out a friend, as in any roulette); whatever it says, the cheer is made. The designer's
-     own content rules still apply. A BLANK cheer (only cheermotes: "Cheer500") is SKIPPED: no bid, the biggest
-     cheer with any words wins (Mott, same day: "a bare cheer shouldnt win though. literally anything other than a blank
-     cheer"; picked over an enemy called Nothing). It is logged "blank cheer, skipped" and never shows among the bids. */
-  function isBid(c){ return !c.blank; }
+     own content rules still apply. A BLANK cheer (only cheermotes: "Cheer500") is a bid like any other, and if it is the
+     top one it wins with ITS CHATTER'S NAME as the prompt (Mott, 2026-12-19, replacing the same morning's "skip it": "if
+     you do put nothing, and are the top bidder, you can still win. maybe it can just use their name as the prompt"):
+     their Twitch display name, else their login, designed the usual way; logged "blank cheer -> name as prompt". */
+  function nameAsPrompt(c){ var n = String(c.user || c.login || '').trim(); c.words = n || 'a mystery chatter'; c.named = true; }
   async function readAuction(opened, run){
     windowSample(opened);   /* (the window's other lines don't enter: they're let go as lines past WINDOW_MAX are) */
     var mine = cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }), none = { pick: null, others: [] };
-    var all = topBids(mine.filter(isBid)), skipped = mine.filter(function(c){ return !isBid(c); });
+    var all = topBids(mine);
     cheers = [];
     roundSet({ heard: mine.length });
     all.forEach(function(c, i){ roundEntry(c, { bid: i + 1 }); });
-    skipped.forEach(function(c){ roundEntry(c, { lost: 'blank cheer, skipped' }); ask({ type: 'grant', id: c.id, kind: 'none', reason: 'a blank cheer is no bid' }); });
     if(!all.length){ log('auction: nobody cheered'); return { pick: null, others: [], empty: true }; }
     var pick = all[0], rest = all.slice(1);
+    if(pick.blank){ nameAsPrompt(pick); roundEntry(pick, { words: pick.words, why: 'blank cheer -> name as prompt' }); log('auction: the top bid is a blank cheer: its prompt is ' + pick.user + "'s name"); }
     rest.forEach(function(l){ roundEntry(l, { lost: 'a bigger cheer won the auction' }); ask({ type: 'grant', id: l.id, kind: 'none', reason: 'a bigger cheer won the auction' }); });
     {
       var r = await keyed('design-enemy', { action: 'read', lines: [pick.words.slice(0, 500)], made: made.slice(-MADE_MAX) }, 45000);
@@ -1011,7 +1012,7 @@
       if(!r.ok) report('read_failed', 'auction: reading the top bid failed (' + (r.error || 'status ' + r.status) + '): it wins as it is');
       if(x && x.kind !== 'thing' && x.kind !== 'ally') log('auction: the reader called the top bid ' + x.kind + (x.reason ? ' (' + x.reason + ')' : '') + ': it wins all the same');
     }
-    roundSet({ winner: pick.id | 0, how: 'the top bid (' + (pick.bits | 0) + ' bits' + ')' + (skipped.length ? ', ' + skipped.length + ' blank cheer(s) skipped' : '') });
+    roundSet({ winner: pick.id | 0, how: 'the top bid (' + (pick.bits | 0) + ' bits' + ')' + (pick.named ? ', blank cheer -> name as prompt' : '') });
     if(!pick.test) noteWin(pick.words); noteWinner(pick.user);
     log('auction: ' + all.length + ' bids, ' + pick.user + ' wins with ' + pick.bits + ' bits: "' + pick.words + '"');
     return { pick: pick, others: rest.slice(0, BOX_SHOWN - 1).map(function(l){ return { id: l.id, user: l.user, text: l.shown, bits: l.bits }; }) };
@@ -1343,8 +1344,8 @@
       var bits = meta.bits > 0 ? meta.bits | 0 : 0, who = String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25);
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
       if(bits){ words = noCheermotes(words);   /* (any cheer with words is a bid, whatever it says; a reply too) */
-        /* A BLANK CHEER, nothing but cheermotes, spaces and punctuation, is no bid (readAuction). Anything else bids as its
-           words, an emote-only one as its emotes. */
+        /* A BLANK CHEER, nothing but cheermotes, spaces and punctuation, bids too and wins as its chatter's name
+           (readAuction). Anything else bids as its words, an emote-only one as its emotes. */
         var said = noCheermotes(text), blank = !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(said);
         if(!blank && !letters(words)) words = said.trim();
         cheers.push({ id: r.id, user: user, login: who, bits: bits, words: words, shown: text, at: at, test: !!test, blank: blank });
