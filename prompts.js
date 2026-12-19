@@ -2,8 +2,8 @@
    https://claude.ai/artifact/Q6ZLgAHQp65QyBiU6KpNP2 round 2). They replace the Pets tab (team.js).
    - Prompts (a store tab beside Drops): your 4 quick prompts, each shown in full (Mott 2026-12-14: no Recent
      list, only the quick slots). While the roulette is open a tap enters it: the line goes into this stream's chat exactly as if typed.
-     A prompt you sent rests 20 minutes for you (every stream), and 20 minutes for everyone here after it wins here: it
-     greys with a timer and can't be tapped.
+     A prompt rests 20 minutes for everyone here after it WINS here (only then: Mott 2026-12-19, a prompt that lost a
+     draw can be sent again at once): it greys with a timer and can't be tapped.
    - Originals (opens over the page): every prompt you were first to win a roulette with. Its uses, people, dungeons,
      latest uses, badges, Customize card (colour, frame, background, effect: the looks the player owns, the same collection as their chatbox; 2 badges beside the card),
      Copy prompt (into a quick prompt slot) and Share.
