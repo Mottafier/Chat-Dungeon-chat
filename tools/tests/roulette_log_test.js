@@ -45,7 +45,8 @@ function cloud(url, opt) {
   }
   if (url.includes('/functions/v1/design-enemy') && body.action === 'design') { game.designs.push({ window: game.windows.length, text: body.text, kind: body.kind || 'enemy' });
     return reply({ ok: true, design: { name: 'Thing', parts: [{ shape: 'box' }] }, creation_id: 77 }, true, 1000); }
-  if (url.includes('/functions/v1/design-enemy') && body.action === 'print_read') return reply({ ok: true, kind: 'junk', power: 0, name: 'God', emoji: '' }, true, 300);
+  // (an older cloud still says junk: the page makes it an item. No junk since 2026-12-19)
+  if (url.includes('/functions/v1/design-enemy') && body.action === 'print_read') return reply({ ok: true, kind: body.text === 'God' ? 'junk' : 'friend', power: 4, name: body.text, emoji: '' }, true, 300);
   if (rpc === 'roulette_log') { game.logCalls++; if (logMissing) return reply({ message: 'Could not find the function' }, false, 0).then((r) => Object.assign(r, { status: 404 }));
     body.rows.forEach((r) => game.logs.push(r)); return reply(body.rows.length); }
   if (rpc === 'browser_room') return reply('ROOM');
@@ -64,8 +65,9 @@ const win = {
     if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; }
     if (m.type === 'pool_window') onWindow(m.kind, m.round);
     if (m.type === 'auction') game.auctions.push({ window: game.windows.length, rows: m.rows });
-    if (m.type === 'poll' && !game.printAsked) { game.printAsked = true; r.prints = [{ id: 9, text: 'God', user: 'skinnnydih', chatId: 4 }]; }
-    if (m.type === 'print_done') { game.printDone.push(m); r.message = 'No printer is waiting on that print.'; r.ok = false; }
+    if (m.type === 'poll' && !game.printAsked) { game.printAsked = true; r.prints = [{ id: 9, text: 'God', user: 'skinnnydih', chatId: 4 }, { id: 10, text: '100 king Vonsss', user: 'seve_fr', chatId: 5 }]; }
+    if (m.type === 'print_done' && m.id === 10 && !game.printDone.some((d) => d.id === 10)) { game.printDone.push(m); return; }   // (its first answer is lost on the way)
+    if (m.type === 'print_done') { game.printDone.push(m); r.message = m.id === 10 ? 'printing friend: King Vonsss' : 'No printer is waiting on that print.'; r.ok = m.id === 10; }
     if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
     if (m.type === 'grant') game.grants.push({ window: lineOf[m.id], kind: m.kind, reason: m.reason || '' });
     setTimeout(() => fire('cdbridge', { id: env.id, reply: JSON.stringify(r) }), 1);
@@ -115,8 +117,10 @@ function finish() {
   check('chat round row: its lines, the reader kinds, a weighted pick with odds', c1 && c1.entries.length >= 1 && c1.entries[0].kind === 'thing' && /pick|only/.test(c1.how) && Array.isArray(c1.odds) && c1.opened && c1.closed && c1.ended);
   check('every round is one row (no window logged twice)', new Set(rounds.map((r) => r.opened)).size === rounds.length);
   check('an empty round says so', rounds.some((r) => r.outcome === 'no_entries'));
-  const pr = game.logs.filter((r) => r.kind === 'print').map((r) => r.data)[0];
-  check('a print row: the line, the read, the outcome and what the game said', pr && pr.text === 'God' && pr.kind === 'junk' && pr.outcome === 'junk' && /No printer is waiting/.test(pr.game || ''));
+  const prs = game.logs.filter((r) => r.kind === 'print').map((r) => r.data), pr = prs.find((r) => r.text === 'God'), pv = prs.find((r) => r.id === 10);
+  check('a print row: the line, the read, the outcome and what the game said', pr && pr.kind === 'item' && pr.outcome === 'printed' && /No printer is waiting/.test(pr.game || ''));
+  check('no junk: an old cloud\'s junk read is designed as an item', game.designs.some((d) => d.text === 'God' && d.kind === 'item') && !game.printDone.some((d) => d.kind === 'junk'));
+  check('a print_done the game never answered is sent again, once answered it stops', game.printDone.filter((d) => d.id === 10).length === 2 && pv && pv.tries === 2 && /^ok: printing friend/.test(pv.game || ''));
   check('rows carry the log version', rounds.every((r) => r.v));
   let bad = 0;
   for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }

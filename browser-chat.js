@@ -94,6 +94,66 @@
     var t = SPECIALS[(n / SPECIAL_EVERY - 1) % SPECIALS.length];
     return typeOn(t) ? t : 'chat';
   }
+  /* ---- AN AUCTION IS NEVER LOST (Mott 2026-12-19: "auction starts. some ppl make bids. then timmy decides to send 10000 bit
+     mega donation ... but streamer uses a wish star, goes to wishland ... theres no refunds ... the auction must queue his bid
+     and then add it in next chance it gets"). A running auction PAUSES when the game can't run it: the streamer is down
+     (a life lost: until the respawn), the clown sold a gun spin (until it's over), Wishland (frozen), a locked room, an event
+     room or a boss fight (building), the game holding chat, the game not answering, a new run (R with lives left: it goes
+     on in the new run), the page closing (it is kept in localStorage per channel, cdAuction:<channel>, and goes on when the
+     page is back). Paused: its clock stops, its box leaves (pool_window "pause"), and every cheer still counts as a bid.
+     It COMES BACK at the next chance, before any other roulette, with every bid it had and every cheer sent while it was
+     gone, with what was left on its clock but at least BITS_BUMP s. A top bid that won but was dropped before it spawned
+     (a death, a new run, the game refusing it) waits the same way and spawns at the next chance. CANCELLED only when the
+     run is over for good (out of lives, or won: the game's "over"). Cheers before an auction opened never count. Every
+     pause, resume and cancel is in the round log (paused / resumed / cancelled, the bids at the time). */
+  var AUC_KEEP_MS = 6 * 3600000, AUC_CHEERS = 100, auc = null, aucFor = '';
+  function aucName(){ return 'cdAuction:' + String(channel || '').toLowerCase(); }
+  function aucCheers(){ return auc ? cheers.filter(function(c){ return c.at >= auc.opened; }).slice(-AUC_CHEERS) : []; }
+  function aucSave(){
+    if(!auc){ store(aucName(), ''); return; }
+    var keep = { n: auc.n, opened: auc.opened, left: auc.left, state: auc.state, why: auc.why || '', at: Date.now(), cheers: aucCheers() };
+    if(auc.winner) keep.winner = auc.winner;
+    store(aucName(), JSON.stringify(keep));
+  }
+  /* what a closed page left (once per channel): its cheers come back with numbers from that page's game, sent again on resume */
+  function aucLoad(){
+    var ch = String(channel || '').toLowerCase(); if(aucFor === ch) return; aucFor = ch;
+    try{ var o = JSON.parse(load(aucName()) || 'null');
+      if(!o || Date.now() - (+o.at || 0) > AUC_KEEP_MS || !(+o.opened > 0)){ store(aucName(), ''); return; }
+      auc = { n: o.n | 0, opened: +o.opened, left: Math.max(0, +o.left || 0), run: 0, state: o.winner ? 'won' : 'paused', why: o.winner ? o.why : 'the page closed during the auction', winner: o.winner || null };
+      (o.cheers || []).forEach(function(c){ if(c && c.bits > 0 && !cheers.some(function(x){ return x.page === c.page && x.id === c.id && x.at === c.at; })) cheers.push(c); });
+      log('auction: kept from before the page closed: ' + (auc.winner ? auc.winner.user + '\'s winning bid' : topBids(aucCheers().filter(isBid)).length + ' bids') + ', back at the next chance');
+    }catch(e){ store(aucName(), ''); }
+  }
+  /* what stops a running auction now ('' = nothing), or 'over': the run is over for good (cancel) */
+  function aucHold(run){
+    if(gs.ended && gs.over) return 'over';
+    if(!on) return 'the page let go of the chat';
+    if(gs.run !== run) return 'a new run started';
+    if(gs.ended) return 'the streamer lost a life';
+    if(gunWanted()) return 'the clown sold a gun spin';
+    if(gs.frozen) return 'Wishland (time stopped)';
+    if(gs.building) return 'a locked room, event room or boss fight';
+    if(gs.finale || gs.chatOff || gs.call !== 'normal') return 'the game is holding chat';
+    if(!gs.open) return 'the game stopped answering';
+    return '';
+  }
+  /* a line the game has no number for in this run (another page's, or one it didn't take): sent again for a fresh one */
+  async function freshLine(c){
+    if(c.id > 0 && c.page === TAB && !stale(c.id)) return true;
+    var r = await chatIn({ type: 'chat', user: c.user, color: c.color || '', badges: [], text: gameText(c.shown), bits: c.bits | 0 });
+    if(!r || !r.ok || !r.id) return false;
+    c.id = r.id; c.page = TAB; return true;
+  }
+  function aucCancel(why){
+    if(!auc) return;
+    var a = auc, bids = topBids(aucCheers().filter(isBid));
+    if(!cur) roundBegin('bits', a.n); bids.forEach(function(c, i){ roundEntry(c, { bid: i + 1, lost: 'the auction was cancelled' }); });
+    if(a.winner) roundEntry(a.winner, { bid: 1, lost: 'the auction was cancelled' });
+    roundEnd('cancelled', { owed: why });
+    log('auction cancelled (' + why + '): ' + (a.winner ? a.winner.user + '\'s winning bid' : bids.length + ' bids') + ' never spawn');
+    auc = null; aucSave(); cheers = [];
+  }
   function listenFor(t){ return t === 'web' ? WEB_LISTEN : t === 'sub' ? SUB_LISTEN : t === 'bits' ? BITS_LISTEN : ENEMY_LISTEN; }
   function entersType(l, t){ return t === 'sub' ? !!l.sub : t === 'web' ? !!l.web : t === 'bits' ? l.bits > 0 : true; }
   /* a cheer's own words: Twitch's cheermotes ("Cheer100", "Kappa50") out, so the designer never gets them */
@@ -176,7 +236,7 @@
     var c = cur; cur = null;
     if(o) Object.keys(o).forEach(function(k){ if(o[k] !== undefined) c[k] = o[k]; });
     var row = { type: c.type, n: c.n, outcome: c.outcome || outcome, opened: c.opened, ended: Date.now(), entries: c.entries };
-    ['closed', 'heard', 'read', 'readError', 'more', 'winner', 'how', 'odds', 'design', 'creation', 'reused', 'error', 'owner', 'game'].forEach(function(k){
+    ['closed', 'heard', 'read', 'readError', 'more', 'winner', 'how', 'odds', 'design', 'creation', 'reused', 'error', 'owner', 'game', 'owed', 'resumed', 'left'].forEach(function(k){
       if(c[k] !== undefined && c[k] !== '' && c[k] !== 0) row[k] = c[k]; });
     logRow('round', row);
   }
@@ -395,7 +455,8 @@
     gs.gun = r.gunRoulette | 0;   /* (the clown sold a spin of his gun roulette: builds before it never send it) */
     gs.gate = !!r.gate;   /* (the first door waits for chat's "!open": World/ChatGate.cs) */
     if(r.ended && !gs.ended) downs++;
-    gs.ended = !!r.ended;   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
+    gs.ended = !!r.ended;
+    gs.over = !!r.over;   /* (the run is over for good: out of lives, or won; not a life lost. A game before 2026-12-19 never says) */   /* (dead, game over or won: no run going, so no bot lines and no windows; builds before 12-08 never send it) */
     if(r.roulettes && typeof r.roulettes === 'object') gs.types = r.roulettes;   /* (the streamer's on/off for each special round) */
     gs.friends = r.friends | 0;   /* (friends fighting for the streamer right now: a friendly idea's odds drop, FRIEND_ODDS) */
     if((r.questEvents && r.questEvents.length) || killsLeft.length) killNote(r.questEvents);
@@ -484,8 +545,11 @@
      The game lists the chats fed to its printers on every reply ("prints") until "print_done" comes. Each one, once: the
      cloud's print_read reads that ONE line (the chat read rule's one exception), then the kind's designer makes it and
      print_done hands it to the waiting printer; kind "none" jams it (the game gives the chat back). Every tab runs its own
-     game, so every tab makes its own game's prints. */
-  var PRINT_MAKERS = 5, printsSeen = {}, printQueue = [], printBusy = 0;
+     game, so every tab makes its own game's prints. NO JUNK (Mott 2026-12-19: "lets just remove the printers ability to
+     print junk"): every line is a weapon, an item or a creature; an unknown kind is an item. print_done IS SENT AGAIN until
+     the game answers (Mott 2026-12-19, King Von waiting at 94% with the design made): PRINT_TRIES at most, waits growing
+     from 1 s; the game answers a print it already took "already taken" and does nothing twice (ItemPrinter.OnDone). */
+  var PRINT_MAKERS = 5, PRINT_TRIES = 6, printsSeen = {}, printQueue = [], printBusy = 0;
   var PRINT_DESIGN_KIND = { weapon: 'weapon', item: 'item', friend: 'enemy', enemy: 'enemy' };
   var PRINT_FIELD = { weapon: 'weapon', enemy: 'model' };
   var ITEM_USES = { drink: 1, throw: 1 };
@@ -515,37 +579,44 @@
     function printLog(outcome, a){ row.outcome = outcome; row.secs = Math.round((Date.now() - started) / 1000);
       if(a !== undefined) row.game = a ? (a.ok ? 'ok' : 'refused') + (a.message ? ': ' + String(a.message).slice(0, 140) : '') : 'no answer';
       logRow('print', row); return a; }
+    /* (sent again until the game answers: an answer lost on the way left a finished print waiting for good) */
+    async function hand(done){
+      for(var t = 1, wait = 1000; ; t++, wait = Math.min(wait * 2, 15000)){
+        var a = await ask(done, 10000);
+        if(a || t >= PRINT_TRIES || gs.run !== run || !on){ if(t > 1) row.tries = t; return a; }
+        log('printer ' + user + ': no answer to print_done #' + pid + ' (try ' + t + '), sending it again');
+        await sleep(wait);
+      }
+    }
     function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); row.jam = why;
-      return ask({ type: 'print_done', id: pid, kind: 'none', reason: why }, 10000).then(function(a){ return printLog('jammed', a); }); }
+      return hand({ type: 'print_done', id: pid, kind: 'none', reason: why }).then(function(a){ return printLog('jammed', a); }); }
     var read = await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
     if(gs.run !== run){ printLog('new_run'); return; }
     if(!read.ok){ row.error = String(read.error || 'status ' + read.status).slice(0, 160); return jam("it couldn't read the chat"); }
-    var kind = (PRINT_DESIGN_KIND[read.kind] || read.kind === 'junk') ? read.kind : 'junk';
+    var kind = PRINT_DESIGN_KIND[read.kind] ? read.kind : 'item';
     row.kind = kind; row.power = read.power | 0; row.name = String(read.name || '').slice(0, 40);
-    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40), emoji: String(read.emoji || '').slice(0, 16) };
+    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40) };
     log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
-    if(kind !== 'junk'){
-      var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
-      /* (as chat.py run_design: the same words saved before are reused, not for the printer test; a friend reuses a saved
-         creature, charmed by the game, and only words never saved get a friend designed (Mott 2026-12-12); a real
-         chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
-      var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh, source: 'twitch' };
-      if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
-      var d = null;
-      for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
-        var r = await keyed('design-enemy', body, 150000);
-        if(gs.run !== run){ printLog('new_run'); return; }
-        d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
-        if(!d) row.error = String(r.error || 'status ' + r.status).slice(0, 160); else { row.design = String(d.name || '').slice(0, 60); if(+r.reused > 0) row.reused = +r.reused; if(+r.creation_id > 0) row.creation = +r.creation_id; }
-        if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
-      }
-      if(!d) return jam('the design failed');
-      if(dkind === 'item'){ var g = itemGrant(d); done.kind = g[0]; done[g[1]] = g[2]; d = g[2]; }
-      else done[PRINT_FIELD[dkind]] = d;
-      done.madeBy = d.madeBy || '';
+    var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
+    /* (as chat.py run_design: the same words saved before are reused, not for the printer test; a friend reuses a saved
+       creature, charmed by the game, and only words never saved get a friend designed (Mott 2026-12-12); a real
+       chatter's line is saved online, never a friend, a harmful item, the test's or a made-up one) */
+    var body = { action: 'design', kind: dkind, text: text, friend: friend, reuse: !fresh, source: 'twitch' };
+    if(user && !fresh && (p.chatId | 0) > 0) body.chatter = user; else body.save = false;
+    var d = null;
+    for(var tries = 0; tries < 2 && !d; tries++){   /* (print_maker tries the design twice) */
+      var r = await keyed('design-enemy', body, 150000);
+      if(gs.run !== run){ printLog('new_run'); return; }
+      d = r.ok && r.design && typeof r.design === 'object' ? r.design : null;
+      if(!d) row.error = String(r.error || 'status ' + r.status).slice(0, 160); else { row.design = String(d.name || '').slice(0, 60); if(+r.reused > 0) row.reused = +r.reused; if(+r.creation_id > 0) row.creation = +r.creation_id; }
+      if(!d) log('printer ' + user + ': the design failed' + (tries ? '' : ', trying once more') + ' (' + (r.error || r.status) + ')');
     }
-    var a = await ask(done, 10000);
-    printLog(kind === 'junk' ? 'junk' : 'printed', a);
+    if(!d) return jam('the design failed');
+    if(dkind === 'item'){ var g = itemGrant(d); done.kind = g[0]; done[g[1]] = g[2]; d = g[2]; }
+    else done[PRINT_FIELD[dkind]] = d;
+    done.madeBy = d.madeBy || '';
+    var a = await hand(done);
+    printLog('printed', a);
     log('printer ' + user + ': "' + text + '" done in ' + Math.round((Date.now() - started) / 1000) + 's -> ' + ((a && a.message) || 'the game is gone'));
   }
   /* ---- a website genie's wishes (chat.py genie_wish / grant_wish, keep in step): one quick read (the cloud's ask "genie":
@@ -772,11 +843,33 @@
       bot('open', function(){ return Math.round((goEnd - Date.now()) / 1000); }, function(){ return gs.run === run && goEnd - Date.now() > BOT_LATEST * 1000; }).then(function(ok){ lastGo = ok ? 'the bot\'s GO was posted too' : 'the bot\'s GO was not posted (the game\'s screen is the cue)'; });
       lastGo = 'opened on the game\'s clock';
     }
-    if(type === 'bits') cheers = [];
+    if(type === 'bits' && !noChat) return auctionWindow(run, called);
     banner('open', listen, false, noChat, type);
-    if(!await (type === 'bits' && !noChat ? auctionClock(run, stop, called) : rest(listen * 1000, run, stop))){ if(died()) diedIn(noChat, type); return null; }
+    if(!await rest(listen * 1000, run, stop)){ if(died()) diedIn(noChat, type); return null; }
     banner('closed', 0, false, noChat, type);
     return called;
+  }
+  /* a bit auction's window, new or coming back: 'paused' / 'cancelled' (null to the loop) or when it opened (it closed) */
+  async function auctionWindow(run, called){
+    var back = !!auc;
+    if(!back){ cheers = []; auc = { n: rounds, opened: called, left: BITS_LISTEN * 1000, run: run, state: 'running' }; }
+    else {
+      var queued = aucCheers().filter(function(c){ return c.at >= (auc.pausedAt || 0); }).length;
+      roundSet({ resumed: auc.why || 'paused', left: Math.round(auc.left / 1000) });
+      log('auction comes back (' + (auc.why || 'paused') + '): ' + topBids(aucCheers().filter(isBid)).length + ' bids, ' + queued + ' cheer(s) sent while it was gone');
+      auc.state = 'running'; auc.run = run; auc.left = Math.max(auc.left, BITS_BUMP * 1000);
+      for(var i = 0, all = aucCheers(); i < all.length; i++) if(!await freshLine(all[i])) all[i].id = 0;
+    }
+    aucSave();
+    banner('open', Math.ceil(auc.left / 1000), false, '', 'bits');
+    var r = await auctionClock(run, auc.opened, Date.now() + auc.left, back);
+    if(r === 'over'){ aucCancel('the run is over'); return null; }
+    if(r){ auc.state = 'paused'; auc.why = r; auc.pausedAt = Date.now(); aucSave();
+      ask({ type: 'pool_window', kind: 'pause', nextSpawn: 0, round: 'bits' }); phase('closed', 0);
+      log('auction paused (' + r + ') with ' + Math.ceil(auc.left / 1000) + ' s left: every cheer still counts');
+      roundSet({ left: Math.ceil(auc.left / 1000) }); return null; }
+    banner('closed', 0, false, '', 'bits');
+    return auc.opened;
   }
   /* the bit auction's clock: BITS_LISTEN s, and each cheer puts it back to BITS_BUMP s if less is left. The game is told
      the top three bids and the seconds left each time a cheer comes ("auction"). Holds while the game is paused. */
@@ -787,18 +880,20 @@
     out.sort(function(a, b){ return b.bits - a.bits || a.at - b.at; });   /* (a tie: the one who cheered it first) */
     return n ? out.slice(0, n) : out;
   }
-  async function auctionClock(run, stop, opened){
-    var end = Date.now() + BITS_LISTEN * 1000, last = Date.now(), seen = 0;
+  /* '' when it ran out, else why it stopped ('over': the run is over for good). auc.left keeps what is left */
+  async function auctionClock(run, opened, end, back){
+    var last = Date.now(), seen = 0;
     while(true){
-      if(gs.run !== run || !on || (stop && stop())) return false;
-      var now = Date.now(); if(paused()) end += now - last; last = now;
-      var mine = cheers.filter(function(c){ return c.at >= opened; });   /* (a blank cheer is a bid too: it shows and puts the clock back) */
-      if(mine.length > seen){ seen = mine.length; end = Math.max(end, now + BITS_BUMP * 1000);
+      var now = Date.now(), hold = aucHold(run);
+      if(hold){ auc.left = Math.max(0, end - now); return hold; }
+      if(paused()) end += now - last; last = now; auc.left = Math.max(0, end - now);
+      var mine = cheers.filter(function(c){ return c.at >= opened && c.id > 0; });   /* (a blank cheer is a bid too: it shows and puts the clock back) */
+      if(mine.length > seen){ var first = !seen; seen = mine.length; if(!(back && first)) end = Math.max(end, now + BITS_BUMP * 1000);
         var left = Math.ceil((end - now) / 1000), top = topBids(mine, 3);
         log('auction: ' + mine.length + ' cheers, top ' + top.map(function(c){ return c.user + ' ' + c.bits; }).join(', ') + '; ' + left + ' s left');
         ask({ type: 'auction', left: left, rows: top.map(function(c){ return { id: c.id, user: c.user, bits: c.bits, text: c.shown }; }) });
         phase('open', left); }
-      if(now >= end) return true;
+      if(now >= end){ auc.left = 0; return ''; }
       await sleep(250);
     }
   }
@@ -989,16 +1084,24 @@
      you do put nothing, and are the top bidder, you can still win. maybe it can just use their name as the prompt"):
      their Twitch display name, else their login, designed the usual way; logged "blank cheer -> name as prompt". */
   function nameAsPrompt(c){ var n = String(c.user || c.login || '').trim(); c.words = n || 'a mystery chatter'; c.named = true; }
+  function isBid(c){ return true; }   /* (every cheer bids, a blank one too) */
+  function cheerIn(c){
+    c.page = TAB; cheers.push(c);
+    if(cheers.length > CHEERS_MAX) cheers.splice(0, cheers.length - CHEERS_MAX);
+    if(auc && c.at >= auc.opened){ aucSave(); if(auc.state !== 'running') log('auction paused: ' + c.user + '\'s ' + c.bits + ' bits are queued for when it comes back'); }
+  }
   async function readAuction(opened, run){
     windowSample(opened);   /* (the window's other lines don't enter: they're let go as lines past WINDOW_MAX are) */
-    var mine = cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }), none = { pick: null, others: [] };
+    var mine = cheers.filter(function(c){ return c.at >= opened; }), none = { pick: null, others: [] };
     var all = topBids(mine);
     cheers = [];
+    var held = auc; auc = null; aucSave();
     roundSet({ heard: mine.length });
     all.forEach(function(c, i){ roundEntry(c, { bid: i + 1 }); });
     if(!all.length){ log('auction: nobody cheered'); return { pick: null, others: [], empty: true }; }
     var pick = all[0], rest = all.slice(1);
     if(pick.blank){ nameAsPrompt(pick); roundEntry(pick, { words: pick.words, why: 'blank cheer -> name as prompt' }); log('auction: the top bid is a blank cheer: its prompt is ' + pick.user + "'s name"); }
+    if(!await freshLine(pick)){ auc = held; auc.state = 'paused'; auc.why = 'the game did not take the winning line'; cheers = mine; aucSave(); return none; }
     rest.forEach(function(l){ roundEntry(l, { lost: 'a bigger cheer won the auction' }); ask({ type: 'grant', id: l.id, kind: 'none', reason: 'a bigger cheer won the auction' }); });
     {
       var r = await keyed('design-enemy', { action: 'read', lines: [pick.words.slice(0, 500)], made: made.slice(-MADE_MAX) }, 45000);
@@ -1029,6 +1132,31 @@
       if(w.length > 1 && w.length <= 60 && lw !== low.trim() && low.indexOf(lw) >= 0 && words.length < HIGHLIGHT_MAX && words.indexOf(w) < 0) words.push(w); });
     if(words.length) ask({ type: 'highlight', id: line.id, words: words });
   }
+  /* an auction's winner that never spawned waits for the next chance (never twice for a game that keeps refusing it) */
+  function aucKeepWinner(pick, why){
+    if((pick.tries | 0) >= 3){ log('auction: ' + pick.user + '\'s winning bid was refused three times: given up'); return; }
+    var w = { id: pick.id | 0, page: pick.page || TAB, user: pick.user, login: pick.login, color: pick.color || '', bits: pick.bits | 0, words: pick.words, shown: pick.shown,
+      test: !!pick.test, friendly: !!pick.friendly, character: pick.character || '', tries: (pick.tries | 0) + 1, at: pick.at };
+    auc = { n: rounds, opened: Date.now(), left: 0, run: gs.run, state: 'won', why: why, winner: w }; aucSave();
+    log('auction: ' + pick.user + '\'s winning ' + w.bits + ' bits wait (' + why + '): "' + pick.words + '" spawns at the next chance');
+  }
+  /* the kept winner spawns now, in place of a window: it lands in a fresh auction box (SOLD) like any winner */
+  async function aucPayWinner(run){
+    var w = auc.winner, why = auc.why;
+    roundBegin('bits', auc.n); roundSet({ resumed: why });
+    if(!await freshLine(w)){ roundEnd('owed_not_taken'); log('auction: the kept winner could not be sent to the game: tries again'); await sleep(5000); return; }
+    auc = null; aucSave();
+    roundEntry(w, { bid: 1 });
+    roundSet({ winner: w.id | 0, how: 'the top bid (' + (w.bits | 0) + ' bits), kept after: ' + why });
+    if(!w.test) noteWin(w.words); noteWinner(w.user);
+    log('auction: ' + w.user + '\'s kept winning bid spawns now: "' + w.words + '"');
+    next = -2;
+    await spawn(w, [], run, downs, 'bits');
+    roundEnd('spawned');
+    await sleep(2000);
+    var giveUp = Date.now() + BUILD_WAIT * 1000;
+    while(on && gs.building && Date.now() < giveUp && !gunWanted()) await sleep(500);
+  }
   /* d: downs when the pick's window opened. A death since then drops the pick: before the game took it, it is never
      designed; once it is being designed, the design still finishes and is saved (the same words reuse it), but it
      never spawns, not even after the respawn */
@@ -1042,19 +1170,20 @@
       if(b && b.stale) break;
       await sleep(2000);
     }
-    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn'); roundSet({ outcome: 'died_before_spawn' });
+    var keep = function(why){ if(type === 'bits') aucKeepWinner(pick, why); };
+    if(!began && died()){ forgetWin(pick.words); log('pick dropped: the streamer died before "' + pick.words + '" could spawn'); roundSet({ outcome: 'died_before_spawn' }); keep('the streamer died before it could spawn');
       if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); return; }
-    if(!began){ roundSet({ outcome: stale(pick.id) ? 'new_run' : 'game_refused' }); report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
+    if(!began){ roundSet({ outcome: stale(pick.id) ? 'new_run' : 'game_refused' }); keep(stale(pick.id) ? 'a new run started before it could spawn' : 'the game would not take it'); report('spawn_refused', stale(pick.id) ? 'a new run started before the pick could be built' : 'the game would not start building the pick for 60 s'); if(!stale(pick.id)) ask({ type: 'grant', id: pick.id, kind: 'none', reason: "the game couldn't spawn it right now" }); return; }
     /* (reuse: the same words saved before are that design again, as chat.py's run_design looks them up first; a friend
        is designed as a printer's friend is: the saved creature again, which the game makes a friend, or a new design with
        the friend note, never saved) */
     /* (the body as the designer gets it, emote names out: prompt_won is told those same words, below) */
     var body = designBody({ action: 'design', text: pick.words, chatter: pick.user, source: 'roulette', reuse: true, save: !pick.test, friend: !!pick.friendly });
     var r = await keyed('design-enemy', body, 150000);
-    if(stale(pick.id) || gs.run !== run){ roundSet({ outcome: 'new_run', design: r.ok && r.design ? String(r.design.name || '').slice(0, 60) : undefined }); return; }
+    if(stale(pick.id) || gs.run !== run){ roundSet({ outcome: 'new_run', design: r.ok && r.design ? String(r.design.name || '').slice(0, 60) : undefined }); keep('a new run started while it was designed'); return; }
     var g = { type: 'grant', id: pick.id, kind: 'spawn', immediate: true, text: pick.words, friend: !!pick.friendly };
     roundSet({ design: r.ok && r.design ? String(r.design.name || '').slice(0, 60) : undefined, creation: +r.creation_id > 0 ? +r.creation_id : undefined, reused: +r.reused > 0 ? +r.reused : undefined });
-    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn'; roundSet({ outcome: 'died_while_designed' });
+    if(died()){ g.kind = 'none'; forgetWin(pick.words); g.reason = 'the streamer died before it could spawn'; roundSet({ outcome: 'died_while_designed' }); keep('the streamer died while it was designed');
       log('pick dropped: the streamer died while "' + pick.words + '" was designed' + (r.ok && r.design ? ' (the design is saved for next time)' : '')); }
     else if(r.ok && r.design){ realName(pick.character, r.design); g.model = r.design; g.madeBy = r.design.madeBy || ''; noteMade(r.design.name); noteSpawn(r.design.name, pick.user);
       var won = pick.test ? null : await promptWon(pick, r.creation_id, body.text);
@@ -1185,6 +1314,9 @@
         last = now;
         if(gs.run !== run){ run = gs.run; calm = 0; }
         if(gunWanted() && !paused() && leader()){ go = true; break; }   /* (the clown's gun roulette goes before anything else) */
+        aucLoad();
+        if(auc && gs.ended && gs.over) aucCancel('the run is over');
+        if(auc && auc.state !== 'running' && canCall() && !gs.building && leader() && liveOk()){ go = true; break; }   /* (a paused auction comes back at once) */
         if(gs.building || !canCall() || !leader()){ calm = 0; next = gs.building ? -2 : -1; }
         else { calm = calm || now; var left = Math.max(TIMER, gap) * 1000 - (now - calm); if(left <= 0){ go = true; break; } next = left / 1000; }
         await sleep(250);
@@ -1195,10 +1327,12 @@
       var dead = !gunWanted() && !liveOk();
       if(!dead && !await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
       if(gunWanted()){ await gunRoulette(run); continue; }
-      var type = dead ? 'chat' : nextType();
+      if(!dead && auc && auc.state === 'won'){ await aucPayWinner(run); continue; }
+      var type = dead ? 'chat' : auc ? 'bits' : nextType();   /* (a paused auction is this turn: nothing goes before it) */
       if(type !== 'chat') log('roulette: a ' + type + ' round');
-      if(dead) cur = null; else roundBegin(type, rounds);   /* (a window nobody is read in, not live, is not logged) */
+      if(dead) cur = null; else roundBegin(type, type === 'bits' && auc ? auc.n : rounds);   /* (a window nobody is read in, not live, is not logged) */
       var d = downs, opened = await windowOpen(run, false, dead ? 'offline' : '', type);
+      if(opened === null && auc && auc.state === 'paused'){ var pb = topBids(aucCheers().filter(isBid)); pb.forEach(function(c, i){ roundEntry(c, { bid: i + 1 }); }); roundEnd('paused', { owed: auc.why }); continue; }
       if(gs.run !== run){ roundEnd('new_run'); continue; }
       if(opened === null){ roundEnd(downs !== d ? 'died_in_window' : gunWanted() ? 'gun_roulette_first' : 'called_off'); if(gunWanted()) await callOff(); continue; }
       roundSet({ closed: Date.now() });
@@ -1206,7 +1340,7 @@
       if(gunWanted()){ roundEnd('gun_roulette_first'); await callOff(); continue; }   /* (sold as this window closed: unread, it's called off too) */
       var w = dead ? { pick: null } : await readWindow(opened, run, type);
       if(gs.run !== run){ roundEnd('new_run'); continue; }
-      if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read');
+      if(w.pick && downs !== d){ forgetWin(w.pick.words); log('pick dropped: the streamer died while the window was read'); if(type === 'bits') aucKeepWinner(w.pick, 'the streamer died while the auction was read');
         roundEnd('died_before_spawn');
         ask({ type: 'grant', id: w.pick.id, kind: 'none', reason: 'the streamer died before it could spawn' }); await ask({ type: 'pool_draw', ids: [] }); continue; }
       if(!w.pick){ roundEnd(w.empty ? 'no_entries' : 'no_winner'); var nd = { type: 'pool_draw', ids: [] }; if(type !== 'chat') nd.round = type; await ask(nd);
@@ -1331,6 +1465,10 @@
     if(sp.length) msg.emotes = sp;
     if(meta.sub) msg.sub = true; if(meta.bits > 0) msg.bits = meta.bits | 0; if(meta.web) msg.web = true;
     return chatIn(msg).then(function(r){
+      /* (a cheer the game didn't take, while an auction is on or paused, is still a bid: number 0, sent again on resume) */
+      if((!r || !r.ok || !r.id) && meta.bits > 0 && auc){ var said0 = noCheermotes(text), w0 = noCheermotes(noEmotes(designWords(text, emotes)));
+        var blank0 = !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(said0); if(!blank0 && !letters(w0)) w0 = said0.trim();
+        cheerIn({ id: 0, user: user, login: String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25), color: color, bits: meta.bits | 0, words: w0, shown: text, at: at, test: !!test, blank: blank0 }); }
       if(!r || !r.ok || !r.id) return r;
       if(r.genie){   /* (a genie's line is read only when it IS a wish, typed on the website's wish box; a Wish Star's never) */
         if(r.starWish) return r;
@@ -1348,8 +1486,7 @@
            (readAuction). Anything else bids as its words, an emote-only one as its emotes. */
         var said = noCheermotes(text), blank = !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(said);
         if(!blank && !letters(words)) words = said.trim();
-        cheers.push({ id: r.id, user: user, login: who, bits: bits, words: words, shown: text, at: at, test: !!test, blank: blank });
-        if(cheers.length > CHEERS_MAX) cheers.splice(0, cheers.length - CHEERS_MAX); }
+        cheerIn({ id: r.id, user: user, login: who, color: color, bits: bits, words: words, shown: text, at: at, test: !!test, blank: blank }); }
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       if(letters(words) < MIN_LETTERS){ if(!bits) ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
       poolAdd({ id: r.id, user: user, login: who, words: words, shown: text, at: at, test: !!test, sub: !!meta.sub, web: !!meta.web, bits: bits });
