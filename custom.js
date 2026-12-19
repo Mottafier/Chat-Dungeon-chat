@@ -439,8 +439,12 @@
   function scr(){ return document.querySelector('#czpop .cc'); }
   var TICK='<svg width="12" height="10" viewBox="0 0 6 5" style="shape-rendering:crispEdges;vertical-align:-1px" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1H5zM4 1h1v1H4zM3 2h1v1H3zM0 2h1v1H0zM1 3h1v1H1zM2 3h1v1H2z"/></svg>';
 
-  function open(){ if(pop()) return; if(root.CDPROMPTS&&root.CDPROMPTS.shut) root.CDPROMPTS.shut();
-    var w=document.createElement('div'); w.className='pq-pop-w'; w.id='czpop'; S.part=''; failed=false;
+  /* open(part): the screen opens with that part's tray out (the free box: Mott 2026-12-19, "take you to your chatbox with
+     the customization tab open of the type of thing you chose so you can select it yourself"). CDCUSTOM.next does the
+     same for one opening, for callers that open it through the popup's tab. */
+  function open(want){ if(pop()) return; if(root.CDPROMPTS&&root.CDPROMPTS.shut) root.CDPROMPTS.shut();
+    if(typeof want!=='string'){ want=root.CDCUSTOM&&root.CDCUSTOM.next||''; } if(root.CDCUSTOM) root.CDCUSTOM.next='';
+    var w=document.createElement('div'); w.className='pq-pop-w'; w.id='czpop'; S.part=/^(frame|bg|effect)$/.test(want)?want:''; failed=false;
     w.innerHTML='<div class="pq-dim"></div><div class="pq-pop" role="dialog" aria-modal="true" aria-label="Your chatbox"><div class="pq-hd"><h1>'+X.pix('palette',24)+'Your chatbox</h1><span class="pq-saved" id="czsaved" role="status"></span><button type="button" class="pq-x" data-close aria-label="Close">×</button></div><div class="pq-bd"></div></div>';
     document.body.appendChild(w); document.documentElement.classList.add('pq-open');
     w.querySelector('.pq-dim').addEventListener('click',close);
@@ -551,14 +555,7 @@
     if(!scr()) draw(); else if(!quiet||!was) worn(''); }
   function poll(){ if(saveT) return; api.state().then(function(r){ failed=false; stateIn(r,S.on); }).catch(function(){ failed=true; if(pop()&&!S.on) draw(); }); }
 
-  /* put on a look you just got (the free box: Mott 2026-12-19, new players took a look and never wore it). Only that
-     part changes; the rest of your chatbox stays as stored. */
-  function wear(item){ var a=String(item||'').split(':'), g=a[0], id=a[1]||'';
-    if(!/^(frame|bg|effect)$/.test(g)||!setOf(g)[id]) return Promise.resolve(null);
-    S.owned[g+':'+id]=1; clearTimeout(saveT); saveT=0;
-    return api.state().then(function(r){ stateIn(r,false); if(!S.on) return null; S.owned[g+':'+id]=1; S[g]=id; return api.set(); })
-      .then(function(r){ if(r&&r.on!==undefined) stateIn(r,false); else if(pop()&&scr()) worn(g); return r; }); }
-  root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,wear:wear,ENGINE:ENGINE};
+  root.CDCUSTOM={S:S,poll:poll,open:open,shut:shut,ENGINE:ENGINE,next:''};
   poll(); setInterval(function(){ if(!document.hidden&&(!S.on||!pop())) poll(); },90000);
   function who(){ return me()+'|'+signedIn(); }
   var wasMe=who(), early=0; setInterval(function(){ var n=who(); if(n!==wasMe){ wasMe=n; early=0; S.on=false; S.got=false; S.shown=null; S.shownT=null; if(pop()) draw(); poll(); } else if(signedIn()&&!S.on&&early<6&&!document.hidden){ early++; poll(); } },5000);
