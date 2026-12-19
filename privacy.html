@@ -33,7 +33,7 @@
 <main>
 <div class="dw"><div class="legal"><nav class="lnav" aria-label="Site pages"><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html" class="on" aria-current="page">Privacy</a><a href="/terms.html">Terms</a></nav><article>
 <h1>Privacy Policy</h1>
-<p class="dim">Last updated: December 15, 2026</p>
+<p class="dim">Last updated: December 19, 2026</p>
 <p>Chat Dungeon is operated by Mottafier. This Privacy Policy explains how Mottafier ("we", "us" or "our") collects, uses and shares information when you visit chatdungeon.io, play the Chat Dungeon game in your browser, or chat on a stream where it is played (together, the "Site"). By using the Site, you agree to the collection and use of information as described in this policy.</p>
 
 <h2>1. Information We Collect</h2>
@@ -41,7 +41,7 @@
 <p><b>Twitch sign-in.</b> Accounts are made only by signing in with Twitch. Twitch gives your browser an access token. We send that token to Twitch to confirm who you are, and we keep your Twitch user ID and username. We do not store the Twitch token on our servers; it stays in your browser. The permissions you grant let the game read your channel's chat while you stream and let our ChatDungeonio bot post in your channel.</p>
 <p><b>Account data.</b> We keep your account's in-game balances and items (such as Bloobs, Juice, pets, eggs, chatbox looks and quest progress) and a record of what you spend and send on the Site.</p>
 <p><b>Chat and content.</b> Messages you send in a stream's chat on the Site are stored with your Twitch username and shown to other users and on stream. When a streamer plays, the game reads their Twitch chat. Chat lines that enter the enemy roulette or another in-game draw are sent to our servers and to our AI provider (see Section 5). The winning line is stored with the chatter's Twitch username and the streamer's channel, and the enemy or item made from it may be shown in the game, on streams and in the public enemy gallery. We also keep a count of how many lines each chatter sends on each stream per hour, for quests and statistics.</p>
-<p><b>Technical information.</b> Our servers receive your IP address, browser type and device information when you use the Site. We store IP addresses only as a one-way hash, which we use for security, abuse prevention, rate limiting and counting daily visitors and how many people use each page and feature. We count page views per page per hour, which buttons, tabs and links are used and how long pages stay open, without names and without anything you type.</p>
+<p><b>Technical information.</b> Our servers receive your IP address, browser type and device information when you use the Site. We store IP addresses only as a one-way hash, which we use for security, abuse prevention, rate limiting and counting daily visitors and how many people use each page and feature. We count page views per page per hour, which buttons, tabs and links are used and how long pages stay open, without names and without anything you type. We also count page views by the kind of device (phone, tablet or computer), the browser and the operating system, without storing the full browser details; for signed-in accounts this is kept only as a one-way hash of the account, to count how many signed-in people use each kind of device.</p>
 <p><b>Local storage.</b> The Site stores sign-in tokens, your Twitch token and settings in your browser's local storage on your device. Signing out removes the sign-in tokens.</p>
 <p><b>Purchases.</b> If you buy Bloobs, the payment is handled by Stripe, which sells them to you as the merchant of record through its Link service. We never see or store your card or bank details. We receive and keep a record of each purchase: what you bought, the amount, the currency, Stripe's payment references, and any refund or chargeback. Stripe handles your payment details, billing address and email under the <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe Privacy Policy</a> and the <a href="https://link.com/privacy" target="_blank" rel="noopener">Link Privacy Policy</a>.</p>
 
@@ -103,7 +103,7 @@
   <div><b>STREAMERS</b><a href="/streamers.html">Streamer FAQ</a><a href="/news.html">Patch notes</a></div>
   <div><b>SITE</b><a href="/about.html">About</a><a href="/contact.html">Contact</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
 </div></footer>
-<script src="/track.js?v=4" defer></script>
+<script src="/track.js?v=5" defer></script>
 <script>/* one count per page view for the site's own visitor numbers (creations.sql page_view: only counts are kept) */
 (function(){ try{ var k='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA'; var h={'Content-Type':'application/json','apikey':k}; if(k.indexOf('eyJ')===0) h.Authorization='Bearer '+k;
   fetch('https://qxjrcdkiygobzhjvopvl.supabase.co/rest/v1/rpc/page_view',{method:'POST',keepalive:true,headers:h,body:JSON.stringify({q_path:location.pathname})}).catch(function(){}); }catch(e){} })();

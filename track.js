@@ -11,7 +11,12 @@
      a link elsewhere                -> out:host
      a button with nothing else      -> .firstclass
    Forms: submit:#id or submit:.firstclass. Code can also count something itself with window.cdTrack('name').
-   Nothing typed, no text and no user names are ever sent. */
+   Nothing typed, no text and no user names are ever sent.
+   DEVICES (2026-12-19, Mott: "yes, record device type"): once per page load the page also sends its device type (phone /
+   tablet / pc), browser family and OS family to creations.sql site_device, worked out here (cdDevice below). The user
+   agent itself, the screen and the address are never sent. A signed-in page sends its login token with it, so the report can
+   count signed-in people by device (the server keeps only a hash of the account). A database without site_device yet just
+   answers 404 and the page carries on. */
 (function(){
   if(window.cdTrack) return;
   var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF4anJjZGtpeWdvYnpoanZvcHZsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMDY1NDEsImV4cCI6MjExMDY4MjU0MX0.iWPbqh0sdKA3T2KXZHh9aWFy64pHz9Fl4K5EtjzIOBA',
@@ -55,6 +60,30 @@
   function tick(){ var now=Date.now(); if(shownAt) secs+=(now-shownAt)/1000; shownAt=seen()?now:0; }
   function count(name){ name=clean(name); if(!name) return; if(!q[name]){ if(n>=40) return; q[name]=0; n++; } if(q[name]<50) q[name]++; }
   window.cdTrack=count;
+
+  /* phone / tablet / pc, the browser and the OS, by family only. An iPad asking for the desktop site says "Macintosh" but has
+     a touch screen (maxTouchPoints > 1): a tablet on iOS. Android without "Mobile" is a tablet. */
+  function device(ua,touch,mobileHint){
+    ua=String(ua||'');
+    var ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&touch>1), ios=ipad||/iPhone|iPod/.test(ua), android=/Android/.test(ua);
+    var type=ipad||(android&&!/Mobile/.test(ua))||/Tablet|Silk|Kindle|PlayBook/.test(ua)?'tablet'
+           :(/iPhone|iPod/.test(ua)||android||mobileHint===true||/Mobi|Windows Phone/.test(ua))?'phone':'pc';
+    var os=ios?'ios':android?'android':/CrOS/.test(ua)?'chromeos':/Windows/.test(ua)?'windows':/Mac OS X|Macintosh/.test(ua)?'mac':/Linux/.test(ua)?'linux':'other';
+    var br=/Twitch/i.test(ua)?'twitch app':/Edg(e|A|iOS)?\//.test(ua)?'edge':/OPR\/|Opera|OPX\//.test(ua)?'opera':/SamsungBrowser/.test(ua)?'samsung'
+          :/Firefox\/|FxiOS/.test(ua)?'firefox':/CriOS|Chrome\//.test(ua)?'chrome':/Safari\//.test(ua)&&/Version\//.test(ua)?'safari':'other';
+    return {device:type,browser:br,os:os};
+  }
+  window.cdDevice=device;
+  function sendDevice(){
+    if(local) return;
+    try{
+      var nav=navigator, d=device(nav.userAgent,nav.maxTouchPoints|0,nav.userAgentData&&nav.userAgentData.mobile), tok='', name='';
+      try{ tok=localStorage.getItem('cdTok')||''; name=localStorage.getItem('cdTokName')||''; }catch(e){}
+      fetch(URL.replace(/site_use$/,'site_device'),{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},
+        body:JSON.stringify({q_device:d.device,q_browser:d.browser,q_os:d.os,q_name:tok&&name?name:'',q_token:tok&&name?tok:''})}).catch(function(){});
+    }catch(e){}
+  }
+  if(window.top===window) setTimeout(sendDevice,1500);   /* (once per page: never from a frame such as the Shop popup or the sign-in frame) */
 
   function flush(){
     tick();
