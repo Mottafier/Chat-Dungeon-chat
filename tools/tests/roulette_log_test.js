@@ -15,15 +15,15 @@ const fastTimeout = (f, ms, ...a) => setTimeout(f, Math.max(0, (ms || 0) / SPEED
 const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPEED), ...a);
 const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
 
-const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], designs: [], logs: [], printDone: [], logCalls: 0 };
+const game = { auctions: [], windows: [], ids: 0, builds: [], grants: [], reads: [], designs: [], logs: [], printDone: [], logCalls: 0 };
 const lineOf = {};
 const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
 const scenes = {
   1: [[2000, T({}), 'plainguy', 'a skeleton with a trumpet'], [3000, T({}), 'other', 'lol']],
   // the auction: alice's 100 is chatty (the reader calls it none), bob's 60 is a clean idea: alice must still win
   6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 lol dio brando go go go'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife']],
-  // the second auction: carol's bare Cheer500 tops dave's 100 idea: carol wins, the designer gets a line to invent from
-  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 a wizard frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500']],
+  // the second auction: carol's blank Cheer500 is skipped, dave's 100 of one word wins over erin's 50
+  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500 !!'], [5000, T({ bits: '50' }), 'erin', 'Cheer50 x']],
 };
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
 function onWindow(kind, round) {
@@ -61,6 +61,7 @@ const win = {
     const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: false };
     if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; }
     if (m.type === 'pool_window') onWindow(m.kind, m.round);
+    if (m.type === 'auction') game.auctions.push({ window: game.windows.length, rows: m.rows });
     if (m.type === 'poll' && !game.printAsked) { game.printAsked = true; r.prints = [{ id: 9, text: 'God', user: 'skinnnydih', chatId: 4 }]; }
     if (m.type === 'print_done') { game.printDone.push(m); r.message = 'No printer is waiting on that print.'; r.ok = false; }
     if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
@@ -93,8 +94,9 @@ function finish() {
   check('auction: only the winning cheer is read', R(6).length === 1 && R(6)[0].lines.length === 1 && /dio brando/.test(R(6)[0].lines[0]));
   check('auction: the top cheer is designed as its words', D(6).some((d) => /dio brando/.test(d.text)));
   check('window 15 is the second bit auction', (game.windows[14] || {}).round === 'bits');
-  check('auction: a bare Cheer500 still wins', B(15).length === 1 && B(15)[0].user === 'carol' && B(15)[0].bits === 500);
-  check('auction: the bare cheer is not read, and the designer gets a line to invent from', !R(15).length && D(15).some((d) => /surprise monster/.test(d.text) && /carol/.test(d.text) && /500/.test(d.text)));
+  check('auction: a blank Cheer500 is skipped, the biggest cheer with a word wins', B(15).length === 1 && B(15)[0].user === 'dave' && B(15)[0].bits === 100);
+  check('auction: the one-word winner is read and designed as its word', R(15).length === 1 && R(15)[0].lines[0] === 'frog' && D(15).some((d) => d.text === 'frog'));
+  check('auction: the blank cheer never shows among the bids', game.auctions.some((a) => a.window === 15) && !game.auctions.some((a) => a.window === 15 && a.rows.some((r) => r.user === 'carol')));
   const rounds = game.logs.filter((r) => r.kind === 'round').map((r) => r.data);
   const a6 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'alice'));
   check('a 404 (no roulette_log yet) keeps the rows and they arrive later', game.logCalls >= 2 && a6);
@@ -102,7 +104,9 @@ function finish() {
     a6.entries[0].kind === 'none' && a6.entries[1].lost === 'a bigger cheer won the auction' && a6.winner === a6.entries[0].id && /top bid/.test(a6.how));
   check('auction row: what came of it (spawned, the design, its creation, the game\'s answer)', a6 && a6.outcome === 'spawned' && a6.design === 'Thing' && a6.creation === 77 && /^ok/.test(a6.game || ''));
   const a15 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'carol'));
-  check('bare cheer row: its words are the designer\'s line, how says so', a15 && /surprise monster/.test(a15.entries.find((e) => e.user === 'carol').words) && /no words/.test(a15.how));
+  const ce = a15 && a15.entries.find((e) => e.user === 'carol');
+  check('blank cheer row: "blank cheer, skipped", dave wins, erin bid 2', ce && ce.lost === 'blank cheer, skipped' && !ce.bid &&
+    a15.winner === a15.entries.find((e) => e.user === 'dave').id && /skipped/.test(a15.how) && a15.entries.find((e) => e.user === 'erin').bid === 2);
   const c1 = rounds.find((r) => r.type === 'chat' && r.entries.some((e) => e.user === 'plainguy'));
   check('chat round row: its lines, the reader kinds, a weighted pick with odds', c1 && c1.entries.length >= 1 && c1.entries[0].kind === 'thing' && /pick|only/.test(c1.how) && Array.isArray(c1.odds) && c1.opened && c1.closed && c1.ended);
   check('every round is one row (no window logged twice)', new Set(rounds.map((r) => r.opened)).size === rounds.length);

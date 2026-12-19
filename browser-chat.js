@@ -792,7 +792,7 @@
     while(true){
       if(gs.run !== run || !on || (stop && stop())) return false;
       var now = Date.now(); if(paused()) end += now - last; last = now;
-      var mine = cheers.filter(function(c){ return c.at >= opened; });
+      var mine = cheers.filter(function(c){ return c.at >= opened && isBid(c); });   /* (a skipped blank cheer neither shows nor puts the clock back) */
       if(mine.length > seen){ seen = mine.length; end = Math.max(end, now + BITS_BUMP * 1000);
         var left = Math.ceil((end - now) / 1000), top = topBids(mine, 3);
         log('auction: ' + mine.length + ' cheers, top ' + top.map(function(c){ return c.user + ' ' + c.bits; }).join(', ') + '; ' + left + ' s left');
@@ -983,23 +983,23 @@
      bid won: "if you have the top cheer, you deserve your thing made no matter what. it can figure something out"): no
      reader veto, no random pick, no resting prompts and no repeat-winner odds (they paid for it). The one read is of the
      winning cheer only, for who it names, the orange key words and whether it asks for a friend (a cheer asking for one
-     to fight FOR the streamer comes out a friend, as in any roulette); whatever it says, the cheer is made. A cheer with
-     no words left once the cheermotes are out ("Cheer500") still wins: the designer gets a line that asks it to invent a
-     monster for that chatter. The designer's own content rules still apply to whatever is sent. */
-  var BARE_CHEER = 'a surprise monster of your own invention, sent by {user} who cheered {bits} bits to win the bit auction';
+     to fight FOR the streamer comes out a friend, as in any roulette); whatever it says, the cheer is made. The designer's
+     own content rules still apply. A BLANK cheer (only cheermotes: "Cheer500") is SKIPPED: no bid, the biggest
+     cheer with any words wins (Mott, same day: "a bare cheer shouldnt win though. literally anything other than a blank
+     cheer"; picked over an enemy called Nothing). It is logged "blank cheer, skipped" and never shows among the bids. */
+  function isBid(c){ return !c.blank; }
   async function readAuction(opened, run){
     windowSample(opened);   /* (the window's other lines don't enter: they're let go as lines past WINDOW_MAX are) */
-    var none = { pick: null, others: [] }, all = topBids(cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }));
+    var mine = cheers.filter(function(c){ return c.at >= opened && !stale(c.id); }), none = { pick: null, others: [] };
+    var all = topBids(mine.filter(isBid)), skipped = mine.filter(function(c){ return !isBid(c); });
     cheers = [];
-    roundSet({ heard: all.length });
+    roundSet({ heard: mine.length });
     all.forEach(function(c, i){ roundEntry(c, { bid: i + 1 }); });
+    skipped.forEach(function(c){ roundEntry(c, { lost: 'blank cheer, skipped' }); ask({ type: 'grant', id: c.id, kind: 'none', reason: 'a blank cheer is no bid' }); });
     if(!all.length){ log('auction: nobody cheered'); return { pick: null, others: [], empty: true }; }
     var pick = all[0], rest = all.slice(1);
     rest.forEach(function(l){ roundEntry(l, { lost: 'a bigger cheer won the auction' }); ask({ type: 'grant', id: l.id, kind: 'none', reason: 'a bigger cheer won the auction' }); });
-    var bare = letters(pick.words) < MIN_LETTERS;
-    if(bare){ pick.words = BARE_CHEER.replace('{user}', pick.user || 'a viewer').replace('{bits}', String(pick.bits | 0)); pick.character = ''; pick.friendly = false; pick.hl = [];
-      roundEntry(pick, { words: pick.words }); }
-    else {
+    {
       var r = await keyed('design-enemy', { action: 'read', lines: [pick.words.slice(0, 500)], made: made.slice(-MADE_MAX) }, 45000);
       if(gs.run !== run) return none;
       var x = (r.results || []).filter(function(y){ return (y.n | 0) === 1; })[0];
@@ -1011,7 +1011,7 @@
       if(!r.ok) report('read_failed', 'auction: reading the top bid failed (' + (r.error || 'status ' + r.status) + '): it wins as it is');
       if(x && x.kind !== 'thing' && x.kind !== 'ally') log('auction: the reader called the top bid ' + x.kind + (x.reason ? ' (' + x.reason + ')' : '') + ': it wins all the same');
     }
-    roundSet({ winner: pick.id | 0, how: 'the top bid (' + (pick.bits | 0) + ' bits' + (bare ? ', no words: the designer invents one' : '') + ')' });
+    roundSet({ winner: pick.id | 0, how: 'the top bid (' + (pick.bits | 0) + ' bits' + ')' + (skipped.length ? ', ' + skipped.length + ' blank cheer(s) skipped' : '') });
     if(!pick.test) noteWin(pick.words); noteWinner(pick.user);
     log('auction: ' + all.length + ' bids, ' + pick.user + ' wins with ' + pick.bits + ' bits: "' + pick.words + '"');
     return { pick: pick, others: rest.slice(0, BOX_SHOWN - 1).map(function(l){ return { id: l.id, user: l.user, text: l.shown, bits: l.bits }; }) };
@@ -1342,8 +1342,12 @@
       if(r.ballot && /^#?[123]$/.test(String(text).trim())) return r;
       var bits = meta.bits > 0 ? meta.bits | 0 : 0, who = String(login || user || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 25);
       var words = noEmotes(designWords(text, emotes));   /* (an emote-only line is too short: emote names out before counting) */
-      if(bits){ words = noCheermotes(words);   /* (EVERY cheer counts for the auction's clock, whatever it says; a reply too: it's still a bid) */
-        cheers.push({ id: r.id, user: user, login: who, bits: bits, words: words, shown: text, at: at, test: !!test });
+      if(bits){ words = noCheermotes(words);   /* (any cheer with words is a bid, whatever it says; a reply too) */
+        /* A BLANK CHEER, nothing but cheermotes, spaces and punctuation, is no bid (readAuction). Anything else bids as its
+           words, an emote-only one as its emotes. */
+        var said = noCheermotes(text), blank = !/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(said);
+        if(!blank && !letters(words)) words = said.trim();
+        cheers.push({ id: r.id, user: user, login: who, bits: bits, words: words, shown: text, at: at, test: !!test, blank: blank });
         if(cheers.length > CHEERS_MAX) cheers.splice(0, cheers.length - CHEERS_MAX); }
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       if(letters(words) < MIN_LETTERS){ if(!bits) ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
