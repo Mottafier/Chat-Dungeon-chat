@@ -28,7 +28,7 @@ const scenes = {
   6: [[2000, T({ bits: '100' }), 'alice', 'Cheer100 lol dio brando go go go'], [4000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife']],
   // the second auction: carol's blank Cheer500 is the top bid and wins with her name as the prompt; frank's blank Cheer20
   // loses to dave's worded 100 like any smaller cheer; erin's 50 too
-  15: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500 !!'], [5000, T({ bits: '50' }), 'erin', 'Cheer50 x'],
+  18: [[2000, T({ bits: '100' }), 'dave', 'Cheer100 frog'], [4000, T({ bits: '500' }), 'carol', 'Cheer500 !!'], [5000, T({ bits: '50' }), 'erin', 'Cheer50 x'],
        [5500, T({ bits: '20' }), 'frank', 'Cheer20']],
 };
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text))); }
@@ -94,7 +94,7 @@ win.CDChat.start('tester');
 const started = Date.now();
 at(60000, () => { logMissing = false; });   // Update Online run a minute in
 const timer = setInterval(() => {
-  if (game.windows.length < 16 && Date.now() - started < 120000) return;
+  if (game.windows.length < 19 && Date.now() - started < 150000) return;
   setTimeout(finish, 30000 / SPEED * 3);
   clearInterval(timer);
 }, 100);
@@ -114,11 +114,11 @@ function finish() {
   check('auction: the top cheer wins although the reader called it chatting', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100);
   check('auction: only the winning cheer is read', R(6).length === 1 && R(6)[0].lines.length === 1 && /dio brando/.test(R(6)[0].lines[0]));
   check('auction: the top cheer is designed as its words', D(6).some((d) => /dio brando/.test(d.text)));
-  check('window 15 is the second bit auction', (game.windows[14] || {}).round === 'bits');
-  check('auction: the blank Cheer500 is the top bid and wins', B(15).length === 1 && B(15)[0].user === 'carol' && B(15)[0].bits === 500);
-  check('auction: the blank winner is read and designed as her name', R(15).length === 1 && R(15)[0].lines[0] === 'carol' && D(15).some((d) => d.text === 'carol'));
-  check('auction: the blank cheer shows among the bids', game.auctions.some((a) => a.window === 15 && a.rows.some((r) => r.user === 'carol')));
-  check('auction: a smaller blank cheer loses to a bigger worded one', game.grants.some((g) => g.window === 15 && g.kind === 'none' && /bigger cheer/.test(g.reason || '')) && B(15).every((b) => b.user !== 'frank'));
+  check('window 18 is the second bit auction (spam joined the cycle)', (game.windows[17] || {}).round === 'bits');
+  check('auction: the blank Cheer500 is the top bid and wins', B(18).length === 1 && B(18)[0].user === 'carol' && B(18)[0].bits === 500);
+  check('auction: the blank winner is read and designed as her name', R(18).length === 1 && R(18)[0].lines[0] === 'carol' && D(18).some((d) => d.text === 'carol'));
+  check('auction: the blank cheer shows among the bids', game.auctions.some((a) => a.window === 18 && a.rows.some((r) => r.user === 'carol')));
+  check('auction: a smaller blank cheer loses to a bigger worded one', game.grants.some((g) => g.window === 18 && g.kind === 'none' && /bigger cheer/.test(g.reason || '')) && B(18).every((b) => b.user !== 'frank'));
   const rounds = game.logs.filter((r) => r.kind === 'round').map((r) => r.data);
   const a6 = rounds.find((r) => r.type === 'bits' && r.entries.some((e) => e.user === 'alice'));
   check('a 404 (no roulette_log yet) keeps the rows and they arrive later', game.logCalls >= 2 && a6);

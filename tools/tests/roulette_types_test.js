@@ -14,7 +14,7 @@ const fastTimeout = (f, ms, ...a) => setTimeout(f, Math.max(0, (ms || 0) / SPEED
 const fastInterval = (f, ms, ...a) => setInterval(f, Math.max(1, (ms || 0) / SPEED), ...a);
 const at = (fakeMs, f) => setTimeout(f, fakeMs / SPEED);
 
-const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], auctions: [], draws: [], marks: [] };
+const game = { windows: [], ids: 0, builds: [], grants: [], reads: [], auctions: [], draws: [], marks: [], spams: [] };
 const lineOf = {}, textOf = {};
 // what each window sends: [fake ms into the window, tags, login, text]
 const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
@@ -29,7 +29,12 @@ const scenes = {
       [8000, T({ bits: '500', 'source-room-id': '2' }), 'carol', 'Cheer500 a shared chat whale'],  // another channel's cheer: not a bid
       [9000, T({}), 'dave', 'a free idea with no bits'],
       [27000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse']],                    // a late cheer: clock back to 15 s
-  12: [[1500, T({}), 'twitchguy', 'a plain idea in a sub round']],                      // no subscriber enters: no enemy
+  // spam roulette: the same idea in any caps / punctuation is one idea, every line counts (ann twice); a tie (pizza rat,
+  // all from eve) goes to the idea that got there first; "lol" never counts
+  12: [[1000, T({}), 'ann', 'a GIANT duck!'], [1500, T({}), 'ben', 'a giant duck'], [2000, T({}), 'ann', 'A giant duck.'],
+       [2500, T({}), 'cat', 'a tiny frog'], [3000, T({}), 'cat', 'a tiny frog'], [3200, T({}), 'dan', 'lol'],
+       [4000, T({}), 'eve', 'pizza rat'], [4500, T({}), 'eve', 'PIZZA RAT'], [5000, T({}), 'eve', 'pizza rat!!']],
+  15: [[1500, T({}), 'twitchguy', 'a plain idea in a sub round']],                      // no subscriber enters: no enemy
 };
 const siteQ = []; let siteId = 0;
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => {
@@ -68,9 +73,10 @@ const win = {
     if (m.type === 'chat') { r.id = ++game.ids + 1; lineOf[r.id] = game.windows.length; textOf[r.id] = m; }
     if (m.type === 'pool_window') onWindow(m.kind, m.round);
     if (m.type === 'web_mark') game.marks.push(m.id);
+    if (m.type === 'spam') game.spams.push({ window: game.windows.length, left: m.left, rows: m.rows });
     if (m.type === 'auction') game.auctions.push({ window: game.windows.length, left: m.left, rows: m.rows });
     if (m.type === 'pool_draw') game.draws.push({ window: game.windows.length, round: m.round || 'chat', at: fakeNow() });
-    if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0 });
+    if (m.type === 'begin_build') game.builds.push({ window: lineOf[m.id], text: m.text, user: m.user, round: m.round || 'chat', bits: m.bits || 0, spam: m.spam || 0, plus: m.plus || 0 });
     if (m.type === 'grant') game.grants.push({ window: lineOf[m.id], kind: m.kind, reason: m.reason || '' });
     setTimeout(() => fire('cdbridge', { id: env.id, reply: JSON.stringify(r) }), 1);
   } },
@@ -87,12 +93,18 @@ win.CDChat.start('tester');
 
 const started = Date.now();
 const timer = setInterval(() => {
-  if (game.windows.length < 14 && Date.now() - started < 90000) return;
+  if (game.windows.length < 17 && Date.now() - started < 90000) return;
   clearInterval(timer);
   const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   const W = (n) => game.windows[n - 1] || {}, B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n);
-  check('rounds go chat, chat, sub, chat, chat, bits, chat, chat, web, chat, chat, sub',
-    game.windows.slice(0, 12).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,sub');
+  check('rounds go chat, chat, sub, chat, chat, bits, chat, chat, web, chat, chat, spam, chat, chat, sub',
+    game.windows.slice(0, 15).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,spam,chat,chat,sub');
+  const sp = game.spams.filter((x) => x.window === 12), spl = sp[sp.length - 1];
+  check('spam: the game gets the live top 3', sp.length >= 3 && spl && spl.rows.length === 3);
+  check('spam: an idea keeps its first line and writer, counts every line, +N other people', spl && spl.rows[0].user === 'ann' && spl.rows[0].text === 'a GIANT duck!' && spl.rows[0].count === 3 && spl.rows[0].others === 1);
+  check('spam: "lol" never counts', spl && spl.rows.every((r) => r.text !== 'lol'));
+  check('spam: a tie goes to the idea that got there first, no random pick', B(12).length === 1 && B(12)[0].user === 'ann' && B(12)[0].text === 'a GIANT duck!' && B(12)[0].round === 'spam' && B(12)[0].spam === 3 && B(12)[0].plus === 1);
+  check('spam: only the top ideas are read, once', R(12).length === 1 && R(12)[0].lines.length === 3);
   check('web round is open 60 s', Math.abs(W(9).closed - W(9).opened - 60000) < 2500);
   check('web round: only the two website entries are read', R(9).length === 1 && R(9)[0].lines.length === 2 && R(9)[0].lines.every((l) => /website goblin|laptop gremlin/.test(l)) && B(9).length === 1 && B(9)[0].round === 'web');
   const inGame = (t) => Object.values(textOf).filter((m) => m.text === t).length;
@@ -109,19 +121,19 @@ const timer = setInterval(() => {
   check('auction: runs 27 s + 15 s, not 30 s', Math.abs(W(6).closed - W(6).opened - 42000) < 2500);
   check('auction: cheermotes never reach the reader, and the free line never is read', R(6).length === 1 && R(6)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(6)[0].lines.some((l) => /free idea/.test(l)));
   check('auction: the biggest single cheer wins, carrying its bits', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100 && B(6)[0].round === 'bits');
-  const d12 = game.draws.find((x) => x.window === 12);
-  check('empty sub round: no read, no enemy, an empty draw', !R(12).length && !B(12).length && d12 && d12.round === 'sub');
-  check('empty sub round: the next roulette comes soon (no 45 s wait)', d12 && W(13).opened - d12.at < 15000);
+  const d15 = game.draws.find((x) => x.window === 15);
+  check('empty sub round: no read, no enemy, an empty draw', !R(15).length && !B(15).length && d15 && d15.round === 'sub');
+  check('empty sub round: the next roulette comes soon (no 45 s wait)', d15 && W(16).opened - d15.at < 15000);
   // a channel that can't have subs or bits never gets those rounds
   win.CDChat._types.set({ paid: false });
   const kinds = new Set(); for (let i = 0; i < 30; i++) kinds.add(win.CDChat._types.nextType());
-  check('no subs or bits on the channel: only chat and web rounds', !kinds.has('sub') && !kinds.has('bits') && kinds.has('web'));
+  check('no subs or bits on the channel: only chat, web and spam rounds', !kinds.has('sub') && !kinds.has('bits') && kinds.has('web') && kinds.has('spam'));
   // ...and its sub and bits turns play as chat roulettes: the website roulette still only comes on every 9th
   win.CDChat._types.set({ paid: false, rounds: 0 });
-  const seq = []; for (let i = 0; i < 18; i++) seq.push(win.CDChat._types.nextType());
-  check('no subs or bits: web only on the 9th and 18th roulette', seq.map((t, i) => (t === 'web' ? i + 1 : 0)).filter(Boolean).join(',') === '9,18' && seq.every((t) => t === 'chat' || t === 'web'));
+  const seq = []; for (let i = 0; i < 24; i++) seq.push(win.CDChat._types.nextType());
+  check('no subs or bits: web on the 9th and 21st, spam on the 12th and 24th', seq.map((t, i) => (t !== 'chat' ? t + (i + 1) : '')).filter(Boolean).join(',') === 'web9,spam12,web21,spam24');
   // the count is kept for the stream (a page reload carries on where it was)
-  check('the roulette count is kept for the channel', /"n":18/.test(store['cdRounds:tester'] || ''));
+  check('the roulette count is kept for the channel', /"n":24/.test(store['cdRounds:tester'] || ''));
   check('cheermotes come out', win.CDChat._types.noCheermotes('Cheer100 a big Kappa50 dog') === 'a big dog');
   let bad = 0;
   for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }
