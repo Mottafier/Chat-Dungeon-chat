@@ -73,26 +73,31 @@
      A special round nobody enters makes NO enemy and never turns into a normal roulette (Mott: else nobody would
      cheer); the next roulette just comes sooner (no QUIET wait). Every SPECIAL_EVERY-th roulette is special, always
      in the order sub, bits, web (Mott: the sub roulette and the bit auction must come before the website roulette, and
-     the chat roulette stays the most common): chat, chat, SUB, chat, chat, BITS, chat, chat, WEB, and round again. A
+     the chat roulette stays the most common): chat, chat, SUB or SPAM, chat, chat, BITS, chat, chat, WEB, and round again (Mott 2026-12-20: spam "can be
+     interchangeable with sub roulette, 50% chance for either"; when one of the two is off or the channel can't have
+     subs, the other takes the slot). A
      type that is off or that the channel can't have plays as a chat roulette in its turn (the website roulette still
      comes every 9th), and a special round nobody enters still counts as its turn. The count belongs to the stream, not
      the run: it is kept per channel (cdRounds:<channel>) and starts over after ROUNDS_KEEP_MS with no roulette. The
      game can switch each type off (its replies' "roulettes": {sub, bits, web}). Sub and bit
      rounds only come for a channel that can have subs and bits (Twitch says affiliate or partner, or a sub badge was
      seen in its chat in the last hour). */
-  var SUB_LISTEN = 30, WEB_LISTEN = 60, BITS_LISTEN = 30, BITS_BUMP = 15, SPECIAL_EVERY = 3, SPECIALS = ['sub', 'bits', 'web'], ROUNDS_KEEP_MS = 6 * 3600000, CHEERS_MAX = 500;
+  var SUB_LISTEN = 30, WEB_LISTEN = 60, BITS_LISTEN = 30, BITS_BUMP = 15, SPECIAL_EVERY = 3, SPECIALS = ['sub|spam', 'bits', 'web'], SPAM_LISTEN = 30, SPAM_READ = 10, ROUNDS_KEEP_MS = 6 * 3600000, CHEERS_MAX = 500;
   var rounds = -1 /* (-1: not read from the store yet) */, paidChannel = null /* (Twitch's broadcaster_type: true affiliate/partner, false neither, null unknown) */, subSeenAt = 0;
   var cheers = [];   /* this auction's cheers, every one (never sampled): {id, user, login, bits, words, shown, at, test} */
   function monetized(){ return paidChannel === true || (paidChannel !== false && Date.now() - subSeenAt < 3600000); }
-  function typeOn(t){ if(gs.types && gs.types[t] === false) return false; return t === 'web' || monetized(); }
+  function typeOn(t){ if(gs.types && gs.types[t] === false) return false; return t === 'web' || t === 'spam' || monetized(); }
   function roundsName(){ return 'cdRounds:' + String(channel || '').toLowerCase(); }
   function roundsKept(){ try{ var v = JSON.parse(load(roundsName()) || '{}') || {}; return Date.now() - (+v.at || 0) < ROUNDS_KEEP_MS ? Math.max(0, v.n | 0) : 0; }catch(e){ return 0; } }
+  var coin = function(){ return Math.random() < 0.5; };
   function nextType(){
     if(rounds < 0) rounds = roundsKept();
     var n = ++rounds; store(roundsName(), JSON.stringify({ n: n, at: Date.now() }));
     if(n % SPECIAL_EVERY) return 'chat';
-    var t = SPECIALS[(n / SPECIAL_EVERY - 1) % SPECIALS.length];
-    return typeOn(t) ? t : 'chat';
+    var t = SPECIALS[(n / SPECIAL_EVERY - 1) % SPECIALS.length].split('|');
+    if(t.length > 1 && coin()) t.reverse();   /* (a shared slot: 50% each) */
+    for(var i = 0; i < t.length; i++) if(typeOn(t[i])) return t[i];
+    return 'chat';
   }
   /* ---- AN AUCTION IS NEVER LOST (Mott 2026-12-19: "auction starts. some ppl make bids. then timmy decides to send 10000 bit
      mega donation ... but streamer uses a wish star, goes to wishland ... theres no refunds ... the auction must queue his bid
@@ -154,11 +159,60 @@
     log('auction cancelled (' + why + '): ' + (a.winner ? a.winner.user + '\'s winning bid' : bids.length + ' bids') + ' never spawn');
     auc = null; aucSave(); cheers = [];
   }
-  function listenFor(t){ return t === 'web' ? WEB_LISTEN : t === 'sub' ? SUB_LISTEN : t === 'bits' ? BITS_LISTEN : ENEMY_LISTEN; }
+  function listenFor(t){ return t === 'web' ? WEB_LISTEN : t === 'sub' ? SUB_LISTEN : t === 'bits' ? BITS_LISTEN : t === 'spam' ? SPAM_LISTEN : ENEMY_LISTEN; }
+  /* ---- SPAM ROULETTE (Mott 2026-12-20): the most spammed IDEA in the window wins, not a person. EVERY line counts, from
+     anyone, as often as they like (fast typers carry an idea). Lines are the same idea when they match with caps,
+     spaces and punctuation ignored (winKey: plain text matching, nothing reads chat for it). Each idea keeps its FIRST
+     line: its exact words and its writer's name; "+N" is how many other people typed it too. The game is told the live
+     top 3 ("spam" {left, rows:[{id, user, text, count, others}]}). At the close the most spammed few are read in the
+     roulette's ONE read (so "lol lol lol" can't win); the most spammed enemy idea wins, a tie going to the idea that got
+     there first. No random reel. Nobody spamming an idea: no enemy, the next roulette sooner, as every special. */
+  var spam = null;   /* {opened, ideas: {key: idea}, dirty, closed} */
+  function spamIn(l, color){
+    if(!spam || spam.closed || l.at < spam.opened) return;
+    var k = winKey(l.words); if(!k) return;
+    var i = spam.ideas[k];
+    if(!i) i = spam.ideas[k] = { id: l.id, user: l.user, login: l.login, color: color || '', words: l.words, shown: l.shown, test: l.test, count: 0, users: {}, at: l.at };
+    i.count++; i.users[l.login || String(l.user).toLowerCase()] = 1; i.reached = l.at; spam.dirty = true;
+  }
+  function spamOthers(i){ return Math.max(0, Object.keys(i.users).length - 1); }
+  function spamTop(n){
+    var all = spam ? Object.keys(spam.ideas).map(function(k){ return spam.ideas[k]; }) : [];
+    all.sort(function(a, b){ return b.count - a.count || a.reached - b.reached; });
+    return n ? all.slice(0, n) : all;
+  }
+  function spamRow(i){ return { id: i.id, user: i.user, text: i.shown, count: i.count, others: spamOthers(i) }; }
+  async function spamBoard(end){
+    while(spam && !spam.closed){
+      if(spam.dirty){ spam.dirty = false; ask({ type: 'spam', left: Math.max(0, Math.ceil((end() - Date.now()) / 1000)), rows: spamTop(3).map(spamRow) }); }
+      await sleep(400);
+    }
+  }
+  async function readSpam(opened, run){
+    windowSample(opened);   /* (the window's lines are counted, not sampled: the pool lets them go) */
+    var none = { pick: null, others: [], empty: true };
+    if(!spam){ return none; }
+    spam.closed = true;
+    var wins = recentWins(), all = spamTop().filter(function(i){ return i.test || !wins[winKey(i.words)]; }), lines = all.slice(0, SPAM_READ);
+    spam = null;
+    if(!lines.length){ log('spam roulette: nobody spammed an idea'); return none; }
+    lines.forEach(function(l){ roundEntry(l); });
+    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
+    if(gs.run !== run) return { pick: null, others: [] };
+    var got = {}, pick = null;
+    (r.results || []).forEach(function(x){ var l = lines[(x.n | 0) - 1]; if(l && !got[l.id]) got[l.id] = x; });
+    lines.forEach(function(l){ var x = got[l.id], idea = !r.ok || (x && (x.kind === 'thing' || x.kind === 'ally'));
+      if(idea && !pick){ pick = l; l.character = String((x && x.character) || ''); l.friendly = !!x && (x.kind === 'ally' || x.friendly === true); l.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }
+      else ask({ type: 'grant', id: l.id, kind: 'none', reason: idea ? 'a more spammed idea won' : ((x && x.reason) || 'not an enemy idea') }); });
+    if(!r.ok) report('read_failed', 'spam roulette: reading ' + lines.length + ' ideas failed (' + (r.error || 'status ' + r.status) + '): the most spammed wins as it is');
+    if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); pick.spam = pick.count; pick.plus = spamOthers(pick); }
+    log('spam roulette: ' + all.length + ' ideas' + (pick ? ', "' + pick.words + '" wins x' + pick.count + ' (' + pick.user + ' +' + spamOthers(pick) + ')' : ', none an enemy idea'));
+    return { pick: pick, others: lines.filter(function(l){ return l !== pick; }).slice(0, BOX_SHOWN - 1).map(spamRow) };
+  }
   function entersType(l, t){ return t === 'sub' ? !!l.sub : t === 'web' ? !!l.web : t === 'bits' ? l.bits > 0 : true; }
   /* a cheer's own words: Twitch's cheermotes ("Cheer100", "Kappa50") out, so the designer never gets them */
   function noCheermotes(t){ return String(t || '').split(/\s+/).filter(function(w){ return w && !/^[A-Za-z]+\d+$/.test(w); }).join(' '); }
-  CD._types = { nextType: nextType, typeOn: typeOn, noCheermotes: noCheermotes, monetized: monetized, set: function(o){ if('paid' in o) paidChannel = o.paid; if('rounds' in o) rounds = o.rounds; } };   /* (for the page's own checks) */
+  CD._types = { nextType: nextType, typeOn: typeOn, noCheermotes: noCheermotes, monetized: monetized, set: function(o){ if('paid' in o) paidChannel = o.paid; if('rounds' in o) rounds = o.rounds; if('coin' in o) coin = o.coin; } };   /* (for the page's own checks) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };
@@ -844,8 +898,12 @@
       lastGo = 'opened on the game\'s clock';
     }
     if(type === 'bits' && !noChat) return auctionWindow(run, called);
+    var spamEnd = called + listen * 1000;
+    if(type === 'spam' && !noChat){ spam = { opened: called, ideas: {}, dirty: false, closed: false }; spamBoard(function(){ return spamEnd; }); }
     banner('open', listen, false, noChat, type);
-    if(!await rest(listen * 1000, run, stop)){ if(died()) diedIn(noChat, type); return null; }
+    var ran = await rest(listen * 1000, run, stop);
+    if(!ran){ if(type === 'spam') spam = null; if(died()) diedIn(noChat, type); return null; }
+    if(spam) spam.closed = true;   /* (counted to the close: nothing after it) */
     banner('closed', 0, false, noChat, type);
     return called;
   }
@@ -1017,6 +1075,7 @@
   async function readWindow(opened, run, type){
     type = type || 'chat';
     if(type === 'bits') return readAuction(opened, run);
+    if(type === 'spam') return readSpam(opened, run);
     var heardIn = windowSample(opened), lines = fairFew(heardIn.filter(function(l){ return entersType(l, type); }));
     roundSet({ heard: heardIn.length });   /* (the window's sampled lines; the entries are those that enter this round and were read) */
     lines.forEach(function(l){ roundEntry(l); });
@@ -1164,7 +1223,7 @@
     var began = false, giveUp = Date.now() + 60000, died = function(){ return downs !== d; };
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run && !died()){
       var bb = { type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly };
-      if(type && type !== 'chat'){ bb.round = type; if(type === 'bits') bb.bits = pick.bits | 0; }
+      if(type && type !== 'chat'){ bb.round = type; if(type === 'bits') bb.bits = pick.bits | 0; if(type === 'spam'){ bb.spam = pick.spam | 0; bb.plus = pick.plus | 0; } }
       var b = await ask(bb);
       if(b && b.ok){ began = true; break; }
       if(b && b.stale) break;
@@ -1489,7 +1548,8 @@
         cheerIn({ id: r.id, user: user, login: who, color: color, bits: bits, words: words, shown: text, at: at, test: !!test, blank: blank }); }
       if(!call || chatterOnly(text, replyTo)) return r;                            /* nothing asked for, or plainly just chat */
       if(letters(words) < MIN_LETTERS){ if(!bits) ask({ type: 'grant', id: r.id, kind: 'none', reason: 'too short to be a request' }); return r; }
-      poolAdd({ id: r.id, user: user, login: who, words: words, shown: text, at: at, test: !!test, sub: !!meta.sub, web: !!meta.web, bits: bits });
+      var pl = { id: r.id, user: user, login: who, words: words, shown: text, at: at, test: !!test, sub: !!meta.sub, web: !!meta.web, bits: bits };
+      poolAdd(pl); spamIn(pl, color);
       return r;
     });
   }

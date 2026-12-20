@@ -21,7 +21,7 @@ const T = (extra) => Object.assign({ 'room-id': '1' }, extra);
 const scenes = {
   1: [[2000, T({}), 'plainguy', 'a skeleton with a trumpet'], [3000, T({}), 'other', 'lol']],
   // REST ONLY AFTER A WIN (Mott 2026-12-19): zed and yan each send a prompt in two chat windows; whichever loses the first
-  // is drawn again in window 3, the winner rests (windows 4 and 5: 3 is a sub round)
+  // is drawn again in window 3, the winner rests (windows 4 and 5: 3 is a sub or spam round)
   4: [[2000, T({}), 'zed', 'a goose with a hat'], [2500, T({}), 'yan', 'a big frog']],
   5: [[2000, T({}), 'zed', 'a goose with a hat'], [2500, T({}), 'yan', 'a big frog']],
   // the auction: alice's 100 is chatty (the reader calls it none), bob's 60 is a clean idea: alice must still win
@@ -94,7 +94,7 @@ win.CDChat.start('tester');
 const started = Date.now();
 at(60000, () => { logMissing = false; });   // Update Online run a minute in
 const timer = setInterval(() => {
-  if (game.windows.length < 16 && Date.now() - started < 120000) return;
+  if (game.windows.length < 16 && Date.now() - started < 150000) return;
   setTimeout(finish, 30000 / SPEED * 3);
   clearInterval(timer);
 }, 100);
