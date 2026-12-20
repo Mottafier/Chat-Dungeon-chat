@@ -73,26 +73,31 @@
      A special round nobody enters makes NO enemy and never turns into a normal roulette (Mott: else nobody would
      cheer); the next roulette just comes sooner (no QUIET wait). Every SPECIAL_EVERY-th roulette is special, always
      in the order sub, bits, web (Mott: the sub roulette and the bit auction must come before the website roulette, and
-     the chat roulette stays the most common): chat, chat, SUB, chat, chat, BITS, chat, chat, WEB, chat, chat, SPAM, and round again (spam after web: 2026-12-20). A
+     the chat roulette stays the most common): chat, chat, SUB or SPAM, chat, chat, BITS, chat, chat, WEB, and round again (Mott 2026-12-20: spam "can be
+     interchangeable with sub roulette, 50% chance for either"; when one of the two is off or the channel can't have
+     subs, the other takes the slot). A
      type that is off or that the channel can't have plays as a chat roulette in its turn (the website roulette still
      comes every 9th), and a special round nobody enters still counts as its turn. The count belongs to the stream, not
      the run: it is kept per channel (cdRounds:<channel>) and starts over after ROUNDS_KEEP_MS with no roulette. The
      game can switch each type off (its replies' "roulettes": {sub, bits, web}). Sub and bit
      rounds only come for a channel that can have subs and bits (Twitch says affiliate or partner, or a sub badge was
      seen in its chat in the last hour). */
-  var SUB_LISTEN = 30, WEB_LISTEN = 60, BITS_LISTEN = 30, BITS_BUMP = 15, SPECIAL_EVERY = 3, SPECIALS = ['sub', 'bits', 'web', 'spam'], SPAM_LISTEN = 30, SPAM_READ = 10, ROUNDS_KEEP_MS = 6 * 3600000, CHEERS_MAX = 500;
+  var SUB_LISTEN = 30, WEB_LISTEN = 60, BITS_LISTEN = 30, BITS_BUMP = 15, SPECIAL_EVERY = 3, SPECIALS = ['sub|spam', 'bits', 'web'], SPAM_LISTEN = 30, SPAM_READ = 10, ROUNDS_KEEP_MS = 6 * 3600000, CHEERS_MAX = 500;
   var rounds = -1 /* (-1: not read from the store yet) */, paidChannel = null /* (Twitch's broadcaster_type: true affiliate/partner, false neither, null unknown) */, subSeenAt = 0;
   var cheers = [];   /* this auction's cheers, every one (never sampled): {id, user, login, bits, words, shown, at, test} */
   function monetized(){ return paidChannel === true || (paidChannel !== false && Date.now() - subSeenAt < 3600000); }
   function typeOn(t){ if(gs.types && gs.types[t] === false) return false; return t === 'web' || t === 'spam' || monetized(); }
   function roundsName(){ return 'cdRounds:' + String(channel || '').toLowerCase(); }
   function roundsKept(){ try{ var v = JSON.parse(load(roundsName()) || '{}') || {}; return Date.now() - (+v.at || 0) < ROUNDS_KEEP_MS ? Math.max(0, v.n | 0) : 0; }catch(e){ return 0; } }
+  var coin = function(){ return Math.random() < 0.5; };
   function nextType(){
     if(rounds < 0) rounds = roundsKept();
     var n = ++rounds; store(roundsName(), JSON.stringify({ n: n, at: Date.now() }));
     if(n % SPECIAL_EVERY) return 'chat';
-    var t = SPECIALS[(n / SPECIAL_EVERY - 1) % SPECIALS.length];
-    return typeOn(t) ? t : 'chat';
+    var t = SPECIALS[(n / SPECIAL_EVERY - 1) % SPECIALS.length].split('|');
+    if(t.length > 1 && coin()) t.reverse();   /* (a shared slot: 50% each) */
+    for(var i = 0; i < t.length; i++) if(typeOn(t[i])) return t[i];
+    return 'chat';
   }
   /* ---- AN AUCTION IS NEVER LOST (Mott 2026-12-19: "auction starts. some ppl make bids. then timmy decides to send 10000 bit
      mega donation ... but streamer uses a wish star, goes to wishland ... theres no refunds ... the auction must queue his bid
@@ -207,7 +212,7 @@
   function entersType(l, t){ return t === 'sub' ? !!l.sub : t === 'web' ? !!l.web : t === 'bits' ? l.bits > 0 : true; }
   /* a cheer's own words: Twitch's cheermotes ("Cheer100", "Kappa50") out, so the designer never gets them */
   function noCheermotes(t){ return String(t || '').split(/\s+/).filter(function(w){ return w && !/^[A-Za-z]+\d+$/.test(w); }).join(' '); }
-  CD._types = { nextType: nextType, typeOn: typeOn, noCheermotes: noCheermotes, monetized: monetized, set: function(o){ if('paid' in o) paidChannel = o.paid; if('rounds' in o) rounds = o.rounds; } };   /* (for the page's own checks) */
+  CD._types = { nextType: nextType, typeOn: typeOn, noCheermotes: noCheermotes, monetized: monetized, set: function(o){ if('paid' in o) paidChannel = o.paid; if('rounds' in o) rounds = o.rounds; if('coin' in o) coin = o.coin; } };   /* (for the page's own checks) */
   /* other stream bots: never shown or read (chat.py CHAT_BOTS, keep in step) */
   var BOTS = { chatdungeonio: 1, nightbot: 1, streamelements: 1, moobot: 1, fossabot: 1, streamlabs: 1, soundalerts: 1, wizebot: 1, sery_bot: 1, kofistreambot: 1,
                commanderroot: 1, anotherttvviewer: 1, stay_hydrated_bot: 1, lurxx: 1, streamlootsbot: 1 };

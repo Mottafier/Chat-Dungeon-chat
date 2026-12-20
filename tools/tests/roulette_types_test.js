@@ -1,5 +1,5 @@
 // Roulette types (Mott 2026-12-18): sub roulette, bit auction, website roulette. About one roulette in three is special,
-// always in the order sub, bits, web (Mott: the sub roulette and the bit auction come before the website roulette),
+// always in the order sub-or-spam (one slot, 50% each), bits, web (Mott: the sub roulette and the bit auction come before the website roulette),
 // and a type the channel can't have plays as a chat roulette in its turn. Checks who can enter each, that the auction's biggest SINGLE cheer wins (cheers
 // never add up), that a cheer puts the clock back to 15 s, and that a special round nobody enters makes no enemy and the
 // next roulette comes sooner. Runs the real browser-chat.js against a made-up cloud and game on a sped-up clock:
@@ -34,7 +34,7 @@ const scenes = {
   12: [[1000, T({}), 'ann', 'a GIANT duck!'], [1500, T({}), 'ben', 'a giant duck'], [2000, T({}), 'ann', 'A giant duck.'],
        [2500, T({}), 'cat', 'a tiny frog'], [3000, T({}), 'cat', 'a tiny frog'], [3200, T({}), 'dan', 'lol'],
        [4000, T({}), 'eve', 'pizza rat'], [4500, T({}), 'eve', 'PIZZA RAT'], [5000, T({}), 'eve', 'pizza rat!!']],
-  15: [[1500, T({}), 'twitchguy', 'a plain idea in a sub round']],                      // no subscriber enters: no enemy
+  15: [[1500, T({}), 'twitchguy', 'a plain idea in a bit auction']],                   // nobody cheers: no enemy
 };
 const siteQ = []; let siteId = 0;
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => {
@@ -88,17 +88,18 @@ win.__fakeNow = fakeNow;
 vm.runInContext('Date.now = __fakeNow;', ctx);
 vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: file });
 win.CDChat.setup('https://cloud.test', 'anon');
+const flips = [false, true]; win.CDChat._types.set({ coin: () => !!flips.shift() });   // (window 3 keeps sub, window 12 flips to spam)
 fire('cdgame', { what: 'bridge' });
 win.CDChat.start('tester');
 
 const started = Date.now();
 const timer = setInterval(() => {
-  if (game.windows.length < 17 && Date.now() - started < 90000) return;
+  if (game.windows.length < 16 && Date.now() - started < 90000) return;
   clearInterval(timer);
   const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   const W = (n) => game.windows[n - 1] || {}, B = (n) => game.builds.filter((b) => b.window === n), R = (n) => game.reads.filter((r) => r.window === n);
-  check('rounds go chat, chat, sub, chat, chat, bits, chat, chat, web, chat, chat, spam, chat, chat, sub',
-    game.windows.slice(0, 15).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,spam,chat,chat,sub');
+  check('rounds go chat, chat, sub (coin), chat, chat, bits, chat, chat, web, chat, chat, spam (coin), chat, chat, bits',
+    game.windows.slice(0, 15).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,spam,chat,chat,bits');
   const sp = game.spams.filter((x) => x.window === 12), spl = sp[sp.length - 1];
   check('spam: the game gets the live top 3', sp.length >= 3 && spl && spl.rows.length === 3);
   check('spam: an idea keeps its first line and writer, counts every line, +N other people', spl && spl.rows[0].user === 'ann' && spl.rows[0].text === 'a GIANT duck!' && spl.rows[0].count === 3 && spl.rows[0].others === 1);
@@ -122,18 +123,22 @@ const timer = setInterval(() => {
   check('auction: cheermotes never reach the reader, and the free line never is read', R(6).length === 1 && R(6)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(6)[0].lines.some((l) => /free idea/.test(l)));
   check('auction: the biggest single cheer wins, carrying its bits', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100 && B(6)[0].round === 'bits');
   const d15 = game.draws.find((x) => x.window === 15);
-  check('empty sub round: no read, no enemy, an empty draw', !R(15).length && !B(15).length && d15 && d15.round === 'sub');
-  check('empty sub round: the next roulette comes soon (no 45 s wait)', d15 && W(16).opened - d15.at < 15000);
+  check('empty bit auction: no read, no enemy, an empty draw', !R(15).length && !B(15).length && d15 && d15.round === 'bits');
+  check('empty bit auction: the next roulette comes soon (no 45 s wait)', d15 && W(16).opened - d15.at < 15000);
   // a channel that can't have subs or bits never gets those rounds
   win.CDChat._types.set({ paid: false });
   const kinds = new Set(); for (let i = 0; i < 30; i++) kinds.add(win.CDChat._types.nextType());
   check('no subs or bits on the channel: only chat, web and spam rounds', !kinds.has('sub') && !kinds.has('bits') && kinds.has('web') && kinds.has('spam'));
-  // ...and its sub and bits turns play as chat roulettes: the website roulette still only comes on every 9th
-  win.CDChat._types.set({ paid: false, rounds: 0 });
+  // ...its sub-or-spam slot is always spam, its bits turn plays as a chat roulette: the website roulette still only comes on every 9th
+  win.CDChat._types.set({ paid: false, rounds: 0, coin: () => false });
   const seq = []; for (let i = 0; i < 24; i++) seq.push(win.CDChat._types.nextType());
-  check('no subs or bits: web on the 9th and 21st, spam on the 12th and 24th', seq.map((t, i) => (t !== 'chat' ? t + (i + 1) : '')).filter(Boolean).join(',') === 'web9,spam12,web21,spam24');
+  check('no subs or bits: spam on the 3rd, 12th, 21st, web on the 9th and 18th', seq.map((t, i) => (t !== 'chat' ? t + (i + 1) : '')).filter(Boolean).join(',') === 'spam3,web9,spam12,web18,spam21');
+  // a channel with subs: the shared slot is a fair coin between sub and spam
+  win.CDChat._types.set({ paid: true, rounds: 0, coin: () => Math.random() < 0.5 });
+  let subs = 0, spams = 0; for (let i = 0; i < 900; i++) { const t = win.CDChat._types.nextType(); if (t === 'sub') subs++; if (t === 'spam') spams++; }
+  check('sub and spam share one slot, about 50/50 (' + subs + '/' + spams + ')', subs + spams === 100 && subs > 30 && spams > 30);
   // the count is kept for the stream (a page reload carries on where it was)
-  check('the roulette count is kept for the channel', /"n":24/.test(store['cdRounds:tester'] || ''));
+  check('the roulette count is kept for the channel', /"n":900/.test(store['cdRounds:tester'] || ''));
   check('cheermotes come out', win.CDChat._types.noCheermotes('Cheer100 a big Kappa50 dog') === 'a big dog');
   let bad = 0;
   for (const c of checks) { if (!c.ok) bad++; console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what); }
