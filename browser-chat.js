@@ -606,7 +606,12 @@
   var PRINT_MAKERS = 5, PRINT_TRIES = 6, printsSeen = {}, printQueue = [], printBusy = 0;
   var PRINT_DESIGN_KIND = { weapon: 'weapon', item: 'item', friend: 'enemy', enemy: 'enemy' };
   var PRINT_FIELD = { weapon: 'weapon', enemy: 'model' };
-  var ITEM_USES = { drink: 1, throw: 1 };
+  var ITEM_USES = { drink: 1, throw: 1, wear: 1 };
+  /* WEARABLES (Mott, 2026-12-21; chat.py item_grant, keep in step): an item designed to be worn is armor in its slot, else a
+     trinket; each ability keeps a worn trigger, any other is equip. Only the owner's stream gets wear designs until the
+     wording is approved (design-enemy index.ts wearTest). */
+  var WEAR_TRIGGERS = { equip: 1, timer: 1, hurt: 1, hit: 1, kill: 1, land: 1, shot: 1 };
+  var WEAR_ARMOR = { head: 1, chest: 1, legs: 1, feet: 1 };
   function printNote(prints){
     prints.forEach(function(p){
       var pid = p && (p.id | 0); if(!pid || !String(p.text || '').trim()) return;
@@ -619,6 +624,12 @@
   /* chat.py item_grant: a harmful item is a wish that goes off at once (curse), a throw a throwable, the rest a powerup */
   function itemGrant(d){
     var harmful = d.harmful === true, use = ITEM_USES[d.use] ? d.use : 'drink', trigger = harmful || use === 'throw' ? 'now' : 'use';
+    if(use === 'wear' && !harmful){
+      (d.abilities || []).forEach(function(a){ if(a && typeof a === 'object' && !WEAR_TRIGGERS[a.trigger]) a.trigger = 'equip'; });
+      var piece = { name: d.name || '', parts: d.parts || [], preset: '', abilities: d.abilities || [], projectile: d.projectile };
+      if(WEAR_ARMOR[d.slot]){ piece.slot = d.slot; piece.defense = typeof d.defense === 'number' && d.defense > 0 ? d.defense : 1; return ['armor', 'armor', piece]; }
+      return ['gear', 'gear', piece];
+    }
     (d.abilities || []).forEach(function(a){ if(a && typeof a === 'object') a.trigger = trigger; });
     if(harmful) return ['curse', 'curse', { name: d.name || '', preset: '', abilities: d.abilities || [], madeBy: d.madeBy || '' }];
     return use === 'throw' ? ['throwable', 'throwable', d] : ['powerup', 'powerup', d];
