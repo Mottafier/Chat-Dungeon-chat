@@ -912,7 +912,9 @@
     var spamEnd = called + listen * 1000;
     if(type === 'spam' && !noChat){ spam = { opened: called, ideas: {}, dirty: false, closed: false }; spamBoard(function(){ return spamEnd; }); }
     banner('open', listen, false, noChat, type);
+    if(!noChat && type !== 'spam') earlyRead(called, type, run);   /* (the read starts while chat types: see earlyRead) */
     var ran = await rest(listen * 1000, run, stop);
+    if(early && early.opened === called) early.closed = true;
     if(!ran){ if(type === 'spam') spam = null; if(died()) diedIn(noChat, type); return null; }
     if(spam) spam.closed = true;   /* (counted to the close: nothing after it) */
     banner('closed', 0, false, noChat, type);
@@ -1082,7 +1084,45 @@
     log('window: ' + lines.length + ' lines from ' + order.length + ' chatters, reading ' + keep.length);
     return lines.filter(function(x){ return keep.indexOf(x) >= 0; });
   }
-  /* the window's lines, read in ONE call: -> {pick, others} (pick null: no idea) */
+  /* READ WHILE THE WINDOW IS OPEN (Mott 2026-12-21, his pick "Read chat during the window": the box spun dark for ~11 s
+     after the window shut while the one read of 25 lines was written). The same lines, the same caps, the same draw: while
+     chat types, every READ_EVERY ms the lines that could enter this window's read (each chatter's first READ_PER_CHATTER,
+     at most READ_MAX in all) are read READ_BATCH at a time and their answers kept by line; when it shuts, readWindow picks
+     its fair few exactly as before and reads only what is left, in READ_BATCH pieces at once. In a quiet window that is
+     every line it would have read anyway; in a flood the fair pick may take lines read early that it then leaves out (at
+     most READ_MAX more lines read). Still only the roulette's own window: nothing else reads chat. */
+  var READ_BATCH = 8, READ_EVERY = 5000, early = null;
+  function earlyRead(opened, type, run){
+    var me = early = { opened: opened, type: type, run: run, got: {}, asked: {}, users: {}, count: 0, flights: [], closed: false, calls: 0, lines: 0 };
+    var last = 0;
+    (async function(){
+      while(on && early === me && !me.closed && gs.run === run){
+        await sleep(500);
+        if(me.closed || early !== me) break;
+        var want = pool.filter(function(x){ return x.at >= opened && !stale(x.id) && entersType(x, type) && !me.asked[x.id]; })
+          .sort(function(a, b){ return a.at - b.at; }).filter(function(x){
+            var u = String(x.user || '').toLowerCase(); if((me.users[u] | 0) >= READ_PER_CHATTER || me.count >= READ_MAX) return false;
+            me.users[u] = (me.users[u] | 0) + 1; me.count++; me.asked[x.id] = 1; return true; });
+        if(!want.length) continue;
+        /* (a few at once, unless enough have waited: fewer, bigger reads) */
+        for(var i = 0; i < want.length; i += READ_BATCH) me.flights.push(readSome(want.slice(i, i + READ_BATCH), me));
+        last = Date.now();
+        await sleep(Math.max(0, READ_EVERY - 500));
+      }
+    })();
+  }
+  /* reads `lines`, keeping each line's answer in into.got by its id (false: the read failed) */
+  function readSome(lines, into){
+    into.calls++; into.lines += lines.length;
+    return keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000).then(function(r){
+      var by = {};
+      (r && r.ok && r.results || []).forEach(function(x){ var l = lines[(x.n | 0) - 1]; if(l && !by[l.id]) by[l.id] = x; });
+      /* (an answer only for the ideas: a line it says nothing of is no idea) */
+      lines.forEach(function(l){ into.got[l.id] = r && r.ok ? (by[l.id] || { kind: 'none', reason: 'not an enemy idea' }) : false; });
+      if(!(r && r.ok)) into.error = String(r && (r.error || 'status ' + r.status) || 'no answer');
+    });
+  }
+  /* the window's lines, read (most of them while it was open: earlyRead) -> {pick, others} (pick null: no idea) */
   async function readWindow(opened, run, type){
     type = type || 'chat';
     if(type === 'bits') return readAuction(opened, run);
@@ -1092,8 +1132,17 @@
     lines.forEach(function(l){ roundEntry(l); });
     if(!lines.length){ log('window: nobody sent a line' + (type !== 'chat' ? ' that enters a ' + type + ' round (' + heardIn.length + ' other lines)' : ''));
       if(type === 'chat') report('no_lines', 'nobody sent a line in the window; ' + lastGo); return { pick: null, others: [], empty: true }; }
-    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
-    roundSet({ read: r.ok ? 'ok' : 'failed', readError: r.ok ? undefined : String(r.error || 'status ' + r.status).slice(0, 160) });
+    var into = early && early.opened === opened && early.type === type ? early : { got: {}, flights: [], calls: 0, lines: 0 };
+    early = null;
+    var before = into.calls, readEarly = lines.filter(function(l){ return l.id in into.got || into.asked && into.asked[l.id]; }).length;
+    await Promise.all(into.flights);
+    var rest = lines.filter(function(l){ return !(l.id in into.got); }), shut = [];
+    for(var c = 0; c < rest.length; c += READ_BATCH) shut.push(readSome(rest.slice(c, c + READ_BATCH), into));
+    await Promise.all(shut);
+    var failed = lines.filter(function(l){ return into.got[l.id] === false; });
+    var r = { ok: failed.length < lines.length, error: into.error, results: lines.map(function(l, i){ var x = into.got[l.id]; return x ? Object.assign({}, x, { n: i + 1 }) : null; }).filter(Boolean) };
+    log('window: ' + lines.length + ' lines read in ' + into.calls + ' calls (' + into.lines + ' lines sent, ' + readEarly + ' read while it was open, ' + rest.length + ' after it shut in ' + (into.calls - before) + ')');
+    roundSet({ read: r.ok ? (failed.length ? 'partly' : 'ok') : 'failed', readError: failed.length ? String(into.error || '').slice(0, 160) : undefined, readCalls: into.calls, readLines: into.lines });
     if(gs.run !== run) return { pick: null, others: [] };
     var ideas = [], seen = {}, whys = [], drop = function(l, why){ roundEntry(l, { lost: why }); ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); };
     (r.results || []).forEach(function(x){
@@ -1106,8 +1155,7 @@
       else if(x.kind === 'none'){ drop(l, x.reason || 'not a request'); if(whys.indexOf(x.reason || 'not a request') < 0) whys.push(String(x.reason || 'not a request').slice(0, 60)); }
       else drop(l, LET_GO[x.kind] || 'chat only makes enemies: items come from the website\'s Power buttons');
     });
-    if(r.ok) lines.forEach(function(l){ if(!seen[l.id]) drop(l, 'Claude skipped it'); });
-    else lines.forEach(function(l){ drop(l, "Claude couldn't read it"); });
+    lines.forEach(function(l){ if(!seen[l.id]) drop(l, into.got[l.id] === false ? "Claude couldn't read it" : 'not an enemy idea'); });
     var first = {}, fresh = [];
     ideas.forEach(function(i){ var u = i.line.user.toLowerCase(); if(!first[u]){ first[u] = 1; fresh.push(i); }
       else drop(i.line, "this chatter's first enemy idea is already in the draw"); });
@@ -1328,6 +1376,8 @@
       if(x.kind === 'weapon' && !users[u]){ users[u] = 1; l.hl = Array.isArray(x.highlight) ? x.highlight : []; ideas.push(l); }
       else { var why = x.kind === 'weapon' ? 'another gun idea of theirs is in' : (x.reason || 'not a gun idea'); roundEntry(l, { lost: why }); ask({ type: 'grant', id: l.id, kind: 'none', reason: why }); }
     });
+    /* (the reader writes only the lines that ask for something: one it leaves out is no idea) */
+    if(r.ok) lines.forEach(function(l){ if(!seen[l.id]){ roundEntry(l, { kind: 'none', lost: 'not a gun idea' }); ask({ type: 'grant', id: l.id, kind: 'none', reason: 'not a gun idea' }); } });
     log('GUN ROULETTE: ' + lines.length + ' lines read, ' + ideas.length + ' gun ideas' + (r.ok ? '' : ' (read failed: ' + (r.error || r.status) + ')'));
     if(!r.ok) report('read_failed', 'gun roulette: reading ' + lines.length + ' lines failed: ' + (r.error || 'status ' + r.status));
     else if(!ideas.length) report('no_ideas', 'gun roulette: ' + lines.length + ' lines read, no gun idea');
