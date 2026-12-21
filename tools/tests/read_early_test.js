@@ -49,7 +49,7 @@ const win = {
     const r = { ok: true, open: true, building: false, runFirstId: 1, call: 'normal', ended: false, roulettes: { sub: false, bits: false, web: false } };
     if (m.type === 'chat') r.id = ++game.ids + 1;
     if (m.type === 'pool_window') onWindow(m.kind);
-    if (m.type === 'begin_build' && !game.builtAt) { game.builtAt = fakeNow(); game.built = m.text || m.label || ''; }
+    if (m.type === 'begin_build' && !game.builtAt) { game.builtAt = fakeNow(); game.built = m.text || m.label || ''; game.runners = m.runners || []; game.winner = m.user; }
     if (m.type === 'grant') game.grants.push(m);
     setTimeout(() => fire('cdbridge', { id: env.id, reply: JSON.stringify(r) }), 1);
   } },
@@ -78,6 +78,9 @@ const timer = setInterval(() => {
     ['the pick is an idea', isIdea(String(game.built))],
     ['the talking lines are let go as no idea', game.grants.filter((g) => g.kind === 'none' && /not an enemy idea/.test(g.reason || '')).length >= LINES / 2],
   ];
+  const ru = game.runners || [], users = ru.map((x) => String(x.user).toLowerCase());
+  console.log('runner-ups: ' + ru.map((x) => x.user + ': ' + x.text).join(' | '));
+  checks.push(['4 runner-ups sent with the pick, ideas only, one a chatter, never the winner', ru.length === 4 && ru.every((x) => isIdea(String(x.text))) && new Set(users).size === users.length && users.indexOf(String(game.winner).toLowerCase()) < 0]);
   if (process.env.WANT_FAST) checks.push(['the pick within 3 s of the window shutting', after <= 3]);
   let bad = 0;
   for (const [what, ok] of checks) { if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + what); }

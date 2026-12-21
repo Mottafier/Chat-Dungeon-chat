@@ -655,7 +655,9 @@
     }
     function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); row.jam = why;
       return hand({ type: 'print_done', id: pid, kind: 'none', reason: why }).then(function(a){ return printLog('jammed', a); }); }
-    var read = await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
+    /* (a roulette's runner-up, bought at a market: always a friend of its prompt, so nothing reads it; Mott 2026-12-21) */
+    var read = p.friend ? { ok: true, kind: 'friend', power: 5, name: text.slice(0, 40) } : await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
+    if(p.friend) row.runnerUp = 1;
     if(gs.run !== run){ printLog('new_run'); return; }
     if(!read.ok){ row.error = String(read.error || 'status ' + read.status).slice(0, 160); return jam("it couldn't read the chat"); }
     var kind = PRINT_DESIGN_KIND[read.kind] ? read.kind : 'item';
@@ -1072,7 +1074,7 @@
      reader call and its answer grows with each line. The read takes at most READ_MAX lines, fairly: every chatter's first
      line before anyone's second, chatters in a random order, then back in the order they were said, so "a chatter's first
      idea counts" still holds. Lines left out simply aren't in this draw, as lines past WINDOW_MAX never were.) */
-  var READ_MAX = 25, READ_PER_CHATTER = 3;
+  var READ_MAX = 25, READ_PER_CHATTER = 3, RUNNERS = 4;
   function fairFew(lines){
     if(lines.length <= READ_MAX) return lines;
     var by = {}, order = [];
@@ -1181,7 +1183,19 @@
         odds: from.map(function(i){ return { id: i.line.id | 0, w: +(oddsOf(i.line.user, st) * (cutW < 1 && i.friendly ? cutW : 1)).toFixed(3) }; }) }); }
     if(pick) pick.friendly = !!won.friendly;
     if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); if(winStreak().wins > 1) log('window: ' + pick.user + ' won ' + winStreak().wins + ' in a row'); }
-    fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
+    /* RUNNER-UPS (Mott 2026-12-21: "select up to 5 enemies per roulette, but we dont build all. we just build the roulette
+       winner. the rest of the enemies show up in markets around the dungeon, in chat form"): up to RUNNERS more draws from the
+       same ideas by the same odds, one a chatter, never the winner's; nothing is designed for them. The game sells them as
+       chats in its markets (World/RunnerUps.cs) and prints one as a friend (print entry friend: the read is skipped). */
+    var runners = [];
+    if(pick){ var taken = {}; taken[String(pick.user).toLowerCase()] = 1;
+      for(var ru = 0; ru < RUNNERS; ru++){
+        var left = fresh.filter(function(i){ return i.line !== pick && !taken[String(i.line.user).toLowerCase()]; });
+        var got = weightedPick(left, function(i){ return i.line.user; }, null); if(!got) break;
+        taken[String(got.line.user).toLowerCase()] = 1; runners.push(got.line); }
+      pick.runners = runners.map(function(l){ return { id: l.id, user: l.user, text: l.shown }; });
+      if(runners.length) roundSet({ runners: runners.map(function(l){ return l.id | 0; }) }); }
+    fresh.forEach(function(i){ if(i.line !== pick) drop(i.line, runners.indexOf(i.line) >= 0 ? 'a runner-up: it is sold as a chat in the markets' : 'the roulette picked another idea'); });   /* (chat.py shelve_idea) */
     var shown = fresh.slice(-BOX_SHOWN).map(function(i){ return i.line; });
     if(pick && shown.indexOf(pick) < 0) shown = shown.slice(1).concat([pick]);
     if(!r.ok) report('read_failed', 'reading ' + lines.length + ' lines failed: ' + (r.error || 'status ' + r.status));
@@ -1282,6 +1296,7 @@
     var began = false, giveUp = Date.now() + 60000, died = function(){ return downs !== d; };
     while(on && Date.now() < giveUp && !stale(pick.id) && gs.run === run && !died()){
       var bb = { type: 'begin_build', id: pick.id, user: pick.user, text: pick.shown, tier: 'common', options: others, friend: !!pick.friendly };
+      if(pick.runners && pick.runners.length) bb.runners = pick.runners;   /* (sold as chats in the game's markets) */
       if(type && type !== 'chat'){ bb.round = type; if(type === 'bits') bb.bits = pick.bits | 0; if(type === 'spam'){ bb.spam = pick.spam | 0; bb.plus = pick.plus | 0; } }
       var b = await ask(bb);
       if(b && b.ok){ began = true; break; }
