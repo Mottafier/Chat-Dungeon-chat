@@ -1459,7 +1459,7 @@
       if(!go) break;
       next = -1;
       /* linked but not live: the window runs with nobody read (no key asked, no bot line, an empty draw) */
-      var dead = !gunWanted() && !liveOk();
+      var dead = !gunWanted() && !liveOk() && !testChatting();   /* (the PC's test chat runs real windows off stream) */
       if(!dead && !await streamKey(false)){ offUntil = Date.now() + 60000; report('no_key', 'no stream key (the streamer\'s Twitch sign-in gave none): roulette waits'); log('no stream key yet (sign in with Twitch again): roulette waits a minute'); await sleep(1000); continue; }
       if(gunWanted()){ await gunRoulette(run); continue; }
       if(!dead && auc && auc.state === 'won'){ await aucPayWinner(run); continue; }
@@ -1646,6 +1646,10 @@
      into the game, the bot posts nothing, and the roulette's windows run empty with "Must be live to read chat". */
   var chatLive = false, offRow = 0;
   function liveOk(){ return chatLive; }
+  /* The PC's own test chat (F3, Play Test Chat.cmd: lines tagged cd-test, never from a browser) heard in the last 20 s: the
+     roulette runs its windows as if live, so test chat fills them off stream (it used to say "Must be live" there). */
+  var testChatAt = 0;
+  function testChatting(){ return Date.now() - testChatAt < 20000; }
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
@@ -1914,6 +1918,7 @@
     if(!(game || window.unityInstance) || !bridgeUp) return;
     login = String(login || '').toLowerCase();
     if(login === 'chatdungeonio') botSeenAt = Date.now();   /* (the bot's GO landed: the window opens now) */
+    if(tags && tags['cd-test'] === '1') testChatAt = Date.now();   /* (the PC's F3 / Play Test Chat: its roulettes run as if live) */
     if(!liveOk() && !(tags && tags['cd-test'] === '1')) return;   /* (not live: chat isn't read at all; the PC's own test chat still is) */
     if(isBot(login, tags)) return;
     peopleAt = Date.now();   /* (a real person talked: bots, our own ChatDungeonio included, never keep a room open) */
