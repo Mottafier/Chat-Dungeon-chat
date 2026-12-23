@@ -1815,10 +1815,23 @@
     if(rows.length) rpc('note_chatters', { stream_key: k, rows: rows });
     if(spawnsMade.length) rpc('browser_note_spawns', { stream_key: k, rows: spawnsMade.splice(0, 20) });
   }
+  /* one plain website line into the game (a website entry): its Twitch twin may be in already (then it only marks it) */
+  async function webLine(r, user, text){
+    noteChatter(user, 'web');
+    var tk = twinKey(user, text), tw = twinSeen('tw', tk);
+    for(var tw8 = 0; tw && !tw.id && tw8 < 12; tw8++) await sleep(250);   /* (its Twitch twin is still on its way into the game) */
+    if(tw && tw.id){ delete twins.tw[tk]; twinNote('web', tk, { id: tw.id });   /* (its Twitch twin is in already: that line is a website entry) */
+      pool.forEach(function(x){ if(x.id === tw.id) x.web = true; });
+      ask({ type: 'web_mark', id: tw.id });
+      return { id: r.id, ok: true, message: 'sent' }; }
+    var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
+    if(said && said.ok) twinNote('web', tk, { id: said.id | 0 });
+    return { id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') };
+  }
   async function takeSends(k){
-    var rows = await rpc('browser_take_requests', { stream_key: k, k: 20 });
+    var rows = await rpc('browser_take_requests', { stream_key: k, k: 50 });   /* (the most one call takes: up to ~25 website lines a second, the room's 1,500 a minute) */
     if(!Array.isArray(rows) || !rows.length) return;
-    var answers = [];
+    var answers = [], plain = [];
     for(var i = 0; i < rows.length; i++){
       var r = rows[i] || {}, act = String(r.paid_action || '');
       var text = String(r.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 500);
@@ -1833,17 +1846,9 @@
         answers.push({ id: r.id, ok: !!(w && w.ok), message: (w && w.ok) ? 'sent' : ((w && w.message) || 'the game is busy') }); continue;
       }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
-      noteChatter(user, 'web');
-      var tk = twinKey(user, text), tw = twinSeen('tw', tk);
-      for(var tw8 = 0; tw && !tw.id && tw8 < 12; tw8++) await sleep(250);   /* (its Twitch twin is still on its way into the game) */
-      if(tw && tw.id){ delete twins.tw[tk]; twinNote('web', tk, { id: tw.id });   /* (its Twitch twin is in already: that line is a website entry) */
-        pool.forEach(function(x){ if(x.id === tw.id) x.web = true; });
-        if(tw.id) ask({ type: 'web_mark', id: tw.id });
-        answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
-      var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
-      if(said && said.ok) twinNote('web', tk, { id: said.id | 0 });
-      answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
+      plain.push(webLine(r, user, text));   /* (plain lines all go in at once, in order: one at a time, a busy room's 50 took seconds) */
     }
+    if(plain.length) answers = answers.concat(await Promise.all(plain));
     if(answers.length) rpc('browser_answer_requests', { stream_key: k, rows: answers });
   }
   function cleanTitle(t){ return String(t || '').replace(/[^A-Za-z0-9 '.!-]/g, '').split(/\s+/).filter(Boolean).join(' ').slice(0, 16); }
