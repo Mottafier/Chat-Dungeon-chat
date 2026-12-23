@@ -110,10 +110,10 @@
   function go(t){ if(sending) return; sending=true; err=''; drawType();
     var p=DEMO?new Promise(function(r){ setTimeout(function(){ r(true); },400); }):X.enter(t);
     p.then(function(ok){ sending=false;
-      if(ok){ mine={text:t,at:Date.now(),round:roundId}; jset(HELD,null); if(DEMO){ R.entries.push({name:'you',text:t}); }
+      if(ok===true){ mine={text:t,at:Date.now(),round:roundId}; jset(HELD,null); if(DEMO){ R.entries.push({name:'you',text:t}); }
         if(!X.twChatOn&&!DEMO) echo(t);   /* (not in Twitch chat from here: this page shows the entry itself) */
         setTimeout(function(){ ask(true); },2500); }
-      else err='Couldn\u2019t send it. Try again.';
+      else err=typeof ok==='string'&&ok?ok:'Couldn\u2019t send it. Try again.';   /* (why the site refused it, when it said: X.enter) */
       tick(); }); }
   /* the entry in this page's chat, for a viewer whose Twitch chat isn't connected here (no Twitch line of theirs comes) */
   function echo(t){ var L=document.querySelector('.olog'); if(!L) return; var d=document.createElement('div'); d.className='ol'; d.oc={login:String(X.me||'').toLowerCase(),name:X.me,text:t};

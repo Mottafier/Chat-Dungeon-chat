@@ -35,14 +35,23 @@
     if(pool.length < POOL_MAX){ pool.push(x); return; }
     var j = Math.floor(Math.random() * poolSeen); if(j < POOL_MAX) pool[j] = x;
   }
+  /* A WEBSITE line that came just before a window opened is in it (2026-12-23, ultradan_'s stream: 5 of 7 website
+     entries were lost, sent a few seconds before the website round opened, while the site's box or chat panel already
+     took them; Mott "yes fix"). Up to WEB_EARLY before the open counts, if it wasn't in an earlier window (a window's
+     lines leave the pool when it is read). Twitch lines still count only from the open. */
+  var WEB_EARLY = 30000;
+  function inWin(x, opened){ return x.at >= opened || (!!x.web && x.at >= opened - WEB_EARLY); }
+  /* the early website lines of a window that just opened go into the game's window too (its box and draw: ChatFights.MarkWeb
+     takes a line it already heard into the open window) */
+  function earlyWeb(opened){ pool.forEach(function(x){ if(x.web && x.at < opened && inWin(x, opened) && !stale(x.id)) ask({ type: 'web_mark', id: x.id }); }); }
   /* the window's ideas from the pool: a fair WINDOW_MAX of them, in the order they were said; the rest of the pool (said
      before the window) waits for the next */
   function windowSample(opened){
-    var all = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
+    var all = pool.filter(function(x){ return inWin(x, opened) && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
     var seen = poolSeen, now = Date.now(), lines = all;
     if(all.length > WINDOW_MAX){ var pick = all.slice(); for(var i = pick.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
       pick = pick.slice(0, WINDOW_MAX); lines = all.filter(function(x){ return pick.indexOf(x) >= 0; }); }
-    pool = pool.filter(function(x){ return x.at < opened; }); poolSeen = pool.length;
+    pool = pool.filter(function(x){ return !inWin(x, opened); }); poolSeen = pool.length;
     if(seen > lines.length){   /* (where in the window the read's lines came, 0 its start, 1 now: they should spread across it) */
       var at = lines.map(function(x){ return Math.max(0, Math.min(1, (x.at - opened) / Math.max(1, now - opened))); }), q = function(p){ return at.length ? at[Math.min(at.length - 1, Math.floor(p * at.length))].toFixed(2) : '-'; };
       log('window: ' + seen + ' ideas heard, a fair ' + lines.length + ' kept; where they came: p10 ' + q(0.1) + ', median ' + q(0.5) + ', p90 ' + q(0.9) +
@@ -918,7 +927,7 @@
     var spamEnd = called + listen * 1000;
     if(type === 'spam' && !noChat){ spam = { opened: called, ideas: {}, dirty: false, closed: false }; spamBoard(function(){ return spamEnd; }); }
     banner('open', listen, false, noChat, type);
-    if(!noChat && type !== 'spam') earlyRead(called, type, run);   /* (the read starts while chat types: see earlyRead) */
+    if(!noChat && type !== 'spam'){ earlyWeb(called); earlyRead(called, type, run); }   /* (the read starts while chat types: see earlyRead) */
     var ran = await rest(listen * 1000, run, stop);
     if(early && early.opened === called) early.closed = true;
     if(!ran){ if(type === 'spam') spam = null; if(died()) diedIn(noChat, type); return null; }
@@ -1005,9 +1014,28 @@
     var v = readLock(), now = Date.now();
     if(v.tab && v.tab !== TAB && now - (v.at || 0) < LOCK_STALE) return false;
     store(lockName(), JSON.stringify({ tab: TAB, at: now }));
-    return readLock().tab === TAB;
+    return readLock().tab === TAB && leaseHeld();
   }
-  function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); }
+  function letGo(){ if(channel && readLock().tab === TAB) store(lockName(), ''); leaseGo(); }
+  /* ...and one per STREAM across browsers (tools/roulette_lease.sql, 2026-12-23: ultradan_ had the game page open in two
+     browsers, both ran roulettes and split the website's sends, so website entries landed in the page whose round
+     never had them). The page asks for the lease every LEASE_EVERY ms while it would lead; another page's lease holds
+     it off until that one stops renewing it (20 s). No key yet, or a database without the lease: this browser's lock
+     alone, as before. */
+  var LEASE_EVERY = 5000, lease = { ok: true, at: 0, asking: false, ch: '' };
+  function leaseHeld(){
+    var k = keyNow(), now = Date.now();
+    if(!k || !channel) return true;
+    if(lease.ch !== channel){ lease = { ok: true, at: 0, asking: false, ch: channel }; }
+    if(!lease.asking && now - lease.at > LEASE_EVERY){ lease.asking = true; var me = lease;
+      rpc('roulette_lease', { stream_key: k, q_channel: channel, q_tab: TAB }).then(function(r){
+        me.asking = false; me.at = Date.now() + (r === null ? 55000 : 0);   /* (no answer, or no lease in this database: ask again in a minute) */
+        if(r === false){ if(me.ok) log('another copy of the game page runs the roulette for #' + channel + ': this one waits'); me.ok = false; }
+        else { if(!me.ok && r === true) log('this page runs the roulette for #' + channel + ' again'); me.ok = true; }   /* (null: no lease in the database) */
+      }); }
+    return lease.ok;
+  }
+  function leaseGo(){ var k = keyNow(); if(k && channel && lease.ch === channel && lease.ok && lease.at) rpc('roulette_lease', { stream_key: k, q_channel: channel, q_tab: TAB, q_release: true }, true); }
   /* Resting prompts (Mott 2026-12-13, Prompts and Originals; creations.sql "Prompts and Originals"): a prompt rests 20
      minutes for everyone in this stream once it WINS here, and only then (Mott 2026-12-19, "Rest only after a win": it
      used to rest 20 minutes for the person who SENT it too, so a prompt that lost a draw was locked out for its sender).
@@ -1107,7 +1135,7 @@
       while(on && early === me && !me.closed && gs.run === run){
         await sleep(500);
         if(me.closed || early !== me) break;
-        var want = pool.filter(function(x){ return x.at >= opened && !stale(x.id) && entersType(x, type) && !me.asked[x.id]; })
+        var want = pool.filter(function(x){ return inWin(x, opened) && !stale(x.id) && entersType(x, type) && !me.asked[x.id]; })
           .sort(function(a, b){ return a.at - b.at; }).filter(function(x){
             var u = String(x.user || '').toLowerCase(); if((me.users[u] | 0) >= READ_PER_CHATTER || me.count >= READ_MAX) return false;
             me.users[u] = (me.users[u] | 0) + 1; me.count++; me.asked[x.id] = 1; return true; });
@@ -1693,7 +1721,7 @@
   /* (2026-12-16, Mott: "make it so my channel mottafierr can always bypass the having to be live thing". A chat linked by
      its name has no sign-in to check, so his channel linked that way counts as his too.) */
   function ownerDoor(){ return channel === OWNER && (tokLogin === OWNER || tokLogin === OWNER_BOT || !!codeLink(channel)); }
-  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = keyNow(); if(room && k) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
+  function closeRoom(keep){ sawLiveAt = 0; live = false; var k = keyNow(); if(room && k && lease.ok) rpc('browser_room', { stream_key: k, q_open: false }, keep); if(room) log('room ' + room + ' closed'); room = ''; roomAt = 0; }
   function mark(k, id, status, kind, thing){ return rpc('browser_mark_requests', { stream_key: k, rows: [{ id: id, status: status, kind: kind || '', thing: thing || '' }] }); }
   async function roomLoop(){
     while(on){
@@ -1791,10 +1819,23 @@
     if(rows.length) rpc('note_chatters', { stream_key: k, rows: rows });
     if(spawnsMade.length) rpc('browser_note_spawns', { stream_key: k, rows: spawnsMade.splice(0, 20) });
   }
+  /* one plain website line into the game (a website entry): its Twitch twin may be in already (then it only marks it) */
+  async function webLine(r, user, text){
+    noteChatter(user, 'web');
+    var tk = twinKey(user, text), tw = twinSeen('tw', tk);
+    for(var tw8 = 0; tw && !tw.id && tw8 < 12; tw8++) await sleep(250);   /* (its Twitch twin is still on its way into the game) */
+    if(tw && tw.id){ delete twins.tw[tk]; twinNote('web', tk, { id: tw.id });   /* (its Twitch twin is in already: that line is a website entry) */
+      pool.forEach(function(x){ if(x.id === tw.id) x.web = true; });
+      ask({ type: 'web_mark', id: tw.id });
+      return { id: r.id, ok: true, message: 'sent' }; }
+    var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
+    if(said && said.ok) twinNote('web', tk, { id: said.id | 0 });
+    return { id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') };
+  }
   async function takeSends(k){
-    var rows = await rpc('browser_take_requests', { stream_key: k, k: 20 });
+    var rows = await rpc('browser_take_requests', { stream_key: k, k: 50 });   /* (the most one call takes: up to ~25 website lines a second, the room's 1,500 a minute) */
     if(!Array.isArray(rows) || !rows.length) return;
-    var answers = [];
+    var answers = [], plain = [];
     for(var i = 0; i < rows.length; i++){
       var r = rows[i] || {}, act = String(r.paid_action || '');
       var text = String(r.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, 500);
@@ -1809,17 +1850,9 @@
         answers.push({ id: r.id, ok: !!(w && w.ok), message: (w && w.ok) ? 'sent' : ((w && w.message) || 'the game is busy') }); continue;
       }
       if(act){ answers.push({ id: r.id, ok: false, message: "the browser game can't take this yet (refunded)" }); log('website ' + act + ' from ' + user + ': not in the browser game yet (refunded)'); continue; }
-      noteChatter(user, 'web');
-      var tk = twinKey(user, text), tw = twinSeen('tw', tk);
-      for(var tw8 = 0; tw && !tw.id && tw8 < 12; tw8++) await sleep(250);   /* (its Twitch twin is still on its way into the game) */
-      if(tw && tw.id){ delete twins.tw[tk]; twinNote('web', tk, { id: tw.id });   /* (its Twitch twin is in already: that line is a website entry) */
-        pool.forEach(function(x){ if(x.id === tw.id) x.web = true; });
-        if(tw.id) ask({ type: 'web_mark', id: tw.id });
-        answers.push({ id: r.id, ok: true, message: 'sent' }); continue; }
-      var said = await heard(user, '', [], text, '', undefined, false, false, user, { web: true });
-      if(said && said.ok) twinNote('web', tk, { id: said.id | 0 });
-      answers.push({ id: r.id, ok: !!(said && said.ok), message: (said && said.ok) ? 'sent' : ((said && said.message) || 'the game is busy') });
+      plain.push(webLine(r, user, text));   /* (plain lines all go in at once, in order: one at a time, a busy room's 50 took seconds) */
     }
+    if(plain.length) answers = answers.concat(await Promise.all(plain));
     if(answers.length) rpc('browser_answer_requests', { stream_key: k, rows: answers });
   }
   function cleanTitle(t){ return String(t || '').replace(/[^A-Za-z0-9 '.!-]/g, '').split(/\s+/).filter(Boolean).join(' ').slice(0, 16); }

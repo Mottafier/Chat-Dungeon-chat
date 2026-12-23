@@ -148,7 +148,7 @@
     if(S.sent&&Date.now()-S.sentAt<15000){ S.err='You’re already in this roulette.'; draw(); return; }
     var ok=typeof X.say==='function'&&X.say(t);
     if(ok===false){ S.err='Connect Twitch chat first.'; draw(); return; }
-    if(ok&&typeof ok.then==='function') ok.then(function(r){ if(r===false){ S.err='Couldn’t send it. Try again.'; S.sent=''; draw(); } });
+    if(ok&&typeof ok.then==='function') ok.then(function(r){ if(r!==true){ S.err=typeof r==='string'&&r?r:'Couldn’t send it. Try again.'; S.sent=''; draw(); } });
     S.sent=t; S.sentAt=Date.now(); draw(); setTimeout(function(){ poll(true); },4000); }
 
   /* ---------------------------------------------------------------- polling */
