@@ -34,7 +34,10 @@ const scenes = {
   // all from eve) goes to the idea that got there first; "lol" never counts
   12: [[1000, T({}), 'ann', 'a GIANT duck!'], [1500, T({}), 'ben', 'a giant duck'], [2000, T({}), 'ann', 'A giant duck.'],
        [2500, T({}), 'cat', 'a tiny frog'], [3000, T({}), 'cat', 'a tiny frog'], [3200, T({}), 'dan', 'lol'],
-       [4000, T({}), 'eve', 'pizza rat'], [4500, T({}), 'eve', 'PIZZA RAT'], [5000, T({}), 'eve', 'pizza rat!!']],
+       [4000, T({}), 'eve', 'pizza rat'], [4500, T({}), 'eve', 'PIZZA RAT'], [5000, T({}), 'eve', 'pizza rat!!'],
+       // a whale that WON here a minute ago (cdRecentWins, set as the window opens) is spammed most, but it rests: it must
+       // stay off the board as well as out of the read (ultradan_ 2026-12-23: it led on screen, then second place won)
+       [1200, T({}), 'zed', 'a resting whale'], [1300, T({}), 'yan', 'a resting whale'], [1400, T({}), 'zed', 'A RESTING WHALE'], [1600, T({}), 'yan', 'a resting whale!']],
   15: [[1500, T({}), 'twitchguy', 'a plain idea in a bit auction']],                   // nobody cheers: no enemy
 };
 const siteQ = []; let siteId = 0;
@@ -42,7 +45,9 @@ function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, 
   if (tags === 'site') siteQ.push({ id: ++siteId, chatter: login, text, paid_action: '' });
   else win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text); })); }
 function onWindow(kind, round) {
-  if (kind === 'open') { game.windows.push({ n: game.windows.length + 1, round: round || 'chat', opened: fakeNow() }); say(game.windows.length); }
+  if (kind === 'open') { game.windows.push({ n: game.windows.length + 1, round: round || 'chat', opened: fakeNow() });
+    if (game.windows.length === 12) store['cdRecentWins:tester'] = JSON.stringify({ 'a resting whale': fakeNow() - 60000 });
+    say(game.windows.length); }
   if (kind === 'closed') { const w = game.windows[game.windows.length - 1]; if (w && !w.closed) w.closed = fakeNow(); }
 }
 
@@ -107,6 +112,8 @@ const timer = setInterval(() => {
   check('spam: "lol" never counts', spl && spl.rows.every((r) => r.text !== 'lol'));
   check('spam: a tie goes to the idea that got there first, no random pick', B(12).length === 1 && B(12)[0].user === 'ann' && B(12)[0].text === 'a GIANT duck!' && B(12)[0].round === 'spam' && B(12)[0].spam === 3 && B(12)[0].plus === 1);
   check('spam: only the top ideas are read, once', R(12).length === 1 && R(12)[0].lines.length === 3);
+  check('spam: an idea that won in the last 20 minutes never shows on the board', sp.length && sp.every((x) => x.rows.every((r) => !/resting whale/i.test(r.text))));
+  check('spam: ...and is not read', R(12).length === 1 && R(12)[0].lines.every((l) => !/resting whale/i.test(l)));
   check('web round is open 60 s', Math.abs(W(9).closed - W(9).opened - 60000) < 2500);
   check('web round: only the two website entries are read', R(9).length === 1 && R(9)[0].lines.length === 2 && R(9)[0].lines.every((l) => /website goblin|laptop gremlin/.test(l)) && B(9).length === 1 && B(9)[0].round === 'web');
   const inGame = (t) => Object.values(textOf).filter((m) => m.text === t).length;

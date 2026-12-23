@@ -182,9 +182,13 @@
     return n ? all.slice(0, n) : all;
   }
   function spamRow(i){ return { id: i.id, user: i.user, text: i.shown, count: i.count, others: spamOthers(i) }; }
+  /* the ideas that can still win: one that won here in the last 20 minutes rests (recentWins), so it is left off the board
+     as well as out of the read. Before (ultradan_ 2026-12-23) the board counted it like any other: it led on screen, the
+     read skipped it and second place won, which looked like the roulette robbed first place. */
+  function spamOpen(all){ var wins = recentWins(); return all.filter(function(i){ return i.test || !wins[winKey(i.words)]; }); }
   async function spamBoard(end){
     while(spam && !spam.closed){
-      if(spam.dirty){ spam.dirty = false; ask({ type: 'spam', left: Math.max(0, Math.ceil((end() - Date.now()) / 1000)), rows: spamTop(3).map(spamRow) }); }
+      if(spam.dirty){ spam.dirty = false; ask({ type: 'spam', left: Math.max(0, Math.ceil((end() - Date.now()) / 1000)), rows: spamOpen(spamTop()).slice(0, 3).map(spamRow) }); }
       await sleep(400);
     }
   }
@@ -193,7 +197,7 @@
     var none = { pick: null, others: [], empty: true };
     if(!spam){ return none; }
     spam.closed = true;
-    var wins = recentWins(), all = spamTop().filter(function(i){ return i.test || !wins[winKey(i.words)]; }), lines = all.slice(0, SPAM_READ);
+    var all = spamOpen(spamTop()), lines = all.slice(0, SPAM_READ);
     spam = null;
     if(!lines.length){ log('spam roulette: nobody spammed an idea'); return none; }
     lines.forEach(function(l){ roundEntry(l); });
