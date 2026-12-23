@@ -1,7 +1,7 @@
 // Roulette types (Mott 2026-12-18): sub roulette, bit auction, website roulette. About one roulette in three is special,
 // always in the order sub-or-spam (one slot, 50% each), bits, web (Mott: the sub roulette and the bit auction come before the website roulette),
 // and a type the channel can't have plays as a chat roulette in its turn. Checks who can enter each, that the auction's biggest SINGLE cheer wins (cheers
-// never add up), that a cheer puts the clock back to 15 s, and that a special round nobody enters makes no enemy and the
+// never add up), that a cheer taking the lead puts the clock back to 15 s (a smaller one doesn't), and that a special round nobody enters makes no enemy and the
 // next roulette comes sooner. Runs the real browser-chat.js against a made-up cloud and game on a sped-up clock:
 //   node tools/tests/roulette_types_test.js [path to browser-chat.js]
 'use strict';
@@ -28,7 +28,8 @@ const scenes = {
       [6000, T({ bits: '60' }), 'bob', 'Cheer60 a goose with a knife'],                 // bob: 60 + 60 = 120, but cheers never add up
       [8000, T({ bits: '500', 'source-room-id': '2' }), 'carol', 'Cheer500 a shared chat whale'],  // another channel's cheer: not a bid
       [9000, T({}), 'dave', 'a free idea with no bits'],
-      [27000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse']],                    // a late cheer: clock back to 15 s
+      [26000, T({ bits: '1' }), 'erin', 'Cheer1 a tiny late mouse'],                     // a late cheer under the top bid: clock untouched
+      [28000, T({ bits: '200' }), 'frank', 'Cheer200 a late whale shark']],               // a late NEW TOP bid: clock back to 15 s
   // spam roulette: the same idea in any caps / punctuation is one idea, every line counts (ann twice); a tie (pizza rat,
   // all from eve) goes to the idea that got there first; "lol" never counts
   12: [[1000, T({}), 'ann', 'a GIANT duck!'], [1500, T({}), 'ben', 'a giant duck'], [2000, T({}), 'ann', 'A giant duck.'],
@@ -114,14 +115,15 @@ const timer = setInterval(() => {
   check('sub round: only the sub line is read and wins', R(3).length === 1 && R(3)[0].lines.length === 1 && /slime king/.test(R(3)[0].lines[0]) && B(3).length === 1 && B(3)[0].user === 'subguy');
   check('the game is told who is a sub / cheered bits', Object.values(textOf).some((m) => m.sub && m.user === 'subguy') && Object.values(textOf).some((m) => m.bits === 100));
   const a = game.auctions.filter((x) => x.window === 6);
-  check('auction: the game gets the top bids as cheers come', a.length >= 4 && a[a.length - 1].rows[0].user === 'alice' && a[a.length - 1].rows[0].bits === 100);
+  check('auction: the game gets the top bids as cheers come', a.length >= 4 && a[a.length - 1].rows[0].user === 'frank' && a[a.length - 1].rows[0].bits === 200);
   check('auction: bob\'s two 60s never add up (one 60 bid)', a.every((x) => x.rows.every((r) => r.user !== 'bob' || r.bits === 60)));
   check('auction: another channel\'s Shared Chat cheer is no bid', a.every((x) => x.rows.every((r) => r.user !== 'carol')));
-  const late = a.find((x) => x.rows.some((r) => r.user === 'erin'));
-  check('auction: a cheer with 3 s left puts the clock back to 15 s', late && late.left === 15);
-  check('auction: runs 27 s + 15 s, not 30 s', Math.abs(W(6).closed - W(6).opened - 42000) < 2500);
+  const small = a.find((x) => x.rows.some((r) => r.user === 'erin')), late = a.find((x) => x.rows.some((r) => r.user === 'frank'));
+  check('auction: a cheer under the top bid leaves the clock alone (' + (small && small.left) + ' s)', small && small.left <= 5);
+  check('auction: a new top bid with 2 s left puts the clock back to 15 s', late && late.left === 15);
+  check('auction: runs 28 s + 15 s, not 26 s + 15 s', Math.abs(W(6).closed - W(6).opened - 43000) < 2500);
   check('auction: cheermotes never reach the reader, and the free line never is read', R(6).length === 1 && R(6)[0].lines.every((l) => !/Cheer\d/.test(l)) && !R(6)[0].lines.some((l) => /free idea/.test(l)));
-  check('auction: the biggest single cheer wins, carrying its bits', B(6).length === 1 && B(6)[0].user === 'alice' && B(6)[0].bits === 100 && B(6)[0].round === 'bits');
+  check('auction: the biggest single cheer wins, carrying its bits', B(6).length === 1 && B(6)[0].user === 'frank' && B(6)[0].bits === 200 && B(6)[0].round === 'bits');
   const d15 = game.draws.find((x) => x.window === 15);
   check('empty bit auction: no read, no enemy, an empty draw', !R(15).length && !B(15).length && d15 && d15.round === 'bits');
   check('empty bit auction: the next roulette comes soon (no 45 s wait)', d15 && W(16).opened - d15.at < 15000);
