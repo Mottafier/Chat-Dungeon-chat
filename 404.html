@@ -2802,6 +2802,12 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
      directly: chat.py on the PC takes it from there (Tools/chat.py online_requests) and says what became of each line.
      The room is open only while Mott's game runs. ---------- */
   var seen={}, lastId=0, roomOpen=null;
+  /* why the website refused a line (creations.sql send_chat's errors), in words; '' when it isn't one of them */
+  function sendErr(m){ return {'room closed':streamerWhose(true)+' game isn\'t running right now, so chat is closed.','slow down':'Slow down a little, then send again.',
+    'too busy':'Chat is very busy. Try again in a moment.','too long':'Keep it under 500 characters.','empty':'Type something first.','bad name':'Your name needs letters or numbers. Leave and pick another.',
+    'name taken':'Someone locked this name with a password. Leave and log in, or pick another name.',
+    /* (2026-12-23, ultradan_'s stream: a third name from one connection mashed Send 43 times and saw only "Couldn't send it") */
+    'too many names':'Only 2 names can send from one connection each hour, and 2 others already did here. Send as one of those, or try again later.'}[String(m||'')]||''; }
   function rpc(name,args){
     var h={'Content-Type':'application/json','apikey':ON.key}; if(ON.key.indexOf('eyJ')===0) h.Authorization='Bearer '+ON.key;
     return fetch(ON.url+'/rest/v1/rpc/'+name,{method:'POST',headers:h,body:JSON.stringify(args)}).then(function(r){
@@ -4092,19 +4098,19 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
     lobby:LOBBY,lobbyTab:lobbyTab,lobbyClose:function(){ if(window.parent===window){ lobbyTab('shop'); return; } try{ window.parent.postMessage({cd:'close'},location.origin); }catch(e){} },
     /* for prompts.js (the Prompts tab): a tapped prompt goes into this stream's chat as if typed: through the Twitch
        chat box when it's connected, else as a website line in the room (send_chat). -> true, a promise of true/false,
-       or false (no way to chat here yet) */
+       or false (no way to chat here yet); a refused send's promise gives why, in words */
     say:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500);   /* (a whole prompt: Twitch's own limit for a chat line) */ if(!t) return false;
       var inp=$('otext'), f=$('osend');
       if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); return true; }
       if(!code||!me) return false;
-      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(){ return false; }); },
+      return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){ return true; },function(e){ return sendErr(e&&e.message)||false; }); },
     /* for webround.js (the website roulette's "Type your enemy" box, Mott 2026-12-18): an entry goes in as a website line
        (send_chat: that is what makes it count) AND, when this viewer's Twitch chat is connected here, as their own Twitch
-       chat line too, so chat sees it (the game takes it once). -> a promise of true/false */
+       chat line too, so chat sees it (the game takes it once). -> a promise of true, or why it was refused (words), or false */
     enter:function(t){ t=String(t||'').replace(/\s+/g,' ').trim().slice(0,500); if(!t||!code||!me||isGuest()) return Promise.resolve(false);
       return rpc('send_chat',withTok({q_code:code,q_name:me,q_text:t})).then(function(){
         var inp=$('otext'), f=$('osend'); if(inp&&f&&ocS&&ocS.readyState===1&&tw.ok){ inp.value=t; if(f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit',{cancelable:true})); }
-        return true; },function(){ return false; }); },
+        return true; },function(e){ return sendErr(e&&e.message)||false; }); },
     twChat:function(ev){ twConnect(ev||true,true); },   /* (Continue with Twitch: the chat sign-in, so the viewer can chat here after) */
     get twLogin(){ return tw.login||''; }, get twChatOn(){ return !!(tw.tok&&tw.chat); }, onChatMsg:null };
   try{ document.dispatchEvent(new Event('cdx')); }catch(e){}
@@ -4599,10 +4605,7 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
       seen[id]=line; line.id=id;
     }).catch(function(e){
       line.chip.remove(); st.hidden=false; line.at=0;
-      var m=String(e&&e.message||''), say={'room closed':streamerWhose(true)+' game isn\'t running right now, so chat is closed.','slow down':'Slow down a little, then send again.',
-        'too busy':'Chat is very busy. Try again in a moment.','too long':'Keep it under 100 characters.','empty':'Type something first.','bad name':'Your name needs letters or numbers. Leave and pick another.',
-        'name taken':'Someone locked this name with a password. Leave and log in, or pick another name.',
-        'too many names':'You\'ve chatted under too many names this hour. Leave and use a name you already used.'}[m];
+      var m=String(e&&e.message||''), say=sendErr(m);
       st.className='st lose'; st.textContent=say||'Couldn\'t send. Check your connection and try again.';
       if(m==='slow down'||m==='too busy'||m==='room closed'){ if(!box.value) box.value=t; }
     });
@@ -4613,8 +4616,8 @@ if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1|\[::1\]|10\.|192\.168
 <script defer src="/nav.js?v=1"></script>
 <script defer src="/custom.js?v=32"></script>
 <script defer src="/cards.js?v=27"></script>
-<script defer src="/prompts.js?v=38"></script>
-<script defer src="/webround.js?v=1"></script>
+<script defer src="/prompts.js?v=39"></script>
+<script defer src="/webround.js?v=2"></script>
 <script defer src="/quests.js?v=25"></script>
 <script defer src="/drops.js?v=25"></script>
 <script defer src="/inv.js?v=8"></script>
