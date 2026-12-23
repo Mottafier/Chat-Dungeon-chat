@@ -74,7 +74,7 @@
        sub:  only subscribers' lines enter (Twitch's own subscriber / founder badge, never read for it). SUB_LISTEN s.
        bits: a BIT AUCTION. Only lines that cheer bits enter, and the BIGGEST SINGLE CHEER wins (cheers never add up: to
              lead, one cheer must beat the top bid, even for someone who already cheered). BITS_LISTEN s, and every cheer
-             puts the clock back to BITS_BUMP s if less is left (Mott: 30 s start, then 15 s to answer a bigger bid). No
+             that takes the lead puts the clock back to BITS_BUMP s if less is left (a smaller cheer does not: Mott 2026-12-23) (Mott: 30 s start, then 15 s to answer a bigger bid). No
              random pick: the top bid wins if it is an enemy idea, else the next biggest. Only cheers in this channel
              count (a Shared Chat cheer pays another channel).
        web:  only lines sent on chatdungeon.io (the streamer's room) enter. WEB_LISTEN s (time to open the site and
@@ -953,7 +953,8 @@
     banner('closed', 0, false, '', 'bits');
     return auc.opened;
   }
-  /* the bit auction's clock: BITS_LISTEN s, and each cheer puts it back to BITS_BUMP s if less is left. The game is told
+  /* the bit auction's clock: BITS_LISTEN s, and each cheer that takes the lead (more bits than the top bid) puts it back
+     to BITS_BUMP s if less is left; a smaller cheer still enters but leaves the clock alone (Mott 2026-12-23). The game is told
      the top three bids and the seconds left each time a cheer comes ("auction"). Holds while the game is paused. */
   function topBids(list, n){
     var best = {}, out = [];
@@ -964,14 +965,15 @@
   }
   /* '' when it ran out, else why it stopped ('over': the run is over for good). auc.left keeps what is left */
   async function auctionClock(run, opened, end, back){
-    var last = Date.now(), seen = 0;
+    var last = Date.now(), seen = 0, lead = 0;
     while(true){
       var now = Date.now(), hold = aucHold(run);
       if(hold){ auc.left = Math.max(0, end - now); return hold; }
       if(paused()) end += now - last; last = now; auc.left = Math.max(0, end - now);
       var mine = cheers.filter(function(c){ return c.at >= opened && c.id > 0; });   /* (a blank cheer is a bid too: it shows and puts the clock back) */
-      if(mine.length > seen){ var first = !seen; seen = mine.length; if(!(back && first)) end = Math.max(end, now + BITS_BUMP * 1000);
-        var left = Math.ceil((end - now) / 1000), top = topBids(mine, 3);
+      if(mine.length > seen){ var first = !seen, top = topBids(mine, 3), was = lead; seen = mine.length; lead = top.length ? top[0].bits : 0;
+        if(lead > was && !(back && first)) end = Math.max(end, now + BITS_BUMP * 1000);   /* (only a new top bid puts the clock back: Mott 2026-12-23) */
+        var left = Math.ceil((end - now) / 1000);
         log('auction: ' + mine.length + ' cheers, top ' + top.map(function(c){ return c.user + ' ' + c.bits; }).join(', ') + '; ' + left + ' s left');
         ask({ type: 'auction', left: left, rows: top.map(function(c){ return { id: c.id, user: c.user, bits: c.bits, text: c.shown }; }) });
         phase('open', left); }
