@@ -516,7 +516,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .ask .ask-line{font-size:calc(var(--a)*2.9);line-height:1;color:#fff;white-space:nowrap}
 .ask .ask-line b{font-weight:400;color:#b98cff}
 .ask .ask-line #askCmd{user-select:all}
-.ask .ask-copy{align-self:stretch;margin-left:calc(var(--a)*.8);padding:0 calc(var(--a)*1);border:2px solid #4a3a5e;border-radius:3px;background:none;color:#cdbfe0;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.5)}
+.ask .ask-copy{flex:none;display:flex;align-items:center;justify-content:center;width:1.1em;height:1.1em;margin-left:.15em;padding:0;background:none;border:0;color:#8f7bb0;cursor:pointer;font-size:inherit}
+.ask .ask-copy svg{width:.62em;height:.62em;display:block}
+.ask .ask-copy.ok{color:#7be08a}
 .ask .ask-copy:hover{border-color:#b98cff;color:#fff}
 .ask .ask-wait{display:flex;align-items:center;justify-content:center;gap:calc(var(--a)*.7);min-height:calc(var(--a)*2.6);margin-top:calc(var(--a)*1.8);font-size:calc(var(--a)*1.7);line-height:1.2;color:#cdbfe0}
 .ask .ask-dots{display:flex;gap:5px}
@@ -593,9 +595,8 @@ html:not(.touch) body.asking .game .play{display:none}
         <div class="ask-code" id="askCode" hidden>
           <h2 class="ask-h" id="askWho"></h2>
           <p class="ask-s">Type this in your chat to link it.</p>
-          <div class="ask-cmd"><span class="ask-pic" id="askPic"></span><span class="ask-line"><b id="askNick"></b>: <span id="askCmd"></span></span><button class="ask-copy" id="askCopy" type="button">Copy</button></div>
+          <div class="ask-cmd"><span class="ask-pic" id="askPic"></span><span class="ask-line"><b id="askNick"></b>: <span id="askCmd"></span></span><button class="ask-copy" id="askCopy" type="button" aria-label="Copy" title="Copy"></button></div>
           <div class="ask-wait" role="status"><span id="askWait"></span><i class="ask-dots" aria-hidden="true"><i></i><i></i><i></i></i></div>
-          <p class="ask-why">It only shows the channel is yours. Nothing to sign in to.</p>
           <button class="ask-back" id="askBack" type="button">Not your channel?</button>
         </div>
         <button class="ask-skip" id="askSkip" type="button">Not streaming? Play without chat</button>
@@ -1407,6 +1408,7 @@ html:not(.touch) body.asking .game .play{display:none}
        screen is the only one waiting on the channel (the server says so: peek "plain" and chat_link_start "alone"). With
        another screen waiting too, or a server that doesn't say, the line carries this screen's number ("!chatdungeon 4921"),
        so the owner's line can't link somebody else's screen. */
+    var ASK_COPY='<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 1h10v10h-2V3H5zM1 5h10v10H1zM3 7v6h6V7z"/></svg>', ASK_OK='<svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M13 3h2v2h-2zM11 5h2v2h-2zM9 7h2v2H9zM7 9h2v2H7zM5 11h2v2H5zM3 9h2v2H3zM1 7h2v2H1z"/></svg>';
     function askLink(){ var ch=askName(); if(!/^[a-z0-9_]{3,25}$/.test(ch)||askGo.disabled) return; var run=++askRun; clearTimeout(askT);
       askGo.disabled=true; askSay('One moment...');
       rpc('chat_link_start',{q_channel:ch}).then(function(j){ if(run!==askRun) return; if(!j||!/^\d{4}$/.test(j.code||'')) throw new Error('no code');
@@ -1415,11 +1417,11 @@ html:not(.touch) body.asking .game .play{display:none}
         askSay(/slow down/.test(m)?'Too many codes for that channel. Try again in a few minutes.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
     function askCode(ch,j,renewed){ var run=++askRun, until=Date.now()+(j.seconds||120)*1000, wait=$('askWait'), copy=$('askCopy');
       var seen=askSeen&&askSeen.login===ch?askSeen:{name:ch,picture:''}, name=seen.name, said=seen.plain&&j.alone===true&&!j.crowd?'!chatdungeon':'!chatdungeon '+j.code;
-      $('askWho').textContent=name+','; $('askNick').textContent=name; $('askCmd').textContent=said; copy.textContent='Copy';
+      $('askWho').textContent=name+','; $('askNick').textContent=name; $('askCmd').textContent=said; copy.innerHTML=ASK_COPY; copy.classList.remove('ok');
       $('askPic').innerHTML=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(seen.picture)?'<img src="'+seen.picture+'" alt="">':'<span class="av" aria-hidden="true">'+esc(name.charAt(0).toUpperCase())+'</span>';
-      wait.textContent=j.crowd?'Someone else is linking this channel too. Type this one':'Waiting for it in your chat'; $('askBack').textContent='Not '+name+'?';
+      wait.textContent=j.crowd?'Someone else is linking this channel too. Type this one':'Waiting'; $('askBack').textContent='Not '+name+'?';
       askStep(true); if(!renewed&&window.cdTrack) try{ window.cdTrack('channel_code'); }catch(e){}
-      copy.onclick=function(){ try{ navigator.clipboard.writeText(said).then(function(){ copy.textContent='Copied'; },function(){}); }catch(e){} };
+      copy.onclick=function(){ try{ navigator.clipboard.writeText(said).then(function(){ copy.innerHTML=ASK_OK; copy.classList.add('ok'); },function(){}); }catch(e){} };
       $('askBack').onclick=function(){ askRun++; askStep(false); askPeek(); try{ askIn.focus(); askIn.select(); }catch(e){} };
       function gone(text){ if(run!==askRun) return; askRun++; askStep(false); askGo.disabled=false; askSay(text,true); }
       /* (no clock on the screen: a code that runs out is swapped for a new one, a few times, before the screen gives up) */
