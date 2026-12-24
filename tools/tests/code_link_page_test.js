@@ -106,6 +106,10 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   heard = true;
   await page.waitForFunction(() => document.getElementById('ask').hidden, null, { timeout: 15000 }).catch(() => {});
   check('...and typing the line links this page', await page.evaluate(() => document.getElementById('ask').hidden && !!sessionStorage.getItem('cdCodeLink')));
+  // a refresh mid-game: the tab keeps its link (so the page never asks the streamer to link again)
+  await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200);
+  const kept = await page.evaluate(() => { const j = JSON.parse(sessionStorage.getItem('cdCodeLink') || 'null'); return !!j && j.login === 'ultradan_' && /^cd_/.test(j.key) && document.getElementById('ask').hidden; });
+  check('a refresh keeps this tab\'s link, and the channel question does not come up by itself', kept);
   await browser.close(); srv.close();
   checks.forEach((c) => console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what));
   const bad = checks.filter((c) => !c.ok).length;
