@@ -1031,6 +1031,11 @@
       }); }
     return lease.ok;
   }
+  /* ONE GAME PER STREAMER (Mott 2026-12-24): the lease is also what tells the link screen that this channel's game is
+     open (chat_link_start refuses a new link while a lease is fresh). So a linked page keeps it fresh for as long as it
+     is open, paused or mid-build too, not only when the loop happens to ask who leads. It still frees itself: pagehide
+     lets it go, and a page that stops (crash, sleep, no internet) loses it after 20 s. */
+  setInterval(function(){ if(on && channel && keyNow()) leaseHeld(); }, LEASE_EVERY);
   function leaseGo(){ var k = keyNow(); if(k && channel && lease.ch === channel && lease.ok && lease.at) rpc('roulette_lease', { stream_key: k, q_channel: channel, q_tab: TAB, q_release: true }, true); }
   /* Resting prompts (Mott 2026-12-13, Prompts and Originals; creations.sql "Prompts and Originals"): a prompt rests 20
      minutes for everyone in this stream once it WINS here, and only then (Mott 2026-12-19, "Rest only after a win": it

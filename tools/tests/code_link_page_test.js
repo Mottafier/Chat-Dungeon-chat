@@ -18,7 +18,7 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port + '/';
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
-  const calls = []; let heard = false, started = 0, plain = true, alone = true, crowd = false;
+  const calls = []; let heard = false, started = 0, plain = true, alone = true, crowd = false, playing = false;
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, async (route) => {
     const req = route.request(), url = req.url(); let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (e) {}
     const json = (j, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(j) });
@@ -33,6 +33,7 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
       }
       return json({ ok: false, error: 'unexpected ' + body.action });
     }
+    if (url.includes('/rpc/chat_link_start') && playing) return json({ code: 'P0001', message: 'already playing' }, 400);
     if (url.includes('/rpc/chat_link_start')) { started++; calls.push('chat_link_start'); return json({ code: '4921', ticket: 'tick', seconds: 120, ...(alone === null ? {} : { alone }) }); }
     if (url.includes('supabase.co')) return json(null);
     return route.abort();
@@ -93,6 +94,13 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   check('the bare line heard while two wait: this screen switches to its number and says why', /^!chatdungeon 4921\|Someone else/.test(cr));
   check('a database that does not say "alone" yet: the number shows', (await again(() => { alone = null; })).startsWith('!chatdungeon 4921|'));
   check('a function that does not hear the bare line yet: the number shows', (await again(() => { alone = true; plain = false; })).startsWith('!chatdungeon 4921|'));
+  // one game per streamer: a channel whose game is already open can't be linked from a second screen
+  await page.click('#askBack'); playing = true;
+  await page.evaluate(() => document.getElementById('askCh').dispatchEvent(new Event('input')));
+  await page.waitForFunction(() => !document.getElementById('askGo').disabled, null, { timeout: 8000 });
+  await page.waitForTimeout(700); await page.click('#askGo'); await page.waitForTimeout(1200);
+  const busy = await page.evaluate(() => ({ step: document.getElementById('askCode').hidden, say: document.getElementById('askStat').textContent, go: document.getElementById('askGo').disabled }));
+  check('a channel already playing elsewhere: no link step, it says so, PLAY can be pressed again', busy.step && /^Ultradan_ is already playing in another window/.test(busy.say) && !busy.go, JSON.stringify(busy));
   await browser.close(); srv.close();
   checks.forEach((c) => console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what));
   const bad = checks.filter((c) => !c.ok).length;
