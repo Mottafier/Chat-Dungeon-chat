@@ -191,6 +191,11 @@
     return n ? all.slice(0, n) : all;
   }
   function spamRow(i){ return { id: i.id, user: i.user, text: i.shown, count: i.count, others: spamOthers(i) }; }
+  /* the bit auction's rule (Mott 2026-12-24: "lets make spam roulette use bit auction rules, so it will create the
+     winner enemy with no restrictions"): first place on the board when it closes is what gets made. It doesn't rest for
+     having won in the last 20 minutes, and the reader can't pass it over for the next idea (it only names the character
+     and the key words, as it does for an auction's top bid). Before (ultradan_ 2026-12-23) a resting idea led on screen,
+     the read skipped it and second place won, which looked like the roulette robbed first place. */
   async function spamBoard(end){
     while(spam && !spam.closed){
       if(spam.dirty){ spam.dirty = false; ask({ type: 'spam', left: Math.max(0, Math.ceil((end() - Date.now()) / 1000)), rows: spamTop(3).map(spamRow) }); }
@@ -202,20 +207,22 @@
     var none = { pick: null, others: [], empty: true };
     if(!spam){ return none; }
     spam.closed = true;
-    var wins = recentWins(), all = spamTop().filter(function(i){ return i.test || !wins[winKey(i.words)]; }), lines = all.slice(0, SPAM_READ);
+    var all = spamTop(), lines = all.slice(0, SPAM_READ);
     spam = null;
     if(!lines.length){ log('spam roulette: nobody spammed an idea'); return none; }
     lines.forEach(function(l){ roundEntry(l); });
-    var r = await keyed('design-enemy', { action: 'read', lines: lines.map(function(x){ return x.words.slice(0, 500); }), made: made.slice(-MADE_MAX) }, 45000);
+    var pick = lines[0];
+    lines.slice(1).forEach(function(l){ ask({ type: 'grant', id: l.id, kind: 'none', reason: 'a more spammed idea won' }); });
+    var r = await keyed('design-enemy', { action: 'read', lines: [pick.words.slice(0, 500)], made: made.slice(-MADE_MAX) }, 45000);
     if(gs.run !== run) return { pick: null, others: [] };
-    var got = {}, pick = null;
-    (r.results || []).forEach(function(x){ var l = lines[(x.n | 0) - 1]; if(l && !got[l.id]) got[l.id] = x; });
-    lines.forEach(function(l){ var x = got[l.id], idea = !r.ok || (x && (x.kind === 'thing' || x.kind === 'ally'));
-      if(idea && !pick){ pick = l; l.character = String((x && x.character) || ''); l.friendly = !!x && (x.kind === 'ally' || x.friendly === true); l.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(l); }
-      else ask({ type: 'grant', id: l.id, kind: 'none', reason: idea ? 'a more spammed idea won' : ((x && x.reason) || 'not an enemy idea') }); });
-    if(!r.ok) report('read_failed', 'spam roulette: reading ' + lines.length + ' ideas failed (' + (r.error || 'status ' + r.status) + '): the most spammed wins as it is');
+    var x = (r.results || []).filter(function(y){ return (y.n | 0) === 1; })[0];
+    pick.character = String((x && x.character) || '');
+    pick.friendly = !!x && (x.kind === 'ally' || ((x.kind === 'thing') && x.friendly === true));
+    pick.hl = x && Array.isArray(x.highlight) ? x.highlight : []; highlight(pick);
+    if(!r.ok) report('read_failed', 'spam roulette: reading the most spammed idea failed (' + (r.error || 'status ' + r.status) + '): it wins as it is');
+    if(x && x.kind !== 'thing' && x.kind !== 'ally') log('spam roulette: the reader called the most spammed idea ' + x.kind + (x.reason ? ' (' + x.reason + ')' : '') + ': it wins all the same');
     if(pick){ if(!pick.test) noteWin(pick.words); noteWinner(pick.user); pick.spam = pick.count; pick.plus = spamOthers(pick); }
-    log('spam roulette: ' + all.length + ' ideas' + (pick ? ', "' + pick.words + '" wins x' + pick.count + ' (' + pick.user + ' +' + spamOthers(pick) + ')' : ', none an enemy idea'));
+    log('spam roulette: ' + all.length + ' ideas, "' + pick.words + '" wins x' + pick.count + ' (' + pick.user + ' +' + spamOthers(pick) + ')');
     return { pick: pick, others: lines.filter(function(l){ return l !== pick; }).slice(0, BOX_SHOWN - 1).map(spamRow) };
   }
   function entersType(l, t){ return t === 'sub' ? !!l.sub : t === 'web' ? !!l.web : t === 'bits' ? l.bits > 0 : true; }
