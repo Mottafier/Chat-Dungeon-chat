@@ -107,7 +107,11 @@
     if(!t){ err='Type an enemy first.'; drawType(); return; }
     if(!signedIn()){ jset(HELD,{room:X.room,text:t,at:Date.now(),round:roundId}); tick(); return; }
     go(t); }
-  function go(t){ if(sending) return; sending=true; err=''; drawType();
+  function go(t){ if(sending) return;
+    /* (an entry counts only once the roulette is open, Mott 2026-12-24: "dont accept entries until the roulette starts";
+       one sent before would be dropped by the game, so it is never sent then) */
+    if(!DEMO&&!open()){ err='The roulette isn\u2019t open yet.'; drawType(); return; }
+    sending=true; err=''; drawType();
     var p=DEMO?new Promise(function(r){ setTimeout(function(){ r(true); },400); }):X.enter(t);
     p.then(function(ok){ sending=false;
       if(ok===true){ mine={text:t,at:Date.now(),round:roundId}; jset(HELD,null); if(DEMO){ R.entries.push({name:'you',text:t}); }

@@ -35,23 +35,14 @@
     if(pool.length < POOL_MAX){ pool.push(x); return; }
     var j = Math.floor(Math.random() * poolSeen); if(j < POOL_MAX) pool[j] = x;
   }
-  /* A WEBSITE line that came just before a window opened is in it (2026-12-23, ultradan_'s stream: 5 of 7 website
-     entries were lost, sent a few seconds before the website round opened, while the site's box or chat panel already
-     took them; Mott "yes fix"). Up to WEB_EARLY before the open counts, if it wasn't in an earlier window (a window's
-     lines leave the pool when it is read). Twitch lines still count only from the open. */
-  var WEB_EARLY = 30000;
-  function inWin(x, opened){ return x.at >= opened || (!!x.web && x.at >= opened - WEB_EARLY); }
-  /* the early website lines of a window that just opened go into the game's window too (its box and draw: ChatFights.MarkWeb
-     takes a line it already heard into the open window) */
-  function earlyWeb(opened){ pool.forEach(function(x){ if(x.web && x.at < opened && inWin(x, opened) && !stale(x.id)) ask({ type: 'web_mark', id: x.id }); }); }
   /* the window's ideas from the pool: a fair WINDOW_MAX of them, in the order they were said; the rest of the pool (said
      before the window) waits for the next */
   function windowSample(opened){
-    var all = pool.filter(function(x){ return inWin(x, opened) && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
+    var all = pool.filter(function(x){ return x.at >= opened && !stale(x.id); }).sort(function(a, b){ return a.at - b.at; });
     var seen = poolSeen, now = Date.now(), lines = all;
     if(all.length > WINDOW_MAX){ var pick = all.slice(); for(var i = pick.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = pick[i]; pick[i] = pick[j]; pick[j] = t; }
       pick = pick.slice(0, WINDOW_MAX); lines = all.filter(function(x){ return pick.indexOf(x) >= 0; }); }
-    pool = pool.filter(function(x){ return !inWin(x, opened); }); poolSeen = pool.length;
+    pool = pool.filter(function(x){ return x.at < opened; }); poolSeen = pool.length;
     if(seen > lines.length){   /* (where in the window the read's lines came, 0 its start, 1 now: they should spread across it) */
       var at = lines.map(function(x){ return Math.max(0, Math.min(1, (x.at - opened) / Math.max(1, now - opened))); }), q = function(p){ return at.length ? at[Math.min(at.length - 1, Math.floor(p * at.length))].toFixed(2) : '-'; };
       log('window: ' + seen + ' ideas heard, a fair ' + lines.length + ' kept; where they came: p10 ' + q(0.1) + ', median ' + q(0.5) + ', p90 ' + q(0.9) +
@@ -923,7 +914,7 @@
     var spamEnd = called + listen * 1000;
     if(type === 'spam' && !noChat){ spam = { opened: called, ideas: {}, dirty: false, closed: false }; spamBoard(function(){ return spamEnd; }); }
     banner('open', listen, false, noChat, type);
-    if(!noChat && type !== 'spam'){ earlyWeb(called); earlyRead(called, type, run); }   /* (the read starts while chat types: see earlyRead) */
+    if(!noChat && type !== 'spam') earlyRead(called, type, run);   /* (the read starts while chat types: see earlyRead) */
     var ran = await rest(listen * 1000, run, stop);
     if(early && early.opened === called) early.closed = true;
     if(!ran){ if(type === 'spam') spam = null; if(died()) diedIn(noChat, type); return null; }
@@ -1131,7 +1122,7 @@
       while(on && early === me && !me.closed && gs.run === run){
         await sleep(500);
         if(me.closed || early !== me) break;
-        var want = pool.filter(function(x){ return inWin(x, opened) && !stale(x.id) && entersType(x, type) && !me.asked[x.id]; })
+        var want = pool.filter(function(x){ return x.at >= opened && !stale(x.id) && entersType(x, type) && !me.asked[x.id]; })
           .sort(function(a, b){ return a.at - b.at; }).filter(function(x){
             var u = String(x.user || '').toLowerCase(); if((me.users[u] | 0) >= READ_PER_CHATTER || me.count >= READ_MAX) return false;
             me.users[u] = (me.users[u] | 0) + 1; me.count++; me.asked[x.id] = 1; return true; });
