@@ -509,6 +509,9 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .ask.coding>:not(.ask-code):not(.ask-skip){display:none}
 .ask .ask-code{display:flex;flex-direction:column;align-items:center;max-width:100%}
 .ask .ask-code[hidden]{display:none}
+/* (what the eye lands on, in order: the ask, the line to type, that it is waiting, the way back. Mott 2026-12-24) */
+.ask .ask-code .ask-h{margin:0;font-weight:400;font-size:calc(var(--a)*2.1);line-height:1;color:#e2cfc0;text-shadow:none}
+.ask .ask-code .ask-s{margin:calc(var(--a)*.9) 0 0;font-weight:400;font-size:calc(var(--a)*4.4);line-height:1;color:#ffe9a6;text-shadow:0 4px 0 #000}
 .ask .ask-cmd{display:flex;align-items:center;gap:calc(var(--a)*.9);margin-top:calc(var(--a)*4.4);padding:calc(var(--a)*.8) calc(var(--a)*.9) calc(var(--a)*.8) calc(var(--a)*1.1);background:#18121f;border:3px solid #000;box-shadow:0 0 0 3px #5b3f86;max-width:100%;box-sizing:border-box;text-align:left}
 /* (drawn as the line will look in their own chat: their picture, their name, the words. A chat line, not a warning.) */
 .ask .ask-pic{flex:none;display:flex}
@@ -516,7 +519,7 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .ask .ask-line{font-size:calc(var(--a)*2.9);line-height:1;color:#fff;white-space:nowrap}
 .ask .ask-line b{font-weight:400;color:#b98cff}
 .ask .ask-line #askCmd{user-select:all}
-.ask .ask-copy{flex:none;display:flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-left:.25em;padding:0;background:none;border:0;color:#b98cff;cursor:pointer;font-size:inherit}
+.ask .ask-copy{flex:none;display:flex;align-items:center;justify-content:center;width:1.3em;height:1.3em;margin-left:.25em;padding:0;background:none;border:0;color:#b98cff;cursor:pointer;font-size:calc(var(--a)*2.9)}
 .ask .ask-copy svg{width:.95em;height:.95em;display:block}
 .ask .ask-copy.ok{color:#7be08a}
 .ask .ask-copy:hover{border-color:#b98cff;color:#fff}
