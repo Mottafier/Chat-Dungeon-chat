@@ -33,8 +33,7 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
       }
       return json({ ok: false, error: 'unexpected ' + body.action });
     }
-    if (url.includes('/rpc/chat_link_start') && playing) return json({ code: 'P0001', message: 'already playing' }, 400);
-    if (url.includes('/rpc/chat_link_start')) { started++; calls.push('chat_link_start'); return json({ code: '4921', ticket: 'tick', seconds: 120, ...(alone === null ? {} : { alone }) }); }
+        if (url.includes('/rpc/chat_link_start')) { started++; calls.push('chat_link_start'); return json({ code: '4921', ticket: 'tick', seconds: 120, ...(alone === null ? {} : { alone }), ...(playing ? { playing: true } : {}) }); }
     if (url.includes('supabase.co')) return json(null);
     return route.abort();
   });
@@ -94,13 +93,19 @@ const checks = [], check = (what, ok) => checks.push({ what, ok: !!ok });
   check('the bare line heard while two wait: this screen switches to its number and says why', /^!chatdungeon 4921\|Someone else/.test(cr));
   check('a database that does not say "alone" yet: the number shows', (await again(() => { alone = null; })).startsWith('!chatdungeon 4921|'));
   check('a function that does not hear the bare line yet: the number shows', (await again(() => { alone = true; plain = false; })).startsWith('!chatdungeon 4921|'));
-  // one game per streamer: a channel whose game is already open can't be linked from a second screen
-  await page.click('#askBack'); playing = true;
+  // one game per streamer, and the streamer is never locked out: a channel whose game is open elsewhere still gets the
+  // link step, which says so; typing the line moves the game here
+  await page.click('#askBack'); playing = true; plain = true; alone = true; heard = false;
   await page.evaluate(() => document.getElementById('askCh').dispatchEvent(new Event('input')));
   await page.waitForFunction(() => !document.getElementById('askGo').disabled, null, { timeout: 8000 });
-  await page.waitForTimeout(700); await page.click('#askGo'); await page.waitForTimeout(1200);
-  const busy = await page.evaluate(() => ({ step: document.getElementById('askCode').hidden, say: document.getElementById('askStat').textContent, go: document.getElementById('askGo').disabled }));
-  check('a channel already playing elsewhere: no link step, it says so, PLAY can be pressed again', busy.step && /^Ultradan_ is already playing in another window/.test(busy.say) && !busy.go, JSON.stringify(busy));
+  await page.waitForTimeout(700); await page.click('#askGo');
+  await page.waitForFunction(() => !document.getElementById('askCode').hidden, null, { timeout: 8000 }); await page.waitForTimeout(600);
+  const busy = await page.evaluate(() => ({ who: document.getElementById('askWho').textContent, say: document.getElementById('askSay').textContent, cmd: document.getElementById('askCmd').textContent }));
+  if (shots) await page.screenshot({ path: path.join(shots, '4_playing.png') });
+  check('a channel already playing elsewhere: the link step still shows, and says the game will move here', /^Ultradan_ is already playing in another window/.test(busy.who) && /play here instead/.test(busy.say) && busy.cmd === '!chatdungeon', JSON.stringify(busy));
+  heard = true;
+  await page.waitForFunction(() => document.getElementById('ask').hidden, null, { timeout: 15000 }).catch(() => {});
+  check('...and typing the line links this page', await page.evaluate(() => document.getElementById('ask').hidden && !!sessionStorage.getItem('cdCodeLink')));
   await browser.close(); srv.close();
   checks.forEach((c) => console.log((c.ok ? 'ok   ' : 'FAIL ') + c.what));
   const bad = checks.filter((c) => !c.ok).length;

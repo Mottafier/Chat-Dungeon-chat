@@ -597,7 +597,7 @@ html:not(.touch) body.asking .game .play{display:none}
         <div class="ask-st" id="askStat" role="status"></div>
         <div class="ask-code" id="askCode" hidden>
           <h2 class="ask-h" id="askWho"></h2>
-          <p class="ask-s">Type this in your chat to link it.</p>
+          <p class="ask-s" id="askSay">Type this in your chat to link it.</p>
           <div class="ask-cmd"><span class="ask-pic" id="askPic"></span><span class="ask-line"><b id="askNick"></b>: <span id="askCmd"></span></span><button class="ask-copy" id="askCopy" type="button" aria-label="Copy" title="Copy"></button></div>
           <div class="ask-wait" role="status"><span id="askWait"></span><i class="ask-dots" aria-hidden="true"><i></i><i></i><i></i></i></div>
           <button class="ask-back" id="askBack" type="button">Not your channel?</button>
@@ -1418,10 +1418,13 @@ html:not(.touch) body.asking .game .play{display:none}
       rpc('chat_link_start',{q_channel:ch}).then(function(j){ if(run!==askRun) return; if(!j||!/^\d{4}$/.test(j.code||'')) throw new Error('no code');
         try{ localStorage.setItem('cdCodeCh',ch); }catch(e){} askCode(ch,j); })
       .catch(function(e){ if(run!==askRun) return; var m=String(e&&e.message||''); askGo.disabled=false;
-        askSay(/already playing/.test(m)?askNice(ch)+' is already playing in another window.':/slow down/.test(m)?'Too many tries from here. Wait a few minutes, then press PLAY again.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
+        askSay(/slow down/.test(m)?'Too many tries from here. Wait a few minutes, then press PLAY again.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
     function askCode(ch,j,renewed){ var run=++askRun, until=Date.now()+(j.seconds||120)*1000, wait=$('askWait'), copy=$('askCopy');
       var seen=askSeen&&askSeen.login===ch?askSeen:{name:ch,picture:''}, name=seen.name, said=seen.plain&&j.alone===true&&!j.crowd?'!chatdungeon':'!chatdungeon '+j.code;
-      $('askWho').textContent=name+','; $('askNick').textContent=name; $('askCmd').textContent=said; copy.innerHTML=ASK_COPY; copy.classList.remove('ok');
+      $('askWho').textContent=j.playing?name+' is already playing in another window.':name+',';
+      /* (one game per streamer, and the streamer is never locked out: typing the line from their own account moves the game
+         to this page, and the old copy's link ends. creations.sql chat_link_start "playing") */
+      $('askSay').textContent=j.playing?'Type this in your chat to play here instead.':'Type this in your chat to link it.'; $('askNick').textContent=name; $('askCmd').textContent=said; copy.innerHTML=ASK_COPY; copy.classList.remove('ok');
       $('askPic').innerHTML=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(seen.picture)?'<img src="'+seen.picture+'" alt="">':'<span class="av" aria-hidden="true">'+esc(name.charAt(0).toUpperCase())+'</span>';
       wait.textContent=j.crowd?'Someone else is linking this channel too. Type this one':'Waiting'; $('askBack').textContent='Not '+name+'?';
       askStep(true); if(!renewed&&window.cdTrack) try{ window.cdTrack('channel_code'); }catch(e){}
@@ -1430,7 +1433,7 @@ html:not(.touch) body.asking .game .play{display:none}
       function gone(text){ if(run!==askRun) return; askRun++; askStep(false); askGo.disabled=false; askSay(text,true); }
       /* (no clock on the screen: a code that runs out is swapped for a new one, a few times, before the screen gives up) */
       function spent(){ if(run!==askRun) return; if((renewed|0)>=4){ gone('Still here? Press PLAY to try again.'); return; }
-        rpc('chat_link_start',{q_channel:ch}).then(function(n){ if(run!==askRun) return; if(!n||!/^\d{4}$/.test(n.code||'')) throw new Error('no code'); n.crowd=j.crowd; askCode(ch,n,(renewed|0)+1); })
+        rpc('chat_link_start',{q_channel:ch}).then(function(n){ if(run!==askRun) return; if(!n||!/^\d{4}$/.test(n.code||'')) throw new Error('no code'); n.crowd=j.crowd; n.playing=n.playing||j.playing; askCode(ch,n,(renewed|0)+1); })
           .catch(function(){ gone('Still here? Press PLAY to try again.'); }); }
       /* the server listens ~75 s a call: asked again, overlapping a little, while the code lasts (a code is one use: the
          first call to hear it wins, a later one finds it used) */
