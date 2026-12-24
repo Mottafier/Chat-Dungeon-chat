@@ -35,8 +35,8 @@ const scenes = {
   12: [[1000, T({}), 'ann', 'a GIANT duck!'], [1500, T({}), 'ben', 'a giant duck'], [2000, T({}), 'ann', 'A giant duck.'],
        [2500, T({}), 'cat', 'a tiny frog'], [3000, T({}), 'cat', 'a tiny frog'], [3200, T({}), 'dan', 'lol'],
        [4000, T({}), 'eve', 'pizza rat'], [4500, T({}), 'eve', 'PIZZA RAT'], [5000, T({}), 'eve', 'pizza rat!!'],
-       // a whale that WON here a minute ago (cdRecentWins, set as the window opens) is spammed most, but it rests: it must
-       // stay off the board as well as out of the read (ultradan_ 2026-12-23: it led on screen, then second place won)
+       // a whale that WON here a minute ago (cdRecentWins, set as the window opens) is spammed most: it leads the board and
+       // wins again (the bit auction's rule; ultradan_ 2026-12-23: a resting idea led on screen, then second place won)
        [1200, T({}), 'zed', 'a resting whale'], [1300, T({}), 'yan', 'a resting whale'], [1400, T({}), 'zed', 'A RESTING WHALE'], [1600, T({}), 'yan', 'a resting whale!']],
   15: [[1500, T({}), 'twitchguy', 'a plain idea in a bit auction']],                   // nobody cheers: no enemy
 };
@@ -118,12 +118,13 @@ const timer = setInterval(() => {
     game.windows.slice(0, 15).map((w) => w.round).join(',') === 'chat,chat,sub,chat,chat,bits,chat,chat,web,chat,chat,spam,chat,chat,bits');
   const sp = game.spams.filter((x) => x.window === 12), spl = sp[sp.length - 1];
   check('spam: the game gets the live top 3', sp.length >= 3 && spl && spl.rows.length === 3);
-  check('spam: an idea keeps its first line and writer, counts every line, +N other people', spl && spl.rows[0].user === 'ann' && spl.rows[0].text === 'a GIANT duck!' && spl.rows[0].count === 3 && spl.rows[0].others === 1);
+  check('spam: an idea keeps its first line and writer, counts every line, +N other people', spl && spl.rows[1].user === 'ann' && spl.rows[1].text === 'a GIANT duck!' && spl.rows[1].count === 3 && spl.rows[1].others === 1);
   check('spam: "lol" never counts', spl && spl.rows.every((r) => r.text !== 'lol'));
-  check('spam: a tie goes to the idea that got there first, no random pick', B(12).length === 1 && B(12)[0].user === 'ann' && B(12)[0].text === 'a GIANT duck!' && B(12)[0].round === 'spam' && B(12)[0].spam === 3 && B(12)[0].plus === 1);
-  check('spam: only the top ideas are read, once', R(12).length === 1 && R(12)[0].lines.length === 3);
-  check('spam: an idea that won in the last 20 minutes never shows on the board', sp.length && sp.every((x) => x.rows.every((r) => !/resting whale/i.test(r.text))));
-  check('spam: ...and is not read', R(12).length === 1 && R(12)[0].lines.every((l) => !/resting whale/i.test(l)));
+  check('spam: a tie goes to the idea that got there first', spl && spl.rows[1].user === 'ann' && spl.rows[2].user === 'eve' && spl.rows[2].count === 3);
+  // the bit auction's rule (Mott 2026-12-24): first place is what gets made, even an idea that won here a minute ago
+  check('spam: an idea that won in the last 20 minutes still shows, in first place', spl && /resting whale/i.test(spl.rows[0].text) && spl.rows[0].count === 4 && spl.rows[0].user === 'zed');
+  check('spam: first place on the board is what gets made', B(12).length === 1 && B(12)[0].user === 'zed' && B(12)[0].text === 'a resting whale' && B(12)[0].round === 'spam' && B(12)[0].spam === 4 && B(12)[0].plus === 1);
+  check('spam: only the winner is read, once', R(12).length === 1 && R(12)[0].lines.length === 1 && /resting whale/i.test(R(12)[0].lines[0]));
   check('web round is open 60 s', Math.abs(W(9).closed - W(9).opened - 60000) < 2500);
   const r9 = [].concat(...R(9).map((r) => r.lines));   // (read while it is open: in one call or a few)
   check('web round: only the website entries are read, the one sent 15 s before it opened too', r9.length === 3 && r9.every((l) => /website goblin|laptop gremlin|early website bird/.test(l)) && game.builds.filter((b) => b.round === 'web').length === 1);   // (the early line's build counts under window 8, when it was heard)
