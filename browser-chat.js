@@ -307,7 +307,7 @@
     logSent = now;
     var rows = logRows.splice(0, 10);
     try{
-      fetch(cfg.url + '/rest/v1/rpc/roulette_log', { method: 'POST', headers: headers(), body: JSON.stringify({ stream_key: k, rows: rows }), keepalive: !!keep })
+      fetch(cfg.url + '/rest/v1/rpc/roulette_log', { method: 'POST', headers: headers(), body: wire({ stream_key: k, rows: rows }), keepalive: !!keep })
         .then(function(r){ if(r.status === 404){ logOffUntil = Date.now() + 600000; logRows = rows.concat(logRows).slice(-ROUND_ROWS_MAX);
           log('roulette_log: the database has no round log yet (Update Online): kept, trying again in 10 minutes'); }
           else if(!r.ok) log('roulette_log: ' + r.status); }, function(){});
@@ -481,6 +481,28 @@
     return out;
   }
 
+  /* ---- half an emoji (2026-12-23): an emoji is two units, and text cut by length can end on the first of them. The game
+     and the database both refuse such text, which lost a whole print's answer. cutWhole cuts without splitting one;
+     wire is JSON.stringify for everything that leaves the page (the game, the cloud, the database), with any unit that
+     has lost its other half swapped for the replacement character, whatever cut made it. ---- */
+  function cutWhole(s, n){
+    s = String(s); if(s.length <= n) return s;
+    var c = s.charCodeAt(n - 1); return s.slice(0, c >= 0xD800 && c <= 0xDBFF ? n - 1 : n);
+  }
+  function mended(s){
+    var i, c, d, out = null;
+    for(i = 0; i < s.length; i++){
+      c = s.charCodeAt(i);
+      if(c < 0xD800 || c > 0xDFFF){ if(out !== null) out += s.charAt(i); continue; }
+      d = c <= 0xDBFF && i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+      if(d >= 0xDC00 && d <= 0xDFFF){ if(out !== null) out += s.charAt(i) + s.charAt(i + 1); i++; continue; }
+      if(out === null) out = s.slice(0, i);
+      out += '\ufffd';
+    }
+    return out === null ? s : out;
+  }
+  function wire(o){ return JSON.stringify(o, function(k, v){ return typeof v === 'string' ? mended(v) : v; }); }
+
   /* ---- the game: one message in, its reply back (null: no answer). A paused game answers {paused}: sent again. ---- */
   window.addEventListener('cdbridge', function(e){ var d = e.detail || {}, w = waits[d.id]; if(!w) return; delete waits[d.id];
     var r = null; try{ r = d.reply ? JSON.parse(d.reply) : null; }catch(x){ r = null; } w(r); });
@@ -490,7 +512,7 @@
     return new Promise(function(res){
       var t = setTimeout(function(){ if(waits[id]){ delete waits[id]; res(null); } }, ms || 6000);
       waits[id] = function(r){ clearTimeout(t); res(r); };
-      try{ u.SendMessage('TerminalModelSpawner', 'BridgeIn', JSON.stringify({ id: id, line: JSON.stringify(msg) })); }
+      try{ u.SendMessage('TerminalModelSpawner', 'BridgeIn', JSON.stringify({ id: id, line: wire(msg) })); }
       catch(x){ clearTimeout(t); delete waits[id]; res(null); }
     });
   }
@@ -576,7 +598,7 @@
   }
   async function dropOne(d){
     var did = d.id | 0, kind = d.kind, text = String(d.text || '').split(/\s+/).filter(Boolean).join(' ').slice(0, MAX_MESSAGE);
-    var user = String(d.user || '').trim().slice(0, 40), started = Date.now();
+    var user = cutWhole(String(d.user || '').trim(), 40), started = Date.now();
     var parts = kind === 'item' && Array.isArray(d.parts) && d.parts.length ? d.parts : null;
     log('drop for ' + (d.enemy || 'an enemy') + ': ' + kind + ' "' + text + '"');
     var body = { action: 'design', kind: kind, text: text, drop: true, reuse: true, source: 'twitch' };
@@ -635,7 +657,7 @@
     return use === 'throw' ? ['throwable', 'throwable', d] : ['powerup', 'powerup', d];
   }
   async function printOne(p){
-    var pid = p.id | 0, text = String(p.text || '').trim().slice(0, MAX_MESSAGE), user = String(p.user || '').trim().slice(0, 40), fresh = !!p.fresh;
+    var pid = p.id | 0, text = cutWhole(String(p.text || '').trim(), MAX_MESSAGE), user = cutWhole(String(p.user || '').trim(), 40), fresh = !!p.fresh;
     var run = gs.run, started = Date.now();
     /* (the round log: one row per print, with what the game said to print_done: "printed", "No printer is waiting on that
        print." (it jammed or was taken away meanwhile), the run gone...) */
@@ -656,13 +678,13 @@
     function jam(why){ log('printer ' + user + ': "' + text + '" ' + why); row.jam = why;
       return hand({ type: 'print_done', id: pid, kind: 'none', reason: why }).then(function(a){ return printLog('jammed', a); }); }
     /* (a roulette's runner-up, bought at a market: always a friend of its prompt, so nothing reads it; Mott 2026-12-21) */
-    var read = p.friend ? { ok: true, kind: 'friend', power: 5, name: text.slice(0, 40) } : await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
+    var read = p.friend ? { ok: true, kind: 'friend', power: 5, name: cutWhole(text, 40) } : await keyed('design-enemy', { action: 'print_read', text: text, user: user }, 45000);
     if(p.friend) row.runnerUp = 1;
     if(gs.run !== run){ printLog('new_run'); return; }
     if(!read.ok){ row.error = String(read.error || 'status ' + read.status).slice(0, 160); return jam("it couldn't read the chat"); }
     var kind = PRINT_DESIGN_KIND[read.kind] ? read.kind : 'item';
-    row.kind = kind; row.power = read.power | 0; row.name = String(read.name || '').slice(0, 40);
-    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: String(read.name || text).slice(0, 40) };
+    row.kind = kind; row.power = read.power | 0; row.name = cutWhole(read.name || '', 40);
+    var done = { type: 'print_done', id: pid, kind: kind, power: read.power | 0, name: cutWhole(read.name || text, 40) };
     log('printer ' + user + ': "' + text + '" -> ' + kind + ', power ' + done.power + ': ' + done.name);
     var dkind = PRINT_DESIGN_KIND[kind], friend = kind === 'friend';
     /* (as chat.py run_design: the same words saved before are reused, not for the printer test; a friend reuses a saved
@@ -704,7 +726,7 @@
       var read = q.ok && q.reply && typeof q.reply === 'object' ? q.reply : {};
       var kind = read.kind === 'happening' || read.kind === 'wish' ? 'curse' : String(read.kind || '');
       if(!GENIE_KINDS[kind]){ log('GENIE ' + user + ': "' + text + '" (just talking)'); ask({ type: 'genie_talk', user: user, id: id }); return; }
-      var preset = String(read.preset || ''), name = String(read.name || text).trim().slice(0, 40);
+      var preset = String(read.preset || ''), name = cutWhole(String(read.name || text).trim(), 40);
       log('GENIE ' + user + ' WISHES: "' + text + '" -> ' + kind + ' ' + preset + ': ' + name);
       ask({ type: 'genie_making', user: user, id: id, kind: kind, label: name });
       var spec = { name: name, preset: preset }, custom = null;
@@ -783,7 +805,7 @@
   function headers(){ var h = { 'Content-Type': 'application/json', apikey: cfg.key }; if(cfg.key.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + cfg.key; return h; }
   function cloud(fn, body, ms){
     var c = window.AbortController ? new AbortController() : null, t = c ? setTimeout(function(){ c.abort(); }, ms || 30000) : 0;
-    return fetch(cfg.url + '/functions/v1/' + fn, { method: 'POST', headers: headers(), body: JSON.stringify(body), signal: c ? c.signal : undefined })
+    return fetch(cfg.url + '/functions/v1/' + fn, { method: 'POST', headers: headers(), body: wire(body), signal: c ? c.signal : undefined })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ clearTimeout(t); j.status = r.status; return j; }); },
             function(e){ clearTimeout(t); return { ok: false, status: 0, error: String(e && e.message || e) }; });
   }
@@ -1674,7 +1696,7 @@
   var SITE_IDS = 1000000000;
   var SITE_ACTIONS = { random: 1, random_enemy: 1, drop_enemy: 1, genie: 1, drop_item: 1, drop_gun: 1, drop_event: 1 };
   function rpc(name, args, keep){
-    return fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: headers(), body: JSON.stringify(args || {}), keepalive: !!keep })
+    return fetch(cfg.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: headers(), body: wire(args || {}), keepalive: !!keep })
       .then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) log(name + ': ' + ((j && j.message) || r.status)); return r.ok ? j : null; }); },
             function(){ return null; });
   }
