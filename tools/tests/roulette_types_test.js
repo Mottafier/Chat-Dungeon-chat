@@ -41,9 +41,8 @@ const siteQ = []; let siteId = 0;
 function say(n) { (scenes[n] || []).forEach(([ms, tags, login, text]) => at(ms, () => {
   if (tags === 'site') siteQ.push({ id: ++siteId, chatter: login, text, paid_action: '' });
   else win.CDChat.line(Object.assign({ 'display-name': login }, tags), login, text); })); }
-// lines sent BETWEEN windows, timed from a window's close (window 9 opens about 50 s after window 8 shuts): a website
-// line 15 s before the website round opens counts in it (2026-12-23, ultradan_'s stream); one 40 s before, or a Twitch
-// line 15 s before, does not
+// lines sent BETWEEN windows, timed from a window's close (window 9 opens about 50 s after window 8 shuts): none counts
+// in the website round, website or Twitch (Mott 2026-12-24: entries count only once the roulette opens)
 const afterClose = {
   8: [[10000, 'site', 'tooearly', 'a too early website line'], [35000, 'site', 'earlyweb', 'an early website bird'], [35000, T({}), 'earlytwitch', 'an early twitch line']],
 };
@@ -119,13 +118,11 @@ const timer = setInterval(() => {
   check('spam: only the top ideas are read, once', R(12).length === 1 && R(12)[0].lines.length === 3);
   check('web round is open 60 s', Math.abs(W(9).closed - W(9).opened - 60000) < 2500);
   const r9 = [].concat(...R(9).map((r) => r.lines));   // (read while it is open: in one call or a few)
-  check('web round: only the website entries are read, the one sent 15 s before it opened too', r9.length === 3 && r9.every((l) => /website goblin|laptop gremlin|early website bird/.test(l)) && game.builds.filter((b) => b.round === 'web').length === 1);   // (the early line's build counts under window 8, when it was heard)
-  check('web round: a website line 40 s early and a Twitch line 15 s early stay out', !r9.some((l) => /too early website|early twitch/.test(l)));
-  const earlyId = Object.keys(textOf).find((id) => textOf[id].text === 'an early website bird');
-  check('web round: the early website line goes into the game\'s open window (web_mark)', earlyId && game.marks.includes(+earlyId));
+  check('web round: only the website entries sent while it is open are read', r9.length === 2 && r9.every((l) => /website goblin|laptop gremlin/.test(l)) && B(9).length === 1 && B(9)[0].round === 'web');
+  check('web round: lines sent before it opened stay out (website 15 s or 40 s early, Twitch 15 s early)', !r9.some((l) => /too early website|early website bird|early twitch/.test(l)));
   const inGame = (t) => Object.values(textOf).filter((m) => m.text === t).length;
   check('a website entry sent twice (website + Twitch) reaches the game once, either order', inGame('a website goblin with a laptop') === 1 && inGame('a laptop gremlin from the site') === 1);
-  check('the Twitch twin that came first is marked web for the game (' + game.marks.length + ')', game.marks.length === 2);
+  check('the Twitch twin that came first is marked web for the game (' + game.marks.length + ')', game.marks.length === 1);
   check('sub round: only the sub line is read and wins', R(3).length === 1 && R(3)[0].lines.length === 1 && /slime king/.test(R(3)[0].lines[0]) && B(3).length === 1 && B(3)[0].user === 'subguy');
   check('the game is told who is a sub / cheered bits', Object.values(textOf).some((m) => m.sub && m.user === 'subguy') && Object.values(textOf).some((m) => m.bits === 100));
   const a = game.auctions.filter((x) => x.window === 6);
