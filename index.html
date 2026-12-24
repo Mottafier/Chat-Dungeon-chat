@@ -509,14 +509,23 @@ a.st:hover .pic,a.st:focus-visible .pic{box-shadow:0 0 0 2px var(--flame),0 0 20
 .ask.coding>:not(.ask-code):not(.ask-skip){display:none}
 .ask .ask-code{display:flex;flex-direction:column;align-items:center;max-width:100%}
 .ask .ask-code[hidden]{display:none}
-.ask .ask-cmd{display:flex;align-items:center;gap:calc(var(--a)*1);margin-top:calc(var(--a)*4);padding:calc(var(--a)*.6) calc(var(--a)*.7) calc(var(--a)*.6) calc(var(--a)*1.6);background:#08050c;border:3px solid #ffb23a;max-width:100%;box-sizing:border-box}
-.ask .ask-cmd span{font-size:calc(var(--a)*4.2);line-height:1;color:#ffb23a;user-select:all;white-space:nowrap}
-.ask .ask-copy{align-self:stretch;padding:0 calc(var(--a)*.9);border:2px solid #5a3a48;border-radius:3px;background:none;color:#f5e3cb;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.5)}
-.ask .ask-copy:hover{border-color:#ffb23a}
-.ask .ask-wait{min-height:calc(var(--a)*2.6);margin-top:calc(var(--a)*1.6);font-size:calc(var(--a)*1.7);line-height:1.2;color:#b98cff;text-wrap:balance}
-.ask .ask-wait.bad{color:#ff8a9c}
-.ask .ask-wait i{font-style:normal;color:#e2cfc0}
-.ask .ask-back{margin-top:calc(var(--a)*1.2);min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.4);color:#b9a39c;text-decoration:underline;text-underline-offset:3px}
+.ask .ask-cmd{display:flex;align-items:center;gap:calc(var(--a)*.9);margin-top:calc(var(--a)*4.4);padding:calc(var(--a)*.8) calc(var(--a)*.9) calc(var(--a)*.8) calc(var(--a)*1.1);background:#18121f;border:3px solid #000;box-shadow:0 0 0 3px #5b3f86;max-width:100%;box-sizing:border-box;text-align:left}
+/* (drawn as the line will look in their own chat: their picture, their name, the words. A chat line, not a warning.) */
+.ask .ask-pic{flex:none;display:flex}
+.ask .ask-pic img,.ask .ask-pic .av{width:calc(var(--a)*3.2);height:calc(var(--a)*3.2);box-sizing:border-box;border-radius:50%;border:2px solid #000;background:#7d3fe0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:calc(var(--a)*1.8);object-fit:cover}
+.ask .ask-line{font-size:calc(var(--a)*2.9);line-height:1;color:#fff;white-space:nowrap}
+.ask .ask-line b{font-weight:400;color:#b98cff}
+.ask .ask-line #askCmd{user-select:all}
+.ask .ask-copy{align-self:stretch;margin-left:calc(var(--a)*.8);padding:0 calc(var(--a)*1);border:2px solid #4a3a5e;border-radius:3px;background:none;color:#cdbfe0;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.5)}
+.ask .ask-copy:hover{border-color:#b98cff;color:#fff}
+.ask .ask-wait{display:flex;align-items:center;justify-content:center;gap:calc(var(--a)*.7);min-height:calc(var(--a)*2.6);margin-top:calc(var(--a)*1.8);font-size:calc(var(--a)*1.7);line-height:1.2;color:#cdbfe0}
+.ask .ask-dots{display:flex;gap:5px}
+.ask .ask-dots i{width:7px;height:7px;background:#b98cff;animation:askdot 1.2s infinite both}
+.ask .ask-dots i:nth-child(2){animation-delay:.2s} .ask .ask-dots i:nth-child(3){animation-delay:.4s}
+@keyframes askdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){ .ask .ask-dots i{animation:none;opacity:.7} }
+.ask .ask-why{margin:calc(var(--a)*.5) 0 0;font-size:calc(var(--a)*1.35);line-height:1.2;color:#9c8c98}
+.ask .ask-back{margin-top:calc(var(--a)*1.6);min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:calc(var(--a)*1.4);color:#b9a39c;text-decoration:underline;text-underline-offset:3px}
 .ask .ask-back:hover{color:#f5e3cb}
 .pl-chg{pointer-events:auto;cursor:pointer;margin-left:6px;padding:4px 10px;border:2px solid #9146ff;border-radius:3px;background:#2a1840;color:#fff;font:inherit;line-height:1}
 .pl-chg:hover{background:#3b2260}
@@ -583,10 +592,11 @@ html:not(.touch) body.asking .game .play{display:none}
         <div class="ask-st" id="askStat" role="status"></div>
         <div class="ask-code" id="askCode" hidden>
           <h2 class="ask-h" id="askWho"></h2>
-          <p class="ask-s">Type this in your chat to link your chat.</p>
-          <div class="ask-cmd"><span id="askCmd"></span><button class="ask-copy" id="askCopy" type="button">Copy</button></div>
-          <div class="ask-wait" role="status"><span id="askWait"></span> <i id="askLeft"></i></div>
-          <button class="ask-back" id="askBack" type="button">Wrong channel?</button>
+          <p class="ask-s">Type this in your chat to link it.</p>
+          <div class="ask-cmd"><span class="ask-pic" id="askPic"></span><span class="ask-line"><b id="askNick"></b>: <span id="askCmd"></span></span><button class="ask-copy" id="askCopy" type="button">Copy</button></div>
+          <div class="ask-wait" role="status"><span id="askWait"></span><i class="ask-dots" aria-hidden="true"><i></i><i></i><i></i></i></div>
+          <p class="ask-why">It only shows the channel is yours. Nothing to sign in to.</p>
+          <button class="ask-back" id="askBack" type="button">Not your channel?</button>
         </div>
         <button class="ask-skip" id="askSkip" type="button">Not streaming? Play without chat</button>
       </div>
@@ -1361,7 +1371,7 @@ html:not(.touch) body.asking .game .play{display:none}
        "!chatdungeon off" all work as they do there. While they type, twitch-bot peek says whose channel it is and
        whether it is live. "Play without chat" plays as before ("No chat linked" in the roulette box) and isn't asked
        again this visit. After Click to play, the top bar's Link Twitch Chat opens this same box over the paused game. ---------- */
-    var askEl=$('ask'), askIn=$('askCh'), askGo=$('askGo'), askSt=$('askStat'), askRun=0, askT=0, askFrom='', askSeen=null, askTick=0;
+    var askEl=$('ask'), askIn=$('askCh'), askGo=$('askGo'), askSt=$('askStat'), askRun=0, askT=0, askFrom='', askSeen=null;
     function askSkipped(){ try{ return sessionStorage.getItem('cdNoChat')==='1'; }catch(e){ return false; } }
     function askWanted(){ return !!ON&&!!askEl&&!chatName()&&!askSkipped(); }
     function askName(){ return String(askIn.value||'').trim().replace(/^@/,'').replace(/^(https?:\/\/)?(www\.)?twitch\.tv\//i,'').replace(/[\/?#].*$/,'').toLowerCase(); }
@@ -1374,7 +1384,7 @@ html:not(.touch) body.asking .game .play{display:none}
     function askPeek(quiet){ var ch=askName(), run=++askRun, ok=/^[a-z0-9_]{3,25}$/.test(ch); clearTimeout(askT); askGo.disabled=true; if(quiet!==true) askSay('');
       if(!ok) return;
       askT=setTimeout(function(){ clFn({action:'peek',channel:ch},8000).then(function(r){ if(run!==askRun) return;
-        if(r&&r.ok){ askSay(askFound(r)); askGo.disabled=!(r.live||askOwner(r)); askSeen={login:String(r.login||ch).toLowerCase(),name:String(r.name||r.login||ch)}; }
+        if(r&&r.ok){ askSay(askFound(r)); askGo.disabled=!(r.live||askOwner(r)); askSeen={login:String(r.login||ch).toLowerCase(),name:String(r.name||r.login||ch),picture:String(r.picture||''),plain:r.plain===true}; }
         else if(r&&r.error==='no channel'){ askSay('No Twitch channel by that name.',true); return; }
         else askSay('Couldn’t check that channel. Trying again...',true);
         if(askGo.disabled) askT=setTimeout(function(){ if(run===askRun&&!askEl.hidden) askPeek(true); },15000); }); },quiet===true?0:450); }
@@ -1382,7 +1392,7 @@ html:not(.touch) body.asking .game .play{display:none}
       var cur=codeLink(); document.body.classList.add('asking'); askStep(false); askEl.hidden=false; askIn.value=load('cdCodeCh')||''; askPeek();
       $('askSkip').textContent=cur?'Keep '+cur.login+'’s chat':'Not streaming? Play without chat';   /* (changing a linked chat: the way out keeps it) */
       setTimeout(function(){ try{ askIn.focus(); askIn.select(); }catch(e){} },0); if(window.cdTrack) try{ window.cdTrack('channel_box'); }catch(e){} }
-    function askStep(code){ clearInterval(askTick); askEl.classList.toggle('coding',!!code); $('askCode').hidden=!code; }
+    function askStep(code){ askEl.classList.toggle('coding',!!code); $('askCode').hidden=!code; }
     function askClose(){ askRun++; clearTimeout(askT); askStep(false); askEl.hidden=true; document.body.classList.remove('asking'); }
     function askPlay(){ var from=askFrom; askClose();
       if(from!=='ready'){ railMode(); return; }   /* (over the paused game: back to "Click to resume", chat linked) */
@@ -1391,28 +1401,35 @@ html:not(.touch) body.asking .game .play{display:none}
       setTimeout(function(){ if(state==='play'&&inst&&document.pointerLockElement!==cv) pauseSmall(); },700); }
     /* PLAY doesn't link by the name any more (2026-12-24, Mott: on ultradan_'s stream a second machine ran his roulette;
        the name alone let anyone do that). It gets a code (chat_link_start) and the screen says "<Channel>, type
-       !chatdungeon 1234 in your chat": the server hears it only from the channel's own account (twitch-bot link_wait),
-       hands this tab the stream key, and the game starts by itself. The code lasts two minutes; a spent one offers a new one. */
+       !chatdungeon in your chat": the server hears it only from the channel's own account (twitch-bot link_wait),
+       hands this tab the stream key, and the game starts by itself. The code lasts two minutes; a spent one is swapped for a new one.
+       No number on the screen (Mott: "cant it just be !chatdungeon? why even have a code?"): the bare line links while this
+       screen is the only one waiting on the channel (the server says so: peek "plain" and chat_link_start "alone"). With
+       another screen waiting too, or a server that doesn't say, the line carries this screen's number ("!chatdungeon 4921"),
+       so the owner's line can't link somebody else's screen. */
     function askLink(){ var ch=askName(); if(!/^[a-z0-9_]{3,25}$/.test(ch)||askGo.disabled) return; var run=++askRun; clearTimeout(askT);
-      askGo.disabled=true; askSay('Getting '+esc(ch)+'’s code...');
+      askGo.disabled=true; askSay('One moment...');
       rpc('chat_link_start',{q_channel:ch}).then(function(j){ if(run!==askRun) return; if(!j||!/^\d{4}$/.test(j.code||'')) throw new Error('no code');
         try{ localStorage.setItem('cdCodeCh',ch); }catch(e){} askCode(ch,j); })
       .catch(function(e){ if(run!==askRun) return; var m=String(e&&e.message||''); askGo.disabled=false;
         askSay(/slow down/.test(m)?'Too many codes for that channel. Try again in a few minutes.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
-    function askCode(ch,j){ var run=++askRun, until=Date.now()+(j.seconds||120)*1000, said='!chatdungeon '+j.code, wait=$('askWait'), leftEl=$('askLeft'), copy=$('askCopy');
-      var name=askSeen&&askSeen.login===ch?askSeen.name:ch;
-      $('askWho').textContent=name+','; $('askCmd').textContent=said; copy.textContent='Copy';
-      wait.parentNode.className='ask-wait'; wait.textContent='Listening to '+name+'’s chat...';
-      askStep(true); if(window.cdTrack) try{ window.cdTrack('channel_code'); }catch(e){}
+    function askCode(ch,j,renewed){ var run=++askRun, until=Date.now()+(j.seconds||120)*1000, wait=$('askWait'), copy=$('askCopy');
+      var seen=askSeen&&askSeen.login===ch?askSeen:{name:ch,picture:''}, name=seen.name, said=seen.plain&&j.alone===true&&!j.crowd?'!chatdungeon':'!chatdungeon '+j.code;
+      $('askWho').textContent=name+','; $('askNick').textContent=name; $('askCmd').textContent=said; copy.textContent='Copy';
+      $('askPic').innerHTML=/^https:\/\/static-cdn\.jtvnw\.net\/[A-Za-z0-9_\-\/.]+$/.test(seen.picture)?'<img src="'+seen.picture+'" alt="">':'<span class="av" aria-hidden="true">'+esc(name.charAt(0).toUpperCase())+'</span>';
+      wait.textContent=j.crowd?'Someone else is linking this channel too. Type this one':'Waiting for it in your chat'; $('askBack').textContent='Not '+name+'?';
+      askStep(true); if(!renewed&&window.cdTrack) try{ window.cdTrack('channel_code'); }catch(e){}
       copy.onclick=function(){ try{ navigator.clipboard.writeText(said).then(function(){ copy.textContent='Copied'; },function(){}); }catch(e){} };
       $('askBack').onclick=function(){ askRun++; askStep(false); askPeek(); try{ askIn.focus(); askIn.select(); }catch(e){} };
-      var left=function(){ var s=Math.max(0,Math.ceil((until-Date.now())/1000)); leftEl.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2); };
-      left(); askTick=setInterval(left,1000);
       function gone(text){ if(run!==askRun) return; askRun++; askStep(false); askGo.disabled=false; askSay(text,true); }
+      /* (no clock on the screen: a code that runs out is swapped for a new one, a few times, before the screen gives up) */
+      function spent(){ if(run!==askRun) return; if((renewed|0)>=4){ gone('Still here? Press PLAY to try again.'); return; }
+        rpc('chat_link_start',{q_channel:ch}).then(function(n){ if(run!==askRun) return; if(!n||!/^\d{4}$/.test(n.code||'')) throw new Error('no code'); n.crowd=j.crowd; askCode(ch,n,(renewed|0)+1); })
+          .catch(function(){ gone('Still here? Press PLAY to try again.'); }); }
       /* the server listens ~75 s a call: asked again, overlapping a little, while the code lasts (a code is one use: the
          first call to hear it wins, a later one finds it used) */
       var done=false, live=0;
-      function ask(){ if(run!==askRun||done) return; if(Date.now()>until+3000){ if(!live) gone('That code ran out. Press PLAY for a new one.'); return; }
+      function ask(){ if(run!==askRun||done) return; if(Date.now()>until+3000){ if(!live) spent(); return; }
         live++; var again=setTimeout(ask,65000);
         clFn({action:'link_wait',channel:ch,code:j.code,ticket:j.ticket},95000).then(function(r){ live--; if(run!==askRun||done){ clearTimeout(again); return; }
           if(r&&r.ok&&/^cd_[0-9a-f]{20,80}$/.test(r.key||'')&&/^[a-z0-9_]{3,25}$/.test(r.login||'')){ done=true; clearTimeout(again);
@@ -1420,8 +1437,9 @@ html:not(.touch) body.asking .game .play{display:none}
             if(chatWs&&chatName()!==chatWs.cdCh){ var w=chatWs; chatWs=null; chatUp=false; try{ w.close(); }catch(e){} }
             if(!codeLink()){ gone('This browser won’t keep the link. Try another, or play without chat.'); return; }   /* (no session storage) */
             askPlay(); return; }
-          if(r&&r.error==='bad code'){ if(!live){ clearTimeout(again); gone('That code ran out. Press PLAY for a new one.'); } return; }
+          if(r&&r.error==='bad code'){ if(!live){ clearTimeout(again); spent(); } return; }
           if(r&&r.error==='not approved'){ done=true; clearTimeout(again); gone('This channel can’t play right now.'); return; }
+          if(r&&r.wait&&r.crowd&&!j.crowd){ done=true; clearTimeout(again); j.crowd=true; askCode(ch,j,renewed); return; }   /* (the bare line was heard, but another screen waits on this channel: the number decides) */
           if(!(r&&r.wait)){ clearTimeout(again); setTimeout(ask,3000); return; }   /* (a hiccup: again shortly) */
           clearTimeout(again); ask(); }); }
       ask(); }
