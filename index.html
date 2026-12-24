@@ -1228,7 +1228,7 @@ html:not(.touch) body.asking .game .play{display:none}
     if(!/^[a-z0-9_]{3,25}$/.test(ch)){ $('clErr').textContent='That isn\'t a Twitch channel name.'; return; }
     $('clGo').disabled=true; $('clErr').textContent='';
     rpc('chat_link_start',{q_channel:ch}).then(function(j){ if(!j||!/^\d{4}$/.test(j.code||'')) throw new Error('no code'); try{ localStorage.setItem('cdCodeCh',ch); }catch(e){} clCode(ch,j); })
-      .catch(function(e){ var m=String(e&&e.message||''); clAsk(/slow down/.test(m)?'Too many codes for that channel. Try again in a few minutes.':/bad channel/.test(m)?'That isn\'t a Twitch channel name.':'Couldn\'t get a code. Try again.'); }); }
+      .catch(function(e){ var m=String(e&&e.message||''); clAsk(/slow down/.test(m)?'Too many tries from here. Wait a few minutes, then press PLAY again.':/bad channel/.test(m)?'That isn\'t a Twitch channel name.':'Couldn\'t get a code. Try again.'); }); }
   function clCode(ch,j){ var run=++clRun, until=Date.now()+(j.seconds||120)*1000, said='!chatdungeon '+j.code;
     clDraw('<div class="clh">TYPE THIS IN YOUR OWN CHAT</div><div class="clcode"><span>'+esc(said)+'</span><button class="clcopy" id="clCopy" type="button">Copy</button></div>'+
       '<p class="cls">It proves the channel is yours: it only counts when it comes from <b>'+esc(ch)+'</b>’s own account.</p>'+
@@ -1418,7 +1418,7 @@ html:not(.touch) body.asking .game .play{display:none}
       rpc('chat_link_start',{q_channel:ch}).then(function(j){ if(run!==askRun) return; if(!j||!/^\d{4}$/.test(j.code||'')) throw new Error('no code');
         try{ localStorage.setItem('cdCodeCh',ch); }catch(e){} askCode(ch,j); })
       .catch(function(e){ if(run!==askRun) return; var m=String(e&&e.message||''); askGo.disabled=false;
-        askSay(/already playing/.test(m)?askNice(ch)+' is already playing in another window.':/slow down/.test(m)?'Too many codes for that channel. Try again in a few minutes.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
+        askSay(/already playing/.test(m)?askNice(ch)+' is already playing in another window.':/slow down/.test(m)?'Too many tries from here. Wait a few minutes, then press PLAY again.':/bad channel/.test(m)?'No Twitch channel by that name.':'Couldn’t get a code. Try again.',true); }); }
     function askCode(ch,j,renewed){ var run=++askRun, until=Date.now()+(j.seconds||120)*1000, wait=$('askWait'), copy=$('askCopy');
       var seen=askSeen&&askSeen.login===ch?askSeen:{name:ch,picture:''}, name=seen.name, said=seen.plain&&j.alone===true&&!j.crowd?'!chatdungeon':'!chatdungeon '+j.code;
       $('askWho').textContent=name+','; $('askNick').textContent=name; $('askCmd').textContent=said; copy.innerHTML=ASK_COPY; copy.classList.remove('ok');
